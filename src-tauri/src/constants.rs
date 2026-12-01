@@ -56,7 +56,13 @@ pub mod files {
 }
 
 pub mod tun {
+    #[cfg(target_os = "windows")]
+    pub const DEFAULT_STACK: &str = "mixed";
+    #[cfg(not(target_os = "windows"))]
     pub const DEFAULT_STACK: &str = "gvisor";
 
-    pub const DNS_HIJACK: &[&str] = &["any:53"];
+    pub const DNS_HIJACK: &[&str] = &["any:53", "tcp://any:53"];
+
+    #[cfg(target_os = "windows")]
+    pub const DEFAULT_ROUTE_EXCLUDE_ADDRESS: &[&str] = &["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"];
 }

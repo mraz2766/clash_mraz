@@ -838,9 +838,48 @@ export const CurrentProxyCard = () => {
     }
   }
 
+  const secondaryAiGroup = useMemo(() => {
+    if (isDirectMode || isGlobalMode || !proxyView) return null
+    const aiCandidate = selectableGroups.find(
+      (g) =>
+        g.name !== selectedGroupName && /ai-proxy-only|\bai\b/i.test(g.name),
+    )
+    if (!aiCandidate) return null
+    const occurrence = findCurrentGroupMember(proxyView, aiCandidate)
+    const member = occurrence?.member
+    const delay = member
+      ? delayManager.getDelayFix(member, aiCandidate.name)
+      : -1
+    return {
+      name: aiCandidate.name,
+      now: member?.ref.name ?? aiCandidate.now ?? '',
+      delay,
+    }
+  }, [
+    isDirectMode,
+    isGlobalMode,
+    proxyView,
+    selectableGroups,
+    selectedGroupName,
+  ])
+
+  const quickSwitchOptions = useMemo(() => {
+    if (isDirectMode) return []
+    return proxyOptions
+      .filter(
+        (opt) =>
+          !opt.disabled && opt.name !== 'DIRECT' && opt.name !== 'REJECT',
+      )
+      .slice(0, 4)
+  }, [isDirectMode, proxyOptions])
+
+  const selectedValue = currentOption
+    ? optionValue(currentOption.memberIndex, currentOption.member)
+    : ''
+
   return (
     <EnhancedCard
-      title={text('关注的代理组', 'Watched group')}
+      title={text('当前出口', 'Current exit')}
       icon={
         <Tooltip
           title={
@@ -888,7 +927,7 @@ export const CurrentProxyCard = () => {
             variant="text"
             size="small"
             onClick={goToProxies}
-            sx={{ borderRadius: 1.5, minWidth: 24, px: 0.5 }}
+            sx={{ borderRadius: '999px', minWidth: 24, px: 1 }}
             endIcon={<ChevronRight fontSize="small" />}
           >
             {text('管理', 'Manage')}
@@ -896,16 +935,6 @@ export const CurrentProxyCard = () => {
         </Box>
       }
     >
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{ fontSize: 12, mb: 1.5 }}
-      >
-        {text(
-          '规则模式下，不同网站可能使用不同出口。',
-          'In rule mode, websites may use different routes.',
-        )}
-      </Typography>
       {pending && (
         <Box
           role="status"
@@ -924,92 +953,136 @@ export const CurrentProxyCard = () => {
       {isCoreDataPending ? (
         <Box sx={{ py: 4, height: 24 }} />
       ) : currentProxy || (!isDirectMode && selectedGroup) ? (
-        <Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Box
             sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              p: 1,
-              mb: 2,
-              borderRadius: 'var(--radius-sm)',
-              bgcolor: 'var(--md-surface-subtle)',
+              display: 'grid',
+              gridTemplateColumns: secondaryAiGroup
+                ? 'repeat(2, minmax(0, 1fr))'
+                : '1fr',
+              gap: 1,
             }}
           >
-            <Box>
-              <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-                {currentProxy?.name ??
-                  t('home.components.currentProxy.labels.noActiveNode')}
-              </Typography>
-
-              <Box
-                sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}
-              >
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1,
+                px: 1.5,
+                py: 1,
+                borderRadius: '14px',
+                bgcolor: 'var(--md-surface-subtle)',
+                minWidth: 0,
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
                 <Typography
                   variant="caption"
-                  color="text.secondary"
-                  sx={{ mr: 1 }}
+                  noWrap
+                  sx={{
+                    display: 'block',
+                    color: 'text.secondary',
+                    fontSize: 11,
+                  }}
                 >
-                  {currentProxy?.type}
+                  {selectedGroupName}
                 </Typography>
-                {isGlobalMode && (
-                  <Chip
-                    size="small"
-                    label={t('home.components.currentProxy.labels.globalMode')}
-                    color="primary"
-                    sx={{ mr: 0.5 }}
-                  />
-                )}
-                {isDirectMode && (
-                  <Chip
-                    size="small"
-                    label={t('home.components.currentProxy.labels.directMode')}
-                    color="success"
-                    sx={{ mr: 0.5 }}
-                  />
-                )}
-                {currentProxy?.udp && (
-                  <Chip size="small" label="UDP" variant="outlined" />
-                )}
-                {currentProxy?.tfo && (
-                  <Chip size="small" label="TFO" variant="outlined" />
-                )}
-                {currentProxy?.xudp && (
-                  <Chip size="small" label="XUDP" variant="outlined" />
-                )}
-                {currentProxy?.mptcp && (
-                  <Chip size="small" label="MPTCP" variant="outlined" />
-                )}
-                {currentProxy?.smux && (
-                  <Chip size="small" label="SMUX" variant="outlined" />
-                )}
+                <Typography noWrap sx={{ fontWeight: 600, fontSize: 13 }}>
+                  {currentProxy?.name ??
+                    t('home.components.currentProxy.labels.noActiveNode')}
+                </Typography>
               </Box>
+              {currentProxy && !isDirectMode && (
+                <Chip
+                  size="small"
+                  label={delayManager.formatDelay(currentDelay)}
+                  color={convertDelayColor(currentDelay)}
+                  sx={{
+                    height: 22,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontVariantNumeric: 'tabular-nums',
+                    flexShrink: 0,
+                  }}
+                />
+              )}
             </Box>
 
-            {currentProxy && !isDirectMode && (
-              <Chip
-                size="small"
-                variant="outlined"
-                sx={{
-                  border: 0,
-                  bgcolor: 'transparent',
-                  height: 24,
-                  fontWeight: 500,
-                  fontVariantNumeric: 'tabular-nums',
+            {secondaryAiGroup && (
+              <Box
+                component="button"
+                type="button"
+                onClick={() => {
+                  setSelectedGroupName(secondaryAiGroup.name)
+                  writeProfileScopedItem(
+                    STORAGE_KEY_GROUP,
+                    secondaryAiGroup.name,
+                  )
                 }}
-                label={delayManager.formatDelay(currentDelay)}
-                color={convertDelayColor(currentDelay)}
-              />
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 1,
+                  px: 1.5,
+                  py: 1,
+                  borderRadius: '14px',
+                  border: 'none',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  bgcolor: 'var(--md-surface-subtle)',
+                  color: 'inherit',
+                  font: 'inherit',
+                  minWidth: 0,
+                  transition: 'background-color var(--md-motion)',
+                  '&:hover': { bgcolor: 'var(--md-hover)' },
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    variant="caption"
+                    noWrap
+                    sx={{
+                      display: 'block',
+                      color: 'text.secondary',
+                      fontSize: 11,
+                    }}
+                  >
+                    {secondaryAiGroup.name}
+                  </Typography>
+                  <Typography noWrap sx={{ fontWeight: 600, fontSize: 13 }}>
+                    {secondaryAiGroup.now || '-'}
+                  </Typography>
+                </Box>
+                <Chip
+                  size="small"
+                  label={delayManager.formatDelay(secondaryAiGroup.delay)}
+                  color={convertDelayColor(secondaryAiGroup.delay)}
+                  sx={{
+                    height: 22,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontVariantNumeric: 'tabular-nums',
+                    flexShrink: 0,
+                  }}
+                />
+              </Box>
             )}
           </Box>
+
           <Box
             className="home-proxy-selectors"
             sx={{
               display: 'grid',
               gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: 1.5,
+              gap: 1.25,
               maxWidth: 560,
-              '& .MuiOutlinedInput-root': { height: 34, fontSize: 13 },
+              '& .MuiOutlinedInput-root': {
+                height: 36,
+                fontSize: 13,
+                borderRadius: '12px',
+              },
               '& .MuiSelect-select': { py: 0.75 },
               '& label': { fontSize: 12, fontWeight: 500 },
             }}
@@ -1058,11 +1131,7 @@ export const CurrentProxyCard = () => {
             <PersistentProxySelect
               label={t('home.components.currentProxy.labels.proxy')}
               groupName={selectedGroupName}
-              value={
-                currentOption
-                  ? optionValue(currentOption.memberIndex, currentOption.member)
-                  : ''
-              }
+              value={selectedValue}
               selectedName={selectedProxyName}
               options={isDirectMode ? [] : proxyOptions}
               open={openSelect === 'proxy'}
@@ -1073,6 +1142,82 @@ export const CurrentProxyCard = () => {
               onChange={handleProxyChange}
             />
           </Box>
+
+          {quickSwitchOptions.length > 0 && (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: 1,
+              }}
+            >
+              {quickSwitchOptions.map((option) => {
+                const isSelected = option.value === selectedValue
+                const optDelay = delayManager.getDelayFix(
+                  option.member,
+                  selectedGroupName,
+                )
+                return (
+                  <Box
+                    key={option.value}
+                    component="button"
+                    type="button"
+                    onClick={() => handleProxyChange(option.value)}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                      px: 1.5,
+                      py: 0.9,
+                      borderRadius: '14px',
+                      border: isSelected
+                        ? '1px solid var(--md-primary)'
+                        : '1px solid var(--md-outline-soft)',
+                      bgcolor: isSelected
+                        ? 'var(--md-primary-container)'
+                        : 'transparent',
+                      color: isSelected
+                        ? 'var(--md-on-primary-container)'
+                        : 'var(--md-text-primary)',
+                      font: 'inherit',
+                      fontSize: 12,
+                      fontWeight: isSelected ? 600 : 500,
+                      cursor: 'pointer',
+                      minWidth: 0,
+                      textAlign: 'left',
+                      transition:
+                        'background-color var(--md-motion), border-color var(--md-motion)',
+                      '&:hover': {
+                        bgcolor: isSelected
+                          ? 'var(--md-primary-container)'
+                          : 'var(--md-hover)',
+                      },
+                    }}
+                  >
+                    <Typography
+                      noWrap
+                      sx={{ fontSize: 12, fontWeight: 'inherit', minWidth: 0 }}
+                    >
+                      {option.name}
+                    </Typography>
+                    <Typography
+                      component="span"
+                      sx={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: 'text.secondary',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {delayManager.formatDelay(optDelay)}
+                    </Typography>
+                  </Box>
+                )
+              })}
+            </Box>
+          )}
         </Box>
       ) : (
         <Box sx={{ textAlign: 'center', py: 4 }}>

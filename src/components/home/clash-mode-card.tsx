@@ -45,7 +45,7 @@ const MODE_META: Record<
   },
 }
 
-export const ClashModeCard = () => {
+export const ClashModeCard = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useTranslation()
   const { clashConfig } = useClashConfigData()
   const { isCoreDataPending } = useCoreDataStatus()
@@ -94,6 +94,16 @@ export const ClashModeCard = () => {
     await Promise.allSettled([refreshClashConfig(), refetchBackendMode()])
     setOptimisticMode(null)
   })
+
+  if (compact) {
+    return (
+      <ModeControl
+        value={currentMode}
+        onChange={onChangeMode}
+        disabled={optimisticMode !== null}
+      />
+    )
+  }
 
   const descriptionStyles = {
     width: '100%',

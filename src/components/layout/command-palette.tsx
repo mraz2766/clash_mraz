@@ -72,7 +72,11 @@ export default function CommandPalette({ onClose }: Props) {
   const { changeProxy } = useProxySelection({ onSuccess: refreshProxy })
   const { profiles, patchProfiles } = useProfiles()
   const { verge, mutateVerge, patchVerge } = useVerge()
-  const { indicator: systemProxyOn, toggleSystemProxy } = useSystemProxyState()
+  const {
+    indicator: systemProxyOn,
+    toggleSystemProxy,
+    invalidateProxyState,
+  } = useSystemProxyState()
   const { isTunModeAvailable } = useSystemState()
   const tunOn = Boolean(verge?.enable_tun_mode && isTunModeAvailable)
 
@@ -106,6 +110,7 @@ export default function CommandPalette({ onClose }: Props) {
           false,
         )
         await patchVerge({ enable_tun_mode: next })
+        void invalidateProxyState?.()
       } catch (error) {
         showNotice.error(error)
       }

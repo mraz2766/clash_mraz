@@ -201,9 +201,67 @@ fn determine_update_flags(patch: &IVerge) -> UpdateFlags {
     update_flags
 }
 
+#[derive(Debug, Clone)]
+struct CoordinatedVergePatch {
+    patch: IVerge,
+    coordinated_sysproxy: bool,
+}
+
+/// Derive side-effect coordination between TUN mode and System Proxy so that
+/// enabling TUN temporarily suspends an active System Proxy and disabling TUN
+/// restores it, unless the caller explicitly specifies `enable_system_proxy`
+/// or disables `tun_auto_manage_sysproxy`.
+fn resolve_tun_sysproxy_coordination(current: &IVerge, patch: &IVerge) -> CoordinatedVergePatch {
+    let mut effective = patch.clone();
+    let mut coordinated_sysproxy = false;
+
+    let auto_manage = patch
+        .tun_auto_manage_sysproxy
+        .or(current.tun_auto_manage_sysproxy)
+        .unwrap_or(true);
+    let was_tun = current.enable_tun_mode.unwrap_or(false);
+    let was_sysproxy = current.enable_system_proxy.unwrap_or(false);
+    let should_restore = current.tun_restore_sysproxy.unwrap_or(false);
+
+    if patch.tun_auto_manage_sysproxy == Some(false) && should_restore {
+        effective.tun_restore_sysproxy = Some(false);
+    }
+
+    if patch.enable_system_proxy.is_none() {
+        if auto_manage {
+            match patch.enable_tun_mode {
+                Some(true) if !was_tun && was_sysproxy => {
+                    effective.enable_system_proxy = Some(false);
+                    effective.tun_restore_sysproxy = Some(true);
+                    coordinated_sysproxy = true;
+                }
+                Some(true) if !was_tun && !was_sysproxy && should_restore => {
+                    effective.tun_restore_sysproxy = Some(false);
+                }
+                Some(false) if was_tun && should_restore => {
+                    effective.enable_system_proxy = Some(true);
+                    effective.tun_restore_sysproxy = Some(false);
+                    coordinated_sysproxy = true;
+                }
+                Some(false) if should_restore => {
+                    effective.tun_restore_sysproxy = Some(false);
+                }
+                _ => {}
+            }
+        }
+    } else if patch.enable_tun_mode.is_none() && should_restore {
+        // Explicit manual change to system proxy supersedes any pending restore marker.
+        effective.tun_restore_sysproxy = Some(false);
+    }
+
+    CoordinatedVergePatch {
+        patch: effective,
+        coordinated_sysproxy,
+    }
+}
+
 #[allow(clippy::cognitive_complexity)]
-async fn process_terminated_flags(update_flags: UpdateFlags, patch: &IVerge) -> Result<()> {
-    // Process updates based on flags
+async fn process_pre_sysproxy_flags(update_flags: UpdateFlags, patch: &IVerge) -> Result<()> {
     if update_flags.contains(UpdateFlags::RESTART_CORE) {
         Config::generate().await?;
         CoreManager::global().restart_core().await?;
@@ -220,22 +278,29 @@ async fn process_terminated_flags(update_flags: UpdateFlags, patch: &IVerge) -> 
     {
         clash_verge_i18n::set_locale(language.as_str());
     }
-    if update_flags.contains(UpdateFlags::SYS_PROXY) {
-        let manager = CoreManager::global();
-        let _lifecycle = manager.lifecycle_lock.lock().await;
-        // Turning it off only writes OS state, so it must stay available while the Core is down.
-        if Config::verge()
-            .await
-            .latest_arc()
-            .enable_system_proxy
-            .unwrap_or_default()
-        {
-            manager.apply_proxy_after_start().await?;
-        } else {
-            proxy_control::apply().await?;
-            proxy_control::refresh_guard().await?;
-        }
+    Ok(())
+}
+
+async fn apply_sysproxy_flag() -> Result<()> {
+    let manager = CoreManager::global();
+    let _lifecycle = manager.lifecycle_lock.lock().await;
+    // Turning it off only writes OS state, so it must stay available while the Core is down.
+    if Config::verge()
+        .await
+        .latest_arc()
+        .enable_system_proxy
+        .unwrap_or_default()
+    {
+        manager.apply_proxy_after_start().await?;
+    } else {
+        proxy_control::apply().await?;
+        proxy_control::refresh_guard().await?;
     }
+    Ok(())
+}
+
+#[allow(clippy::cognitive_complexity)]
+async fn process_post_sysproxy_flags(update_flags: UpdateFlags, patch: &IVerge) -> Result<()> {
     if update_flags.contains(UpdateFlags::HOTKEY)
         && let Some(hotkeys) = &patch.hotkeys
     {
@@ -302,14 +367,35 @@ pub(super) async fn apply_verge_patch_locked(
     not_save_file: bool,
 ) -> Result<()> {
     let verge = Config::verge().await;
+    let current_verge = verge.latest_arc();
+    let coordinated = resolve_tun_sysproxy_coordination(&current_verge, patch);
+
     // Hold the claim across side effects so concurrent transactions cannot share this draft.
     let transaction = DraftTransaction::begin(vec![&verge])?;
-    verge.edit_draft(|d| d.patch_config(patch));
+    verge.edit_draft(|d| d.patch_config(&coordinated.patch));
 
-    let update_flags = determine_update_flags(patch);
+    let update_flags = determine_update_flags(&coordinated.patch);
     logging!(debug, Type::Setup, "Determined update flags: {:?}", update_flags);
     // A failed patch rolls back to what the user already had; it never invents a value for them.
-    process_terminated_flags(update_flags, patch).await?;
+    process_pre_sysproxy_flags(update_flags, &coordinated.patch).await?;
+    if update_flags.contains(UpdateFlags::SYS_PROXY) {
+        if coordinated.coordinated_sysproxy {
+            if let Err(err) = apply_sysproxy_flag().await {
+                logging!(
+                    warn,
+                    Type::ProxyMode,
+                    "Coordinated system proxy update failed after TUN change; reverting system proxy state: {err:#}"
+                );
+                verge.edit_draft(|d| {
+                    d.enable_system_proxy = current_verge.enable_system_proxy;
+                    d.tun_restore_sysproxy = current_verge.tun_restore_sysproxy;
+                });
+            }
+        } else {
+            apply_sysproxy_flag().await?;
+        }
+    }
+    process_post_sysproxy_flags(update_flags, &coordinated.patch).await?;
     transaction.commit();
     announce_verge_change();
 
@@ -331,4 +417,141 @@ pub async fn fetch_verge_config() -> Result<SharedDraft<IVerge>> {
     let draft = Config::verge().await;
     let data = draft.data_arc();
     Ok(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enabling_tun_disables_active_sysproxy_and_sets_restore_marker() {
+        let current = IVerge {
+            enable_tun_mode: Some(false),
+            enable_system_proxy: Some(true),
+            tun_auto_manage_sysproxy: Some(true),
+            ..IVerge::default()
+        };
+        let patch = IVerge {
+            enable_tun_mode: Some(true),
+            ..IVerge::default()
+        };
+        let res = resolve_tun_sysproxy_coordination(&current, &patch);
+        assert!(res.coordinated_sysproxy);
+        assert_eq!(res.patch.enable_system_proxy, Some(false));
+        assert_eq!(res.patch.tun_restore_sysproxy, Some(true));
+    }
+
+    #[test]
+    fn disabling_tun_restores_sysproxy_when_marker_is_set() {
+        let current = IVerge {
+            enable_tun_mode: Some(true),
+            enable_system_proxy: Some(false),
+            tun_auto_manage_sysproxy: Some(true),
+            tun_restore_sysproxy: Some(true),
+            ..IVerge::default()
+        };
+        let patch = IVerge {
+            enable_tun_mode: Some(false),
+            ..IVerge::default()
+        };
+        let res = resolve_tun_sysproxy_coordination(&current, &patch);
+        assert!(res.coordinated_sysproxy);
+        assert_eq!(res.patch.enable_system_proxy, Some(true));
+        assert_eq!(res.patch.tun_restore_sysproxy, Some(false));
+    }
+
+    #[test]
+    fn enabling_tun_with_sysproxy_off_clears_stale_marker() {
+        let current = IVerge {
+            enable_tun_mode: Some(false),
+            enable_system_proxy: Some(false),
+            tun_restore_sysproxy: Some(true),
+            ..IVerge::default()
+        };
+        let patch = IVerge {
+            enable_tun_mode: Some(true),
+            ..IVerge::default()
+        };
+        let res = resolve_tun_sysproxy_coordination(&current, &patch);
+        assert!(!res.coordinated_sysproxy);
+        assert_eq!(res.patch.enable_system_proxy, None);
+        assert_eq!(res.patch.tun_restore_sysproxy, Some(false));
+    }
+
+    #[test]
+    fn disabling_tun_without_marker_does_not_enable_sysproxy() {
+        let current = IVerge {
+            enable_tun_mode: Some(true),
+            enable_system_proxy: Some(false),
+            tun_restore_sysproxy: None,
+            ..IVerge::default()
+        };
+        let patch = IVerge {
+            enable_tun_mode: Some(false),
+            ..IVerge::default()
+        };
+        let res = resolve_tun_sysproxy_coordination(&current, &patch);
+        assert!(!res.coordinated_sysproxy);
+        assert_eq!(res.patch.enable_system_proxy, None);
+    }
+
+    #[test]
+    fn manual_sysproxy_change_clears_pending_restore_marker() {
+        let current = IVerge {
+            enable_tun_mode: Some(true),
+            enable_system_proxy: Some(false),
+            tun_restore_sysproxy: Some(true),
+            ..IVerge::default()
+        };
+        let patch = IVerge {
+            enable_system_proxy: Some(true),
+            ..IVerge::default()
+        };
+        let res = resolve_tun_sysproxy_coordination(&current, &patch);
+        assert!(!res.coordinated_sysproxy);
+        assert_eq!(res.patch.enable_system_proxy, Some(true));
+        assert_eq!(res.patch.tun_restore_sysproxy, Some(false));
+    }
+
+    #[test]
+    fn explicit_dual_patch_is_left_untouched() {
+        let current = IVerge {
+            enable_tun_mode: Some(false),
+            enable_system_proxy: Some(true),
+            ..IVerge::default()
+        };
+        let patch = IVerge {
+            enable_tun_mode: Some(true),
+            enable_system_proxy: Some(true),
+            ..IVerge::default()
+        };
+        let res = resolve_tun_sysproxy_coordination(&current, &patch);
+        assert!(!res.coordinated_sysproxy);
+        assert_eq!(res.patch.enable_system_proxy, Some(true));
+    }
+
+    #[test]
+    fn disabled_auto_manage_leaves_sysproxy_alone_and_clears_marker() {
+        let current = IVerge {
+            enable_tun_mode: Some(false),
+            enable_system_proxy: Some(true),
+            tun_auto_manage_sysproxy: Some(false),
+            tun_restore_sysproxy: Some(true),
+            ..IVerge::default()
+        };
+        let patch = IVerge {
+            enable_tun_mode: Some(true),
+            ..IVerge::default()
+        };
+        let res = resolve_tun_sysproxy_coordination(&current, &patch);
+        assert!(!res.coordinated_sysproxy);
+        assert_eq!(res.patch.enable_system_proxy, None);
+
+        let disable_opt_patch = IVerge {
+            tun_auto_manage_sysproxy: Some(false),
+            ..IVerge::default()
+        };
+        let res2 = resolve_tun_sysproxy_coordination(&current, &disable_opt_patch);
+        assert_eq!(res2.patch.tun_restore_sysproxy, Some(false));
+    }
 }

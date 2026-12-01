@@ -72,7 +72,7 @@ export const materialComponents: Components<Theme> = {
     styleOverrides: {
       root: {
         height: 24,
-        borderRadius: 'var(--radius-control)',
+        borderRadius: 'var(--radius-pill, 999px)',
         fontSize: 12,
         fontWeight: 500,
       },
@@ -145,23 +145,12 @@ export const materialComponents: Components<Theme> = {
   MuiListItemButton: {
     styleOverrides: {
       root: {
+        borderRadius: 'var(--radius-control)',
         transition: 'background-color 180ms cubic-bezier(0.2,0,0,1)',
         '&:hover': { backgroundColor: 'var(--md-hover)' },
         '&:active': { backgroundColor: 'var(--md-pressed)' },
         '&.Mui-selected, &.Mui-selected:hover': {
           backgroundColor: 'var(--md-primary-container)',
-        },
-        // Windows 11 selection pill; the nav draws its own on the moving indicator.
-        '&.Mui-selected:not(.md-nav-item)::before': {
-          content: '""',
-          position: 'absolute',
-          left: 0,
-          top: '50%',
-          width: 3,
-          height: 16,
-          marginTop: -8,
-          borderRadius: 2,
-          backgroundColor: 'var(--md-primary)',
         },
       },
     },

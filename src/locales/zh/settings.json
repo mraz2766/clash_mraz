@@ -493,11 +493,13 @@
         "autoDetectInterface": "自动选择流量出口接口",
         "dnsHijack": "DNS 劫持",
         "mtu": "最大传输单元",
-        "autoRedirect": "自动重定向"
+        "autoRedirect": "自动重定向",
+        "autoManageSysproxy": "自动管理系统代理"
       },
       "tooltips": {
         "dnsHijack": "多个 DNS 服务器请使用 , 分隔",
-        "autoRedirect": "自动配置 nftables/iptables 的 TCP 重定向"
+        "autoRedirect": "自动配置 nftables/iptables 的 TCP 重定向",
+        "autoManageSysproxy": "开启 TUN 模式时自动关闭系统代理，关闭 TUN 模式时自动恢复原系统代理状态"
       },
       "messages": {
         "applied": "设置已应用",

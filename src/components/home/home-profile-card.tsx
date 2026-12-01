@@ -1,18 +1,16 @@
 import {
   CloudUploadOutlined,
-  DnsOutlined,
-  EventOutlined,
   LaunchOutlined,
-  SpeedOutlined,
   StorageOutlined,
   UpdateOutlined,
 } from '@mui/icons-material'
 import {
   Box,
   Button,
+  IconButton,
   LinearProgress,
   Link,
-  Stack,
+  Tooltip,
   Typography,
   alpha,
   keyframes,
@@ -37,13 +35,6 @@ const round = keyframes`
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 `
-
-// 辅助函数解析URL和过期时间
-const parseUrl = (url?: string) => {
-  if (!url) return '-'
-  if (url.startsWith('http')) return new URL(url).host
-  return 'local'
-}
 
 const parseExpire = (expire?: number) => {
   if (!expire) return '-'
@@ -80,15 +71,17 @@ interface HomeProfileCardProps {
   onProfileUpdated?: () => void
 }
 
-// 提取独立组件减少主组件复杂度
+// 极简紧凑底部订阅条：保留关键流量、到期与刷新操作，消除多余行噪点
 const ProfileDetails = ({
   current,
   onUpdateProfile,
   updating,
+  onManage,
 }: {
   current: ProfileItem
   onUpdateProfile: () => void
   updating: boolean
+  onManage: () => void
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -104,147 +97,147 @@ const ProfileDetails = ({
     return Math.min(Math.round((usedTraffic / current.extra.total) * 100), 100)
   }, [current.extra, usedTraffic])
 
+  const [usedVal, usedUnit] = parseTraffic(usedTraffic)
+  const [totalVal, totalUnit] = parseTraffic(current.extra?.total || 0)
+
   return (
-    <Box>
-      <Stack spacing={2} className="profile-facts">
-        {current.url && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <DnsOutlined fontSize="small" color="action" />
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              noWrap
-              sx={{ display: 'flex', alignItems: 'center' }}
-            >
-              <span style={{ flexShrink: 0 }}>{t('shared.labels.from')}: </span>
-              {current.home ? (
-                <Link
-                  component="button"
-                  onClick={() => current.home && openProfileHome(current.home)}
-                  sx={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    minWidth: 0,
-                    maxWidth: 'calc(100% - 40px)',
-                    ml: 0.5,
-                    fontWeight: 400,
-                  }}
-                  title={parseUrl(current.url)}
-                >
-                  <Typography
-                    component="span"
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      minWidth: 0,
-                      flex: 1,
-                    }}
-                  >
-                    {parseUrl(current.url)}
-                  </Typography>
-                  <LaunchOutlined
-                    fontSize="inherit"
-                    sx={{
-                      ml: 0.5,
-                      fontSize: '0.8rem',
-                      opacity: 0.7,
-                      flexShrink: 0,
-                    }}
-                  />
-                </Link>
-              ) : (
-                <Typography
-                  component="span"
-                  sx={{
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    minWidth: 0,
-                    flex: 1,
-                    ml: 0.5,
-                    fontWeight: 'medium',
-                  }}
-                  title={parseUrl(current.url)}
-                >
-                  {parseUrl(current.url)}
-                </Typography>
-              )}
-            </Typography>
-          </Stack>
-        )}
-
-        {current.updated && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <UpdateOutlined
-              fontSize="small"
-              color="action"
+    <Box
+      sx={{
+        px: 2.75,
+        py: 2,
+        borderRadius: 'var(--radius-card)',
+        backgroundColor: 'var(--surface-card-bg)',
+        backgroundImage: 'var(--surface-card-highlight)',
+        border: '1px solid var(--surface-card-border)',
+        boxShadow: 'var(--surface-card-shadow)',
+      }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 1.5,
+        }}
+      >
+        <Box
+          sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}
+        >
+          <Box
+            sx={{
+              width: 32,
+              height: 32,
+              borderRadius: '10px',
+              bgcolor: 'var(--md-surface-subtle)',
+              color: 'text.secondary',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              '& .MuiSvgIcon-root': { fontSize: 18 },
+            }}
+          >
+            <CloudUploadOutlined />
+          </Box>
+          {current.home ? (
+            <Link
+              component="button"
+              onClick={() => current.home && openProfileHome(current.home)}
               sx={{
-                cursor: 'pointer',
-                animation: updating ? `${round} 1.5s linear infinite` : 'none',
+                color: 'text.primary',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                minWidth: 0,
+                fontWeight: 600,
+                fontSize: 14,
               }}
-              onClick={onUpdateProfile}
-            />
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ cursor: 'pointer' }}
-              onClick={onUpdateProfile}
+              title={current.name}
             >
-              {t('shared.labels.updateTime')}:{' '}
-              <Box component="span" sx={{ fontWeight: 'medium' }}>
-                {dayjs(current.updated * 1000).format('YYYY-MM-DD HH:mm')}
-              </Box>
-            </Typography>
-          </Stack>
-        )}
-
-        {current.extra && (
-          <>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <SpeedOutlined fontSize="small" color="action" />
-              <Typography variant="body2" color="text.secondary">
-                {t('shared.labels.usedTotal')}:{' '}
-                <Box component="span" sx={{ fontWeight: 'medium' }}>
-                  {parseTraffic(usedTraffic)} /{' '}
-                  {parseTraffic(current.extra.total)}
-                </Box>
-              </Typography>
-            </Stack>
-
-            {current.extra.expire > 0 && (
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <EventOutlined fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  {t('shared.labels.expireTime')}:{' '}
-                  <Box component="span" sx={{ fontWeight: 'medium' }}>
-                    {parseExpire(current.extra.expire)}
-                  </Box>
-                </Typography>
-              </Stack>
-            )}
-
-            <Box sx={{ mt: 1 }}>
               <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ mb: 0.5, display: 'block' }}
+                component="span"
+                noWrap
+                sx={{ fontWeight: 600, fontSize: 14 }}
               >
-                {trafficPercentage}%
+                {current.name}
               </Typography>
-              <LinearProgress
-                variant="determinate"
-                value={trafficPercentage}
+              <LaunchOutlined sx={{ ml: 0.5, fontSize: 13, opacity: 0.7 }} />
+            </Link>
+          ) : (
+            <Typography noWrap sx={{ fontWeight: 600, fontSize: 14 }}>
+              {current.name}
+            </Typography>
+          )}
+          <Tooltip
+            title={
+              current.updated
+                ? `${t('shared.labels.updateTime')}: ${dayjs(current.updated * 1000).format('YYYY-MM-DD HH:mm')}`
+                : t('profiles.page.title')
+            }
+          >
+            <IconButton
+              size="small"
+              onClick={onUpdateProfile}
+              aria-label={t('shared.actions.refresh', 'Refresh')}
+              sx={{ color: 'text.secondary' }}
+            >
+              <UpdateOutlined
+                fontSize="small"
                 sx={{
-                  height: 6,
-                  borderRadius: 4,
-                  backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                  animation: updating
+                    ? `${round} 1.5s linear infinite`
+                    : 'none',
                 }}
               />
-            </Box>
-          </>
-        )}
-      </Stack>
+            </IconButton>
+          </Tooltip>
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, ml: 'auto' }}>
+          {current.extra && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{
+                fontVariantNumeric: 'tabular-nums',
+                fontSize: 12,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {usedVal} {usedUnit} / {totalVal} {totalUnit} ({trafficPercentage}
+              %)
+              {current.extra.expire > 0 &&
+                ` · ${parseExpire(current.extra.expire)}`}
+            </Typography>
+          )}
+          <Button
+            variant="text"
+            size="small"
+            onClick={onManage}
+            endIcon={<StorageOutlined fontSize="small" />}
+            sx={{ borderRadius: '999px', px: 1.25 }}
+          >
+            {t('layout.components.navigation.tabs.profiles')}
+          </Button>
+        </Box>
+      </Box>
+
+      {current.extra && (
+        <LinearProgress
+          variant="determinate"
+          value={trafficPercentage}
+          sx={{
+            mt: 1.5,
+            height: 4,
+            borderRadius: 4,
+            backgroundColor: alpha(theme.palette.primary.main, 0.12),
+            '& .MuiLinearProgress-bar': {
+              borderRadius: 4,
+            },
+          }}
+        />
+      )}
     </Box>
   )
 }
@@ -313,81 +306,23 @@ export const HomeProfileCard = ({
     navigate('/profile')
   }, [navigate])
 
-  // 卡片标题
-  const cardTitle = useMemo(() => {
-    if (!current) return t('profiles.page.title')
-
-    if (!current.home) return current.name
-
+  if (current) {
     return (
-      <Link
-        component="button"
-        variant="h6"
-        onClick={() => current.home && openProfileHome(current.home)}
-        sx={{
-          color: 'inherit',
-          textDecoration: 'none',
-          display: 'flex',
-          alignItems: 'center',
-          minWidth: 0,
-          maxWidth: '100%',
-          fontWeight: 'medium',
-          fontSize: 16,
-          '& > span': {
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            flex: 1,
-          },
-        }}
-        title={current.name}
-      >
-        <span>{current.name}</span>
-        <LaunchOutlined
-          fontSize="inherit"
-          sx={{
-            ml: 0.5,
-            fontSize: '0.8rem',
-            opacity: 0.7,
-            flexShrink: 0,
-          }}
-        />
-      </Link>
+      <ProfileDetails
+        current={current}
+        onUpdateProfile={onUpdateProfile}
+        updating={updating}
+        onManage={goToProfiles}
+      />
     )
-  }, [current, t])
-
-  // 卡片操作按钮
-  const cardAction = useMemo(() => {
-    if (!current) return null
-
-    return (
-      <Button
-        variant="text"
-        size="small"
-        onClick={goToProfiles}
-        endIcon={<StorageOutlined fontSize="small" />}
-        sx={{ borderRadius: 1.5 }}
-      >
-        {t('layout.components.navigation.tabs.profiles')}
-      </Button>
-    )
-  }, [current, goToProfiles, t])
+  }
 
   return (
     <EnhancedCard
-      title={cardTitle}
+      title={t('profiles.page.title')}
       icon={<CloudUploadOutlined />}
-      action={cardAction}
     >
-      {current ? (
-        <ProfileDetails
-          current={current}
-          onUpdateProfile={onUpdateProfile}
-          updating={updating}
-        />
-      ) : (
-        <EmptyProfile onClick={goToProfiles} />
-      )}
+      <EmptyProfile onClick={goToProfiles} />
     </EnhancedCard>
   )
 }

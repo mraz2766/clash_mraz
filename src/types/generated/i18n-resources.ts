@@ -1150,6 +1150,7 @@ export interface TranslationResources {
         tun: {
           fields: {
             autoDetectInterface: string
+            autoManageSysproxy: string
             autoRedirect: string
             autoRoute: string
             device: string
@@ -1166,6 +1167,7 @@ export interface TranslationResources {
           }
           title: string
           tooltips: {
+            autoManageSysproxy: string
             autoRedirect: string
             dnsHijack: string
           }

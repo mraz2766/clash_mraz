@@ -47,7 +47,6 @@ import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
 import { useThemeMode } from '@/services/states'
 import getSystem from '@/utils/get-system'
-import { version as appVersion } from '@root/package.json'
 
 import {
   useCustomTheme,
@@ -356,17 +355,19 @@ const Layout = () => {
                 className="workspace-window-toolbar"
                 data-tauri-drag-region="true"
               >
-                <Tooltip
-                  title={`${text('搜索', 'Search')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}K)`}
-                >
-                  <IconButton
-                    size="small"
-                    onClick={() => setPaletteOpen(true)}
-                    aria-label={text('搜索', 'Search')}
+                {navCollapsed && (
+                  <Tooltip
+                    title={`${text('搜索', 'Search')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}K)`}
                   >
-                    <SearchRounded fontSize="small" />
-                  </IconButton>
-                </Tooltip>
+                    <IconButton
+                      size="small"
+                      onClick={() => setPaletteOpen(true)}
+                      aria-label={text('搜索', 'Search')}
+                    >
+                      <SearchRounded fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                )}
                 <Tooltip
                   title={`${t(navCollapsed ? 'layout.components.navigation.menu.expandNavBar' : 'layout.components.navigation.menu.collapseNavBar')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}B)`}
                 >
@@ -392,11 +393,11 @@ const Layout = () => {
                   <div
                     data-tauri-drag-region="true"
                     style={{
-                      height: '36px',
+                      height: '30px',
                       alignItems: 'center',
-                      gap: '10px',
+                      gap: '8px',
                       display: 'flex',
-                      justifyContent: 'space-between',
+                      justifyContent: 'flex-start',
                     }}
                   >
                     {showLogo && (
@@ -408,21 +409,26 @@ const Layout = () => {
                         draggable={false}
                       />
                     )}
-                    <span className="brand-name">Clash</span>
+                    <UpdateButton className="the-newbtn" />
                   </div>
-                  <UpdateButton className="the-newbtn" />
-                  <span
-                    className="workspace-edition"
-                    style={showLogo ? undefined : { marginLeft: 0 }}
-                  >
-                    {OS === 'windows'
-                      ? 'for Windows'
-                      : OS === 'macos'
-                        ? 'for Mac'
-                        : 'Desktop'}{' '}
-                    · {appVersion}
-                  </span>
                 </div>
+              )}
+
+              {!navCollapsed && (
+                <button
+                  type="button"
+                  className="sidebar-search-pill"
+                  onClick={() => setPaletteOpen(true)}
+                  aria-label={text('搜索', 'Search')}
+                >
+                  <SearchRounded sx={{ fontSize: 16 }} />
+                  <span className="sidebar-search-label">
+                    {text('搜索命令与节点', 'Search commands')}
+                  </span>
+                  <kbd className="sidebar-search-kbd">
+                    {OS === 'macos' ? '⌘K' : 'Ctrl K'}
+                  </kbd>
+                </button>
               )}
 
               {menuUnlocked && (

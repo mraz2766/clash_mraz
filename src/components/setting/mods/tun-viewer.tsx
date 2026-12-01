@@ -20,6 +20,7 @@ import {
   Switch,
 } from '@/components/base'
 import { useClash } from '@/hooks/use-clash'
+import { useVerge } from '@/hooks/use-verge'
 import { enhanceProfiles } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import getSystem from '@/utils/get-system'
@@ -28,6 +29,11 @@ import { areValidIpCidrs } from '@/utils/network'
 import { StackModeSwitch } from './stack-mode-switch'
 
 const OS = getSystem()
+const DEFAULT_TUN_STACK = OS === 'windows' ? 'mixed' : 'gvisor'
+const DEFAULT_TUN_DNS_HIJACK = ['any:53', 'tcp://any:53']
+const DEFAULT_TUN_ROUTE_EXCLUDE_ADDRESS =
+  OS === 'windows' ? ['192.168.0.0/16', '10.0.0.0/8', '172.16.0.0/12'] : []
+const DEFAULT_TUN_MTU: number | undefined = OS === 'windows' ? undefined : 1500
 
 const splitRouteExcludeAddress = (value: string) =>
   value
@@ -39,18 +45,31 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
   const { t } = useTranslation()
 
   const { clash, mutateClash, patchClash } = useClash()
+  const { verge, mutateVerge, patchVerge } = useVerge()
 
   const [open, setOpen] = useState(false)
-  const [values, setValues] = useState({
-    stack: 'mixed',
+  const [values, setValues] = useState<{
+    stack: string
+    device: string
+    autoRoute: boolean
+    routeExcludeAddress: string
+    autoRedirect: boolean
+    autoDetectInterface: boolean
+    dnsHijack: string[]
+    strictRoute: boolean
+    mtu: number | undefined
+    autoManageSysproxy: boolean
+  }>({
+    stack: DEFAULT_TUN_STACK,
     device: OS === 'macos' ? 'utun1024' : 'Mihomo',
     autoRoute: true,
-    routeExcludeAddress: '',
+    routeExcludeAddress: DEFAULT_TUN_ROUTE_EXCLUDE_ADDRESS.join(','),
     autoRedirect: false,
     autoDetectInterface: true,
-    dnsHijack: ['any:53'],
+    dnsHijack: DEFAULT_TUN_DNS_HIJACK,
     strictRoute: false,
-    mtu: 1500,
+    mtu: DEFAULT_TUN_MTU,
+    autoManageSysproxy: true,
   })
 
   const routeExcludeAddressItems = splitRouteExcludeAddress(
@@ -72,17 +91,19 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
       const computedAutoRedirect =
         OS === 'linux' ? (nextAutoRoute ? rawAutoRedirect : false) : false
       setValues({
-        stack: clash?.tun.stack ?? 'gvisor',
+        stack: clash?.tun.stack ?? DEFAULT_TUN_STACK,
         device: clash?.tun.device ?? (OS === 'macos' ? 'utun1024' : 'Mihomo'),
         autoRoute: nextAutoRoute,
-        routeExcludeAddress: (clash?.tun['route-exclude-address'] ?? []).join(
-          ',',
-        ),
+        routeExcludeAddress: (
+          clash?.tun['route-exclude-address'] ??
+          DEFAULT_TUN_ROUTE_EXCLUDE_ADDRESS
+        ).join(','),
         autoRedirect: computedAutoRedirect,
         autoDetectInterface: clash?.tun['auto-detect-interface'] ?? true,
-        dnsHijack: clash?.tun['dns-hijack'] ?? ['any:53'],
+        dnsHijack: clash?.tun['dns-hijack'] ?? DEFAULT_TUN_DNS_HIJACK,
         strictRoute: clash?.tun['strict-route'] ?? false,
-        mtu: clash?.tun.mtu ?? 1500,
+        mtu: clash?.tun.mtu ?? DEFAULT_TUN_MTU,
+        autoManageSysproxy: verge?.tun_auto_manage_sysproxy ?? true,
       })
     },
     close: () => setOpen(false),
@@ -98,6 +119,16 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
         )
         return
       }
+
+      const normalizedDnsHijack = values.dnsHijack
+        .map((item) => item.trim())
+        .filter(Boolean)
+      const normalizedMtu =
+        typeof values.mtu === 'number' &&
+        Number.isFinite(values.mtu) &&
+        values.mtu > 0
+          ? Math.trunc(values.mtu)
+          : undefined
 
       const tun: IConfigData['tun'] = {
         stack: values.stack,
@@ -115,9 +146,9 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
             }
           : {}),
         'auto-detect-interface': values.autoDetectInterface,
-        'dns-hijack': values.dnsHijack[0] === '' ? [] : values.dnsHijack,
+        'dns-hijack': normalizedDnsHijack,
         'strict-route': values.strictRoute,
-        mtu: values.mtu ?? 1500,
+        ...(normalizedMtu !== undefined ? { mtu: normalizedMtu } : {}),
       }
       await patchClash({ tun })
       await mutateClash(
@@ -127,6 +158,20 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
         }),
         false,
       )
+      if (
+        (verge?.tun_auto_manage_sysproxy ?? true) !== values.autoManageSysproxy
+      ) {
+        mutateVerge(
+          (old) =>
+            old
+              ? { ...old, tun_auto_manage_sysproxy: values.autoManageSysproxy }
+              : old,
+          false,
+        )
+        await patchVerge({
+          tun_auto_manage_sysproxy: values.autoManageSysproxy,
+        })
+      }
       setOpen(false)
       showNotice.success('settings.modals.tun.messages.applied')
       void enhanceProfiles().catch((err: any) => {
@@ -148,7 +193,7 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
             size="small"
             onClick={async () => {
               const tun: IConfigData['tun'] = {
-                stack: 'gvisor',
+                stack: DEFAULT_TUN_STACK,
                 device: OS === 'macos' ? 'utun1024' : 'Mihomo',
                 'auto-route': true,
                 ...(OS === 'linux'
@@ -157,21 +202,25 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
                     }
                   : {}),
                 'auto-detect-interface': true,
-                'dns-hijack': ['any:53'],
-                'route-exclude-address': [],
+                'dns-hijack': DEFAULT_TUN_DNS_HIJACK,
+                'route-exclude-address': DEFAULT_TUN_ROUTE_EXCLUDE_ADDRESS,
                 'strict-route': false,
-                mtu: 1500,
+                ...(DEFAULT_TUN_MTU !== undefined
+                  ? { mtu: DEFAULT_TUN_MTU }
+                  : {}),
               }
               setValues({
-                stack: 'gvisor',
+                stack: DEFAULT_TUN_STACK,
                 device: OS === 'macos' ? 'utun1024' : 'Mihomo',
                 autoRoute: true,
-                routeExcludeAddress: '',
+                routeExcludeAddress:
+                  DEFAULT_TUN_ROUTE_EXCLUDE_ADDRESS.join(','),
                 autoRedirect: false,
                 autoDetectInterface: true,
-                dnsHijack: ['any:53'],
+                dnsHijack: DEFAULT_TUN_DNS_HIJACK,
                 strictRoute: false,
-                mtu: 1500,
+                mtu: DEFAULT_TUN_MTU,
+                autoManageSysproxy: true,
               })
               await patchClash({ tun })
               await mutateClash(
@@ -181,6 +230,14 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
                 }),
                 false,
               )
+              if ((verge?.tun_auto_manage_sysproxy ?? true) !== true) {
+                mutateVerge(
+                  (old) =>
+                    old ? { ...old, tun_auto_manage_sysproxy: true } : old,
+                  false,
+                )
+                await patchVerge({ tun_auto_manage_sysproxy: true })
+              }
             }}
           >
             {t('shared.actions.resetToDefault')}
@@ -314,14 +371,38 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
             autoCapitalize="off"
             spellCheck="false"
             sx={{ width: 250 }}
-            value={values.mtu}
-            placeholder="1500"
-            onChange={(e) =>
+            value={values.mtu ?? ''}
+            placeholder={OS === 'windows' ? '9000' : '1500'}
+            onChange={(e) => {
+              const raw = e.target.value.trim()
+              const parsed = raw === '' ? undefined : parseInt(raw, 10)
               setValues((v) => ({
                 ...v,
-                mtu: parseInt(e.target.value),
+                mtu:
+                  parsed !== undefined && Number.isFinite(parsed)
+                    ? parsed
+                    : undefined,
               }))
+            }}
+          />
+        </ListItem>
+
+        <ListItem sx={{ padding: '5px 2px' }}>
+          <ListItemText
+            primary={t('settings.modals.tun.fields.autoManageSysproxy')}
+            sx={{ maxWidth: 'fit-content' }}
+          />
+          <TooltipIcon
+            title={t('settings.modals.tun.tooltips.autoManageSysproxy')}
+            sx={{ opacity: 0.7 }}
+          />
+          <Switch
+            edge="end"
+            checked={values.autoManageSysproxy}
+            onChange={(_, c) =>
+              setValues((v) => ({ ...v, autoManageSysproxy: c }))
             }
+            sx={{ marginLeft: 'auto' }}
           />
         </ListItem>
 

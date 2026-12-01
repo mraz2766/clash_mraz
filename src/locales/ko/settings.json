@@ -493,11 +493,13 @@
         "autoDetectInterface": "인터페이스 자동 감지",
         "dnsHijack": "DNS 하이재킹",
         "mtu": "MTU",
-        "autoRedirect": "Auto Redirect"
+        "autoRedirect": "Auto Redirect",
+        "autoManageSysproxy": "Auto-manage System Proxy"
       },
       "tooltips": {
         "dnsHijack": "여러 DNS 서버는 쉼표(,)로 구분하세요",
-        "autoRedirect": "Automatically configures nftables/iptables TCP redirects"
+        "autoRedirect": "Automatically configures nftables/iptables TCP redirects",
+        "autoManageSysproxy": "Automatically disable System Proxy when enabling TUN mode and restore it when disabling TUN mode"
       },
       "messages": {
         "applied": "설정이 적용되었습니다",

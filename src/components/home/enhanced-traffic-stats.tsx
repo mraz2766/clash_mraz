@@ -159,12 +159,13 @@ export const EnhancedTrafficStats = ({
       <Paper
         elevation={0}
         sx={{
-          height: 158,
+          height: 164,
           cursor: 'pointer',
           border: 'none',
           backgroundColor: 'transparent',
           borderRadius: 2,
           overflow: 'hidden',
+          my: 0.5,
         }}
         onClick={() => trafficRef.current?.toggleStyle()}
       >
@@ -180,18 +181,18 @@ export const EnhancedTrafficStats = ({
   const statCards = useMemo(() => {
     const cards: StatCardProps[] = [
       {
-        icon: <ArrowUpwardRounded fontSize="small" />,
-        title: t('home.components.traffic.metrics.uploadSpeed'),
-        value: parsedData.up,
-        unit: `${parsedData.upUnit}/s`,
-        tint: trafficColors.up,
-      },
-      {
         icon: <ArrowDownwardRounded fontSize="small" />,
         title: t('home.components.traffic.metrics.downloadSpeed'),
         value: parsedData.down,
         unit: `${parsedData.downUnit}/s`,
         tint: trafficColors.down,
+      },
+      {
+        icon: <ArrowUpwardRounded fontSize="small" />,
+        title: t('home.components.traffic.metrics.uploadSpeed'),
+        value: parsedData.up,
+        unit: `${parsedData.upUnit}/s`,
+        tint: trafficColors.up,
       },
       {
         icon: <LinkRounded fontSize="small" />,

@@ -17,6 +17,7 @@ const verge = {
   pause_render_traffic_stats_on_blur: false,
   enable_system_proxy: true,
   enable_tun_mode: false,
+  tun_auto_manage_sysproxy: true,
   enable_auto_launch: false,
   auto_check_update: false,
   enable_group_icon: false,
@@ -33,7 +34,12 @@ const config = {
   'allow-lan': false,
   ipv6: false,
   'log-level': 'info',
-  tun: { enable: false, stack: 'mixed' },
+  tun: {
+    enable: false,
+    stack: 'mixed',
+    'dns-hijack': ['any:53', 'tcp://any:53'],
+    'route-exclude-address': ['192.168.0.0/16', '10.0.0.0/8', '172.16.0.0/12'],
+  },
 }
 const names = ['新加坡 · 日常', '日本 · 东京', '香港 · 备用', '美国 · 西部']
 const capabilities = {

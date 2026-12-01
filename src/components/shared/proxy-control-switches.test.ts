@@ -12,7 +12,9 @@ vi.mock('@mui/icons-material', () => ({
   DeleteForeverRounded: () => null,
   PauseCircleOutlineRounded: () => null,
   PlayCircleOutlineRounded: () => null,
+  PublicRounded: () => null,
   SettingsRounded: () => null,
+  ShieldRounded: () => null,
   WarningRounded: () => null,
 }))
 vi.mock('@mui/material', () => ({
@@ -43,6 +45,7 @@ vi.mock('@/hooks/use-system-proxy-state', () => ({
   useSystemProxyState: () => ({
     indicator: false,
     toggleSystemProxy: controls.toggle,
+    invalidateProxyState: vi.fn(),
   }),
 }))
 vi.mock('@/hooks/use-system-state', () => ({

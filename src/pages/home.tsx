@@ -62,11 +62,15 @@ const HomePage = () => {
     homeCards.clashinfo ||
     homeCards.systeminfo
 
+  const showTrafficCard = homeCards.traffic && (verge?.traffic_graph ?? true)
+  const showTrafficSummaryOnly = homeCards.traffic && !showTrafficCard
+
   return (
     <BasePage
       title={t('home.page.title')}
       header={
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          {homeCards.mode && <ClashModeCard compact />}
           <Tooltip title={t('home.page.tooltips.lightweightMode')} arrow>
             <IconButton
               onClick={async () => await entry_lightweight_mode()}
@@ -79,32 +83,14 @@ const HomePage = () => {
         </Box>
       }
     >
-      {(homeCards.network || homeCards.mode) && (
+      {homeCards.network && (
         <Reveal index={0}>
-          <Box
-            className="workspace-control-deck"
-            sx={
-              !(homeCards.network && homeCards.mode)
-                ? { gridTemplateColumns: '1fr !important' }
-                : undefined
-            }
-          >
-            {homeCards.network && (
-              <section>
-                <h2>{t('home.page.cards.networkSettings')}</h2>
-                <ProxyTunCard />
-              </section>
-            )}
-            {homeCards.mode && (
-              <section>
-                <h2>{t('home.page.cards.proxyMode')}</h2>
-                <ClashModeCard />
-              </section>
-            )}
-          </Box>
+          <section className="workspace-control-deck">
+            <ProxyTunCard />
+          </section>
         </Reveal>
       )}
-      {homeCards.traffic && (
+      {showTrafficSummaryOnly && (
         <Reveal index={1}>
           <section className="home-metrics">
             <EnhancedTrafficStats view="summary" />
@@ -115,22 +101,18 @@ const HomePage = () => {
         <Box
           className="workspace-home-workspace"
           sx={
-            !(
-              homeCards.traffic &&
-              (verge?.traffic_graph ?? true) &&
-              homeCards.proxy
-            )
+            !(showTrafficCard && homeCards.proxy)
               ? { gridTemplateColumns: '1fr !important' }
               : undefined
           }
         >
-          {homeCards.traffic && (verge?.traffic_graph ?? true) && (
+          {showTrafficCard && (
             <section className="home-traffic">
               <EnhancedCard
                 title={t('home.page.cards.trafficStats')}
                 icon={<SpeedOutlined />}
               >
-                <EnhancedTrafficStats view="detail" />
+                <EnhancedTrafficStats view="full" />
               </EnhancedCard>
             </section>
           )}

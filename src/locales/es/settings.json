@@ -493,11 +493,13 @@
         "autoDetectInterface": "Detectar automáticamente la interfaz de salida del tráfico",
         "dnsHijack": "Secuestro de DNS",
         "mtu": "Unidad máxima de transmisión",
-        "autoRedirect": "Auto Redirect"
+        "autoRedirect": "Auto Redirect",
+        "autoManageSysproxy": "Auto-manage System Proxy"
       },
       "tooltips": {
         "dnsHijack": "Please use , to separate multiple DNS servers",
-        "autoRedirect": "Automatically configures nftables/iptables TCP redirects"
+        "autoRedirect": "Automatically configures nftables/iptables TCP redirects",
+        "autoManageSysproxy": "Automatically disable System Proxy when enabling TUN mode and restore it when disabling TUN mode"
       },
       "messages": {
         "applied": "Ajustes aplicados",

@@ -60,6 +60,11 @@ impl IClashTemp {
         tun_config.insert("strict-route".into(), false.into());
         tun_config.insert("auto-detect-interface".into(), true.into());
         tun_config.insert("dns-hijack".into(), tun_const::DNS_HIJACK.into());
+        #[cfg(target_os = "windows")]
+        tun_config.insert(
+            "route-exclude-address".into(),
+            tun_const::DEFAULT_ROUTE_EXCLUDE_ADDRESS.into(),
+        );
 
         #[cfg(not(target_os = "windows"))]
         map.insert("redir-port".into(), network::ports::DEFAULT_REDIR.into());
@@ -360,6 +365,41 @@ fn test_clash_info() {
     assert_eq!(get_case(8888, "192.168.1.1:80800"), get_result(8888, "127.0.0.1:9097"));
 }
 
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tun_template_tests {
+    use super::IClashTemp;
+    use serde_yaml_ng::Value;
+
+    #[test]
+    fn template_tun_defaults_match_platform_expectations() {
+        let template = IClashTemp::template().0;
+        let tun = template
+            .get("tun")
+            .and_then(Value::as_mapping)
+            .expect("tun should be a mapping");
+
+        assert!(!tun.contains_key("mtu"), "template should not force a low MTU");
+        assert_eq!(
+            tun.get("dns-hijack").and_then(Value::as_sequence),
+            Some(&vec![Value::from("any:53"), Value::from("tcp://any:53")])
+        );
+
+        #[cfg(target_os = "windows")]
+        {
+            assert_eq!(tun.get("stack").and_then(Value::as_str), Some("mixed"));
+            assert_eq!(
+                tun.get("route-exclude-address").and_then(Value::as_sequence),
+                Some(&vec![
+                    Value::from("192.168.0.0/16"),
+                    Value::from("10.0.0.0/8"),
+                    Value::from("172.16.0.0/12"),
+                ])
+            );
+        }
+    }
+}
+
 #[derive(Default, Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub struct IClashExternalControllerCors {
@@ -391,6 +431,7 @@ pub struct IClashTUN {
     pub auto_route: Option<bool>,
     pub auto_detect_interface: Option<bool>,
     pub dns_hijack: Option<Vec<String>>,
+    pub route_exclude_address: Option<Vec<String>>,
 }
 
 #[derive(Default, Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]

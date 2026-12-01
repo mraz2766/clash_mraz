@@ -45,7 +45,7 @@ interface IConfigData {
     'dns-hijack': string[]
     'route-exclude-address'?: string[]
     'strict-route': boolean
-    mtu: number
+    mtu?: number
   }
   dns?: {
     enable?: boolean
@@ -882,6 +882,8 @@ interface IVergeConfig {
   tray_proxy_groups_display_mode?: 'default' | 'inline' | 'disable'
   tray_inline_outbound_modes?: boolean
   enable_tun_mode?: boolean
+  tun_auto_manage_sysproxy?: boolean
+  tun_restore_sysproxy?: boolean
   enable_auto_light_weight_mode?: boolean
   auto_light_weight_minutes?: number
   enable_auto_launch?: boolean

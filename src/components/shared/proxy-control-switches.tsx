@@ -2,7 +2,9 @@ import {
   DeleteForeverRounded,
   PauseCircleOutlineRounded,
   PlayCircleOutlineRounded,
+  PublicRounded,
   SettingsRounded,
+  ShieldRounded,
   WarningRounded,
 } from '@mui/icons-material'
 import { Box, Typography } from '@mui/material'
@@ -25,10 +27,13 @@ interface ProxySwitchProps {
   label?: string
   onError?: (err: Error) => void
   noRightPadding?: boolean
+  variant?: 'row' | 'card'
 }
 
 interface SwitchRowProps {
   label: string
+  subtitle?: string
+  semanticIcon?: React.ReactNode
   active: boolean
   disabled?: boolean
   infoTitle: string
@@ -38,6 +43,7 @@ interface SwitchRowProps {
   onToggle: (value: boolean) => Promise<boolean | void>
   onError?: (err: Error) => void
   highlight?: boolean
+  variant?: 'row' | 'card'
 }
 
 /**
@@ -46,6 +52,8 @@ interface SwitchRowProps {
  */
 const SwitchRow = ({
   label,
+  subtitle,
+  semanticIcon,
   active,
   disabled,
   infoTitle,
@@ -54,6 +62,7 @@ const SwitchRow = ({
   onToggle,
   onError,
   highlight,
+  variant = 'row',
 }: SwitchRowProps) => {
   const [checked, setChecked] = useState(active)
   const pendingRef = useRef(false)
@@ -78,6 +87,105 @@ const SwitchRow = ({
       .finally(() => {
         pendingRef.current = false
       })
+  }
+
+  if (variant === 'card') {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          px: 2.5,
+          py: 2,
+          borderRadius: 'var(--radius-card)',
+          backgroundColor: 'var(--surface-card-bg)',
+          backgroundImage: 'var(--surface-card-highlight)',
+          border: active
+            ? '1px solid var(--md-primary-container)'
+            : '1px solid var(--surface-card-border)',
+          boxShadow: 'var(--surface-card-shadow)',
+          opacity: disabled ? 0.65 : 1,
+          transition:
+            'border-color var(--md-motion), box-shadow var(--md-motion), opacity var(--md-motion)',
+        }}
+      >
+        <Box
+          sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}
+        >
+          <Box
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: '14px',
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              bgcolor: active
+                ? 'var(--md-primary-container)'
+                : 'var(--md-surface-subtle)',
+              color: active ? 'var(--md-primary)' : 'var(--md-text-muted)',
+              transition:
+                'background-color var(--md-motion), color var(--md-motion)',
+              '& .MuiSvgIcon-root': { fontSize: 21 },
+            }}
+          >
+            {semanticIcon}
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              variant="subtitle1"
+              noWrap
+              sx={{ fontWeight: 600, fontSize: 15, lineHeight: 1.3 }}
+            >
+              {label}
+            </Typography>
+            {subtitle && (
+              <Typography
+                variant="caption"
+                noWrap
+                sx={{
+                  display: 'block',
+                  mt: 0.25,
+                  fontSize: 12,
+                  color: active
+                    ? 'var(--md-primary)'
+                    : 'var(--md-text-secondary)',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            flexShrink: 0,
+          }}
+        >
+          {extraIcons}
+          <TooltipIcon
+            title={infoTitle}
+            icon={SettingsRounded}
+            onClick={onInfoClick}
+            sx={{ color: 'text.secondary' }}
+          />
+          <Switch
+            edge="end"
+            disabled={disabled}
+            checked={checked}
+            onChange={handleChange}
+          />
+        </Box>
+      </Box>
+    )
   }
 
   return (
@@ -129,12 +237,19 @@ const ProxyControlSwitches = ({
   label,
   onError,
   noRightPadding = false,
+  variant = 'row',
 }: ProxySwitchProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isZh = (i18n?.resolvedLanguage ?? i18n?.language ?? 'zh').startsWith(
+    'zh',
+  )
   const { verge, mutateVerge, patchVerge } = useVerge()
   const { uninstallServiceAndStartSidecar } = useServiceUninstaller()
-  const { indicator: systemProxyIndicator, toggleSystemProxy } =
-    useSystemProxyState()
+  const {
+    indicator: systemProxyIndicator,
+    toggleSystemProxy,
+    invalidateProxyState,
+  } = useSystemProxyState()
   const { runState, isTunModeAvailable } = useSystemState()
   // Offer to uninstall only a service that is actually there and working.
   const isServiceInstallReady = runState.serviceUsable
@@ -142,7 +257,8 @@ const ProxyControlSwitches = ({
   const sysproxyRef = useRef<DialogRef>(null)
   const tunRef = useRef<DialogRef>(null)
 
-  const { enable_tun_mode } = verge ?? {}
+  const { enable_tun_mode, enable_proxy_guard, verge_mixed_port } = verge ?? {}
+  const mixedPort = verge_mixed_port ?? 6789
 
   // Cached Run State may still say NotRunning during startup. The backend waits
   // for initial startup and validates live readiness before enabling the proxy.
@@ -157,6 +273,7 @@ const ProxyControlSwitches = ({
     }
     mutateVerge({ ...verge, enable_tun_mode: value }, false)
     await patchVerge({ enable_tun_mode: value })
+    void invalidateProxyState?.()
   }
 
   const onUninstallService = useLockFn(async () => {
@@ -170,30 +287,58 @@ const ProxyControlSwitches = ({
   const isSystemProxyMode =
     label === t('settings.sections.system.toggles.systemProxy') || !label
   const isTunMode = label === t('settings.sections.system.toggles.tunMode')
+  const tunActive = Boolean(enable_tun_mode && isTunModeAvailable)
+
+  const sysproxySubtitle = systemProxyIndicator
+    ? isZh
+      ? `127.0.0.1:${mixedPort}${enable_proxy_guard ? ' · 守护中' : ''}`
+      : `127.0.0.1:${mixedPort}${enable_proxy_guard ? ' · Guarded' : ''}`
+    : isZh
+      ? '日常代理未开启'
+      : 'Standby'
+
+  const tunSubtitle = tunActive
+    ? isZh
+      ? 'Wintun mixed · 接管全系统'
+      : 'Wintun mixed · Active'
+    : isZh
+      ? '未开启 · 适合高兼容流量'
+      : 'Standby'
 
   return (
-    <Box sx={{ width: '100%', pr: noRightPadding ? 1 : 2 }}>
+    <Box
+      sx={{
+        width: '100%',
+        pr: variant === 'card' || noRightPadding ? 0 : 2,
+      }}
+    >
       {isSystemProxyMode && (
         <SwitchRow
           label={t('settings.sections.proxyControl.fields.systemProxy')}
+          subtitle={sysproxySubtitle}
+          semanticIcon={<PublicRounded />}
           active={systemProxyIndicator}
           infoTitle={t('settings.sections.proxyControl.tooltips.systemProxy')}
           onInfoClick={() => sysproxyRef.current?.open()}
           onToggle={toggleSystemProxy}
           onError={onError}
           highlight={systemProxyIndicator}
+          variant={variant}
         />
       )}
 
       {isTunMode && (
         <SwitchRow
           label={t('settings.sections.proxyControl.fields.tunMode')}
-          active={(enable_tun_mode && isTunModeAvailable) || false}
+          subtitle={tunSubtitle}
+          semanticIcon={<ShieldRounded />}
+          active={tunActive}
           infoTitle={t('settings.sections.proxyControl.tooltips.tunMode')}
           onInfoClick={() => tunRef.current?.open()}
           onToggle={handleTunToggle}
           onError={onError}
-          highlight={(enable_tun_mode && isTunModeAvailable) || false}
+          highlight={tunActive}
+          variant={variant}
           extraIcons={
             <>
               {!isTunModeAvailable && (
@@ -202,10 +347,10 @@ const ProxyControlSwitches = ({
                     'settings.sections.proxyControl.tooltips.tunUnavailable',
                   )}
                   icon={WarningRounded}
-                  sx={{ color: 'warning.main', ml: 1 }}
+                  sx={{ color: 'warning.main', ml: 0.5 }}
                 />
               )}
-              {isServiceInstallReady && (
+              {isServiceInstallReady && variant === 'row' && (
                 <TooltipIcon
                   title={t(
                     'settings.sections.proxyControl.actions.uninstallService',

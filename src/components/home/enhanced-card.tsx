@@ -54,10 +54,10 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
       >
         <Box
           sx={{
-            px: 2.5,
-            pt: 2,
+            px: 2.75,
+            pt: 2.25,
             pb: 1,
-            minHeight: 36,
+            minHeight: 38,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -83,7 +83,7 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
                 mr: 1,
                 flexShrink: 0,
                 backgroundColor: 'transparent',
-                '& .MuiSvgIcon-root': { fontSize: 20 },
+                '& .MuiSvgIcon-root': { fontSize: 19 },
                 color: iconColor
                   ? theme.palette[iconColor].main
                   : theme.palette.text.secondary,
@@ -98,7 +98,7 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
                   sx={{
                     ...titleTruncateStyle,
                     fontWeight: 600,
-                    fontSize: 14,
+                    fontSize: 15,
                   }}
                   title={title}
                 >
@@ -116,7 +116,7 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            px: noContentPadding ? 0 : 2.5,
+            px: noContentPadding ? 0 : 2.75,
             pt: noContentPadding ? 0 : 1,
             pb: noContentPadding ? 0 : 2.5,
             ...(minHeight && { minHeight }),

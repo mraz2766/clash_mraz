@@ -67,6 +67,14 @@ pub struct IVerge {
 
     pub enable_tun_mode: Option<bool>,
 
+    /// Auto-disable system proxy when enabling TUN and restore it when disabling TUN.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tun_auto_manage_sysproxy: Option<bool>,
+
+    /// Persisted marker recording whether system proxy should be restored when TUN turns off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tun_restore_sysproxy: Option<bool>,
+
     pub enable_auto_launch: Option<bool>,
 
     pub enable_silent_start: Option<bool>,
@@ -383,6 +391,7 @@ impl IVerge {
             enable_auto_light_weight_mode: Some(false),
             auto_light_weight_minutes: Some(10),
             enable_dns_settings: Some(false),
+            tun_auto_manage_sysproxy: Some(true),
             home_cards: None,
             enable_external_controller: Some(false),
             ..Self::default()
@@ -428,6 +437,8 @@ impl IVerge {
         patch!(tun_tray_icon);
 
         patch!(enable_tun_mode);
+        patch!(tun_auto_manage_sysproxy);
+        patch!(tun_restore_sysproxy);
         patch!(enable_auto_launch);
         patch!(enable_silent_start);
         patch!(enable_hover_jump_navigator);

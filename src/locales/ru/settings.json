@@ -493,11 +493,13 @@
         "autoDetectInterface": "Автоопределение интерфейса",
         "dnsHijack": "Перехват DNS",
         "mtu": "MTU",
-        "autoRedirect": "Автоматическое перенаправление"
+        "autoRedirect": "Автоматическое перенаправление",
+        "autoManageSysproxy": "Auto-manage System Proxy"
       },
       "tooltips": {
         "dnsHijack": "Используйте запятую для разделения нескольких DNS-серверов",
-        "autoRedirect": "Автоматически настраивает перенаправление TCP через nftables/iptables"
+        "autoRedirect": "Автоматически настраивает перенаправление TCP через nftables/iptables",
+        "autoManageSysproxy": "Automatically disable System Proxy when enabling TUN mode and restore it when disabling TUN mode"
       },
       "messages": {
         "applied": "Настройки применены",

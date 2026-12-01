@@ -11,10 +11,12 @@ export const ProxyTunCard = () => {
   return (
     <Box className="home-connection-switches">
       <ProxyControlSwitches
+        variant="card"
         noRightPadding
         onError={(error) => showNotice.error(error)}
       />
       <ProxyControlSwitches
+        variant="card"
         label={t('settings.sections.system.toggles.tunMode')}
         noRightPadding
         onError={(error) => showNotice.error(error)}
