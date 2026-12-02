@@ -3,12 +3,10 @@
 // backdrop blur would only cost compositing work without any visible effect.
 :root {
   --workspace-sidebar: #f4f4f2;
-  --workspace-glass-edge: transparent;
   --workspace-toolbar: var(--md-bg);
 }
 :root[data-theme='dark'] {
   --workspace-sidebar: #121212;
-  --workspace-glass-edge: transparent;
   --workspace-toolbar: var(--md-bg);
 }
 .desktop-workspace.layout {
@@ -78,19 +76,9 @@
     background: var(--workspace-toolbar);
     > .MuiTypography-root { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
   }
-  .home-choice {
-    padding-left: 8px;
-    padding-right: 8px;
-    gap: 6px;
-    white-space: nowrap;
-    min-width: 0;
-    .MuiTypography-root { font-size: 13px; }
-    .MuiSvgIcon-root { flex-shrink: 0; }
-  }
   .MuiButton-root { border-radius: var(--radius-control); text-transform: none; }
   .MuiOutlinedInput-root { border-radius: var(--radius-control); }
   &.layout--nav-collapsed {
-    .workspace-edition { display: none; }
     .workspace-window-toolbar { top: 10px; left: 0; right: 0; justify-content: center; }
     .layout-content__left { padding-top: 0; }
   }
@@ -99,61 +87,10 @@
   background-image: none !important;
 }
 
-.desktop-workspace.layout {
-  .workspace-control-deck {
-    display: block;
-    border-bottom: none;
-    padding: 0;
-    margin-bottom: 16px;
-    .home-connection-switches {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-  }
-  .workspace-home-workspace { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; container-type: inline-size; }
-  .workspace-home-workspace > section { min-width: 0; }
-  .home-node { align-self: stretch; }
-  .home-traffic > div, .home-node > div { border-radius: var(--radius-card); }
-  .traffic-headline, .traffic-footnote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .traffic-headline { padding: 0 0 10px; .metric-value { font-size: 24px; line-height: 1.25; } }
-  .traffic-footnote { padding: 12px 0 0; border-top: 1px solid var(--md-outline-soft); .metric-value { font-size: 13px; line-height: 1.5; } }
-  .traffic-metric { min-width: 0; }
-  .traffic-metric .MuiTypography-caption { font-size: 12px; }
-  .home-subscription { margin: 0 0 16px; }
-  .home-diagnostics { border-top: 1px solid var(--md-outline-soft); }
-  .diagnostics-toggle { justify-content: space-between; padding: 12px 4px; color: var(--md-text-secondary); font-size: 12px; }
-  .workspace-home-workspace { animation: workspace-enter 260ms cubic-bezier(.2,0,0,1) both; }
-  .workspace-home-grid > .MuiGrid-root { min-width: 0; }
-  .home-choice { transition: background-color 180ms, box-shadow 180ms, transform 140ms; }
-  .home-choice:active { transform: scale(.97); }
-  .MuiButton-root:active { transform: translateY(1px); }
-  .workspace-home-grid { animation: workspace-enter 260ms cubic-bezier(.2,0,0,1) both; }
-}
-@keyframes workspace-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 800px) {
-  .desktop-workspace.layout .workspace-control-deck .home-connection-switches { grid-template-columns: 1fr; gap: 12px; }
-  .desktop-workspace.layout .workspace-home-workspace { grid-template-columns: 1fr; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .desktop-workspace.layout .workspace-home-grid, .desktop-workspace.layout .workspace-home-workspace { animation: none; }
-  .desktop-workspace.layout .home-choice, .desktop-workspace.layout .MuiButton-root { transition: none; transform: none; }
-}
-
-// Shared clean surfaces and restrained motion.
+// Shared clean surfaces, restrained motion and the settings layout.
 .desktop-workspace.layout {
   .base-page { container: workspace-page / inline-size; }
-  .workspace-home-workspace, .workspace-home-grid { animation: none; }
-  .workspace-control-deck { margin-bottom: 16px; }
-  .traffic-metric .MuiTypography-caption { font-size: 12px; }
-  .traffic-headline .metric-value { font-size: clamp(19px, 2.8cqi, 26px); white-space: nowrap; }
-  .traffic-footnote .metric-value { white-space: nowrap; font-size: 13px; }
-  .traffic-headline { gap: 12px; }
-  .home-node > div > div:first-child { flex-wrap: wrap; gap: 4px 8px; }
-  .home-node > div > div:first-child > div:first-child { flex: 1 0 145px; }
-  .home-node .MuiChip-root { font-variant-numeric: tabular-nums; }
-  .MuiIconButton-root { transition: background-color var(--md-motion), color var(--md-motion), transform var(--md-motion-fast); }
-  .MuiIconButton-root:active { transform: scale(.94); }
+  .MuiIconButton-root { transition: background-color var(--md-motion-fast), color var(--md-motion-fast); }
   .MuiButtonBase-root:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
   .settings-layout { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 28px; align-items: start; }
   .settings-nav { position: sticky; top: 0; padding-top: 4px; }
@@ -163,6 +100,10 @@
   .settings-results .MuiListItemText-root { min-width: 0; margin-right: 16px; }
   .settings-results:has(> .MuiList-root) > .settings-empty { display: none; }
   .settings-empty { text-align: center; padding: 40px 16px; }
+}
+@container workspace-page (max-width: 620px) {
+  .desktop-workspace.layout .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .desktop-workspace.layout .settings-nav { position: static; }
 }
 .workspace-segmented.MuiToggleButtonGroup-root {
   background: transparent; border-radius: 0; padding: 0; gap: 2px;
@@ -176,15 +117,6 @@
     background: transparent; color: var(--md-text-primary); font-weight: 500;
   }
 }
-@container workspace-page (max-width: 740px) {
-  .desktop-workspace.layout .workspace-home-workspace { grid-template-columns: minmax(0, 1fr); }
-  .desktop-workspace.layout .home-node { order: -1; }
-  .desktop-workspace.layout .traffic-headline .metric-value { font-size: 24px; }
-}
-@container workspace-page (max-width: 580px) {
-  .desktop-workspace.layout .workspace-control-deck .home-connection-switches { grid-template-columns: 1fr; gap: 12px; }
-  .desktop-workspace.layout .traffic-headline .metric-value { font-size: 20px; }
-}
 @keyframes workspace-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .desktop-workspace.layout .MuiCollapse-root { transition-duration: 0ms !important; }
@@ -196,9 +128,6 @@
   padding: 0 24px 16px;
   box-sizing: border-box;
 }
-.desktop-workspace.layout .home-metrics { margin-bottom: 16px; padding: 0 4px; }
-.desktop-workspace.layout .home-metrics .traffic-headline { padding-bottom: 0; }
-.desktop-workspace.layout .home-metrics .traffic-headline .metric-value { font-size: 28px; }
 
 .desktop-workspace.layout {
   .layout-content__left .the-logo { margin: 0; padding: 6px 16px 4px; flex: 0 0 42px; min-height: 42px; }
@@ -213,7 +142,7 @@
 .command-palette {
   position: absolute; top: 14vh; left: 50%; width: min(560px, calc(100vw - 48px)); margin-left: calc(min(560px, calc(100vw - 48px)) / -2);
   display: flex; flex-direction: column; max-height: 70vh;
-  background: var(--surface-card-highlight), var(--surface-card-bg); color: var(--md-text-primary);
+  background: var(--surface-card-bg); color: var(--md-text-primary);
   border: 1px solid var(--surface-card-border); border-radius: var(--radius-card);
   box-shadow: var(--shadow-floating);
   overflow: hidden;

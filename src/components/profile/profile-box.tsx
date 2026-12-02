@@ -13,12 +13,10 @@ export const ProfileBox = styled(Box)(({ 'aria-selected': selected }) => ({
   borderColor: selected
     ? 'color-mix(in srgb, var(--md-primary) 30%, var(--surface-card-border))'
     : 'var(--surface-card-border)',
-  boxShadow: 'var(--surface-card-shadow)',
   borderRadius: 'var(--radius-card)',
   color: 'var(--md-text-secondary)',
-  transition: 'border-color var(--md-motion), box-shadow var(--md-motion)',
+  transition: 'border-color var(--md-motion-fast)',
   '&:hover': {
-    boxShadow: 'var(--surface-card-shadow-hover)',
     borderColor: selected
       ? 'color-mix(in srgb, var(--md-primary) 45%, var(--surface-card-border))'
       : 'var(--md-outline)',

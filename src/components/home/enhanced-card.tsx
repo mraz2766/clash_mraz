@@ -46,9 +46,7 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
           flexDirection: 'column',
           borderRadius: 'var(--radius-card)',
           backgroundColor: 'var(--surface-card-bg)',
-          backgroundImage: 'var(--surface-card-highlight)',
           border: '1px solid var(--surface-card-border)',
-          boxShadow: 'var(--surface-card-shadow)',
         }}
         ref={ref}
       >
@@ -97,8 +95,8 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
                   variant="h6"
                   sx={{
                     ...titleTruncateStyle,
-                    fontWeight: 600,
-                    fontSize: 15,
+                    fontWeight: 500,
+                    fontSize: 14,
                   }}
                   title={title}
                 >

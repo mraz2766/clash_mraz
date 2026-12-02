@@ -2,9 +2,7 @@ import {
   DeleteForeverRounded,
   PauseCircleOutlineRounded,
   PlayCircleOutlineRounded,
-  PublicRounded,
   SettingsRounded,
-  ShieldRounded,
   WarningRounded,
 } from '@mui/icons-material'
 import { Box, Typography } from '@mui/material'
@@ -27,13 +25,12 @@ interface ProxySwitchProps {
   label?: string
   onError?: (err: Error) => void
   noRightPadding?: boolean
-  variant?: 'row' | 'card' | 'compact'
+  variant?: 'row' | 'compact'
 }
 
 interface SwitchRowProps {
   label: string
   subtitle?: string
-  semanticIcon?: React.ReactNode
   active: boolean
   disabled?: boolean
   infoTitle: string
@@ -45,7 +42,7 @@ interface SwitchRowProps {
   highlight?: boolean
   /** Compact variant: render the subtitle as a warning. */
   warn?: boolean
-  variant?: 'row' | 'card' | 'compact'
+  variant?: 'row' | 'compact'
 }
 
 /**
@@ -55,7 +52,6 @@ interface SwitchRowProps {
 const SwitchRow = ({
   label,
   subtitle,
-  semanticIcon,
   active,
   disabled,
   infoTitle,
@@ -144,105 +140,6 @@ const SwitchRow = ({
           )}
         </Box>
         <Switch disabled={disabled} checked={checked} onChange={handleChange} />
-      </Box>
-    )
-  }
-
-  if (variant === 'card') {
-    return (
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1.5,
-          px: 2.5,
-          py: 2,
-          borderRadius: 'var(--radius-card)',
-          backgroundColor: 'var(--surface-card-bg)',
-          backgroundImage: 'var(--surface-card-highlight)',
-          border: active
-            ? '1px solid var(--md-primary-container)'
-            : '1px solid var(--surface-card-border)',
-          boxShadow: 'var(--surface-card-shadow)',
-          opacity: disabled ? 0.65 : 1,
-          transition:
-            'border-color var(--md-motion), box-shadow var(--md-motion), opacity var(--md-motion)',
-        }}
-      >
-        <Box
-          sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}
-        >
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: '14px',
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              bgcolor: active
-                ? 'var(--md-primary-container)'
-                : 'var(--md-surface-subtle)',
-              color: active ? 'var(--md-primary)' : 'var(--md-text-muted)',
-              transition:
-                'background-color var(--md-motion), color var(--md-motion)',
-              '& .MuiSvgIcon-root': { fontSize: 21 },
-            }}
-          >
-            {semanticIcon}
-          </Box>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              variant="subtitle1"
-              noWrap
-              sx={{ fontWeight: 600, fontSize: 15, lineHeight: 1.3 }}
-            >
-              {label}
-            </Typography>
-            {subtitle && (
-              <Typography
-                variant="caption"
-                noWrap
-                sx={{
-                  display: 'block',
-                  mt: 0.25,
-                  fontSize: 12,
-                  color: active
-                    ? 'var(--md-primary)'
-                    : 'var(--md-text-secondary)',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {subtitle}
-              </Typography>
-            )}
-          </Box>
-        </Box>
-
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.5,
-            flexShrink: 0,
-          }}
-        >
-          {extraIcons}
-          <TooltipIcon
-            title={infoTitle}
-            icon={SettingsRounded}
-            onClick={onInfoClick}
-            sx={{ color: 'text.secondary' }}
-          />
-          <Switch
-            edge="end"
-            disabled={disabled}
-            checked={checked}
-            onChange={handleChange}
-          />
-        </Box>
       </Box>
     )
   }
@@ -388,7 +285,6 @@ const ProxyControlSwitches = ({
         <SwitchRow
           label={t('settings.sections.proxyControl.fields.systemProxy')}
           subtitle={sysproxySubtitle}
-          semanticIcon={<PublicRounded />}
           active={systemProxyIndicator}
           infoTitle={t('settings.sections.proxyControl.tooltips.systemProxy')}
           onInfoClick={() => sysproxyRef.current?.open()}
@@ -403,7 +299,6 @@ const ProxyControlSwitches = ({
         <SwitchRow
           label={t('settings.sections.proxyControl.fields.tunMode')}
           subtitle={tunSubtitle}
-          semanticIcon={<ShieldRounded />}
           active={tunActive}
           infoTitle={t('settings.sections.proxyControl.tooltips.tunMode')}
           onInfoClick={() => tunRef.current?.open()}

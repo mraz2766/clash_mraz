@@ -15,8 +15,7 @@ export const materialComponents: Components<Theme> = {
         textTransform: 'none',
         fontWeight: 500,
         transition:
-          'background-color var(--md-motion-fast), color var(--md-motion-fast), border-color var(--md-motion-fast), transform var(--md-motion-fast)',
-        '&:active:not(.Mui-disabled)': { transform: 'scale(0.98)' },
+          'background-color var(--md-motion-fast), color var(--md-motion-fast), border-color var(--md-motion-fast)',
       },
       outlined: ({ ownerState }) =>
         ownerState.color === 'primary'
@@ -32,9 +31,7 @@ export const materialComponents: Components<Theme> = {
     styleOverrides: {
       root: {
         borderRadius: 'var(--radius-control)',
-        transition:
-          'background-color var(--md-motion-fast), transform var(--md-motion-fast)',
-        '&:active:not(.Mui-disabled)': { transform: 'scale(0.97)' },
+        transition: 'background-color var(--md-motion-fast)',
       },
     },
   },

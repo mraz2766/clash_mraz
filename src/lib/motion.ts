@@ -2,7 +2,7 @@
 export const desktopMotion = {
   fast: 140,
   standard: 180,
-  page: 220,
+  page: 140,
   dialog: 200,
   exit: 160,
   easing: 'cubic-bezier(0.2, 0, 0, 1)',
