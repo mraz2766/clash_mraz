@@ -19,11 +19,14 @@ import { debugLog } from '@/utils/debug'
 import { beginProxySelection } from './use-proxy-selection-status'
 
 // 缓存连接清理
-const cleanupConnections = async (previousProxy: string) => {
+const cleanupConnections = async (groupName: string, previousProxy: string) => {
   try {
     const { connections } = await getConnections()
     const cleanupPromises = (connections ?? [])
-      .filter((conn) => conn.chains.includes(previousProxy))
+      .filter((conn) => {
+        const index = conn.chains.indexOf(groupName)
+        return index > 0 && conn.chains[index - 1] === previousProxy
+      })
       .map((conn) => closeConnection(conn.id))
 
     if (cleanupPromises.length > 0) {
@@ -96,8 +99,13 @@ export const useProxySelection = (options: ProxySelectionOptions = {}) => {
           )
         }
 
-        if (enableConnectionCleanup && autoCloseConnection && previousProxy) {
-          void cleanupConnections(previousProxy)
+        if (
+          enableConnectionCleanup &&
+          autoCloseConnection &&
+          previousProxy &&
+          (isFixedProxy || previousProxy !== proxyName)
+        ) {
+          await cleanupConnections(groupName, previousProxy)
         }
         const zh = i18n.language.startsWith('zh')
         showNotice.success(

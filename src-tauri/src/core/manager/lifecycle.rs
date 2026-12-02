@@ -457,6 +457,8 @@ impl CoreManager {
     }
 
     pub(crate) async fn apply_proxy_after_start(&self) -> Result<()> {
+        #[cfg(windows)]
+        crate::feat::sync_browser_webrtc_policy().await;
         let expectation = ProxyRestoreExpectation::capture(
             *self.get_running_mode(),
             self.current_core_readiness_generation(),

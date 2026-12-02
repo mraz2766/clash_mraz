@@ -4,6 +4,7 @@ mod merge;
 mod script;
 pub mod seq;
 mod tun;
+mod tuic_endpoints;
 
 use self::{
     chain::{AsyncChainItemFrom as _, ChainItem, ChainType},
@@ -708,7 +709,7 @@ async fn apply_dns_settings(mut config: Mapping, enable_dns_settings: bool) -> M
 pub async fn enhance(profiles: &IProfiles) -> Result<(Mapping, HashSet<String>, HashMap<String, ResultLog>)> {
     let cfg_vals = get_config_values().await;
     let ConfigValues {
-        clash_config,
+        mut clash_config,
         clash_core,
         enable_tun,
         enable_builtin,
@@ -722,6 +723,9 @@ pub async fn enhance(profiles: &IProfiles) -> Result<(Mapping, HashSet<String>, 
         tproxy_enabled,
     } = cfg_vals;
 
+    // Resolver URLs are a local app preference. A downloaded profile cannot opt in or redirect lookups.
+    let tuic_resolvers = clash_config.remove("x-verge-tuic-resolvers");
+    clash_config.remove("x-verge-browser-webrtc");
     let profile = collect_profile_items(profiles).await?;
     let config = profile.config;
     let merge_item = profile.merge_item;
@@ -769,7 +773,10 @@ pub async fn enhance(profiles: &IProfiles) -> Result<(Mapping, HashSet<String>, 
     let (config, exists_keys, result_map) =
         process_profile_items(config, exists_keys, result_map, merge_item, script_item, &profile_name).await;
 
-    let config = authoritative.enforce(config);
+    let mut config = authoritative.enforce(config);
+    if let Some(resolvers) = tuic_resolvers.as_ref().and_then(Value::as_sequence) {
+        tuic_endpoints::apply(&mut config, resolvers).await;
+    }
     let config = ensure_lan_bind_address(config);
 
     let config = cleanup_proxy_groups(config);

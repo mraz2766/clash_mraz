@@ -271,13 +271,13 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
     }
 
     const savedGroup = readProfileScopedItem(STORAGE_KEY_GROUP)
-    const primaryKeywords = ['auto', 'select', 'proxy', '节点选择', '自动选择']
     const primaryGroup =
-      selectableGroups.find((group) =>
-        primaryKeywords.some((keyword) =>
-          group.name.toLowerCase().includes(keyword.toLowerCase()),
-        ),
-      ) ?? selectableGroups[0]
+      selectableGroups.find(
+        (group) =>
+          group.type === 'Selector' && /节点选择|手动|manual/i.test(group.name),
+      ) ??
+      selectableGroups.find((group) => group.type === 'Selector') ??
+      selectableGroups[0]
     const nextGroup = selectableGroups.some(
       ({ name }) => name === selectedGroupName,
     )
@@ -507,7 +507,12 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
 
   const caption = isDirectMode
     ? text('当前出口 · 直连', 'Current exit · Direct')
-    : `${text('当前出口', 'Current exit')} · ${selectedGroupName || '-'}`
+    : `${
+        selectedGroup?.type === 'Selector' &&
+        currentOption?.member.kind === 'node'
+          ? text('手动节点', 'Manual node')
+          : text('当前策略组', 'Current group')
+      } · ${selectedGroupName || '-'}`
 
   const linkSx = {
     fontSize: 12,

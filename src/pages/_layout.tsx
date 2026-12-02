@@ -354,40 +354,6 @@ const Layout = () => {
 
           <div className="layout-content">
             <div className="layout-content__left">
-              <div
-                className="workspace-window-toolbar"
-                data-tauri-drag-region="true"
-              >
-                {navCollapsed && (
-                  <Tooltip
-                    title={`${text('搜索', 'Search')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}K)`}
-                  >
-                    <IconButton
-                      size="small"
-                      onClick={() => setPaletteOpen(true)}
-                      aria-label={text('搜索', 'Search')}
-                    >
-                      <SearchRounded sx={{ fontSize: 17 }} />
-                    </IconButton>
-                  </Tooltip>
-                )}
-                <Tooltip
-                  title={`${t(navCollapsed ? 'layout.components.navigation.menu.expandNavBar' : 'layout.components.navigation.menu.collapseNavBar')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}B)`}
-                >
-                  <IconButton
-                    size="small"
-                    className="sidebar-toggle"
-                    onClick={handleToggleNavCollapsed}
-                    aria-label={t(
-                      navCollapsed
-                        ? 'layout.components.navigation.menu.expandNavBar'
-                        : 'layout.components.navigation.menu.collapseNavBar',
-                    )}
-                  >
-                    <SidebarToggleIcon />
-                  </IconButton>
-                </Tooltip>
-              </div>
               {(!navCollapsed || showLogo) && (
                 <div
                   className="the-logo"
@@ -418,22 +384,55 @@ const Layout = () => {
                 </div>
               )}
 
-              {!navCollapsed && (
-                <button
-                  type="button"
-                  className="sidebar-search-pill"
-                  onClick={() => setPaletteOpen(true)}
-                  aria-label={text('搜索', 'Search')}
+              <div
+                className="workspace-window-toolbar"
+                data-tauri-drag-region="true"
+              >
+                {navCollapsed ? (
+                  <Tooltip
+                    title={`${text('搜索', 'Search')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}K)`}
+                  >
+                    <IconButton
+                      size="small"
+                      onClick={() => setPaletteOpen(true)}
+                      aria-label={text('搜索', 'Search')}
+                    >
+                      <SearchRounded sx={{ fontSize: 17 }} />
+                    </IconButton>
+                  </Tooltip>
+                ) : (
+                  <button
+                    type="button"
+                    className="sidebar-search-pill"
+                    onClick={() => setPaletteOpen(true)}
+                    aria-label={text('搜索', 'Search')}
+                  >
+                    <SearchRounded sx={{ fontSize: 16 }} />
+                    <span className="sidebar-search-label">
+                      {text('搜索命令与节点', 'Search commands')}
+                    </span>
+                    <kbd className="sidebar-search-kbd">
+                      {OS === 'macos' ? '⌘K' : 'Ctrl K'}
+                    </kbd>
+                  </button>
+                )}
+                <Tooltip
+                  title={`${t(navCollapsed ? 'layout.components.navigation.menu.expandNavBar' : 'layout.components.navigation.menu.collapseNavBar')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}B)`}
                 >
-                  <SearchRounded sx={{ fontSize: 16 }} />
-                  <span className="sidebar-search-label">
-                    {text('搜索命令与节点', 'Search commands')}
-                  </span>
-                  <kbd className="sidebar-search-kbd">
-                    {OS === 'macos' ? '⌘K' : 'Ctrl K'}
-                  </kbd>
-                </button>
-              )}
+                  <IconButton
+                    size="small"
+                    className="sidebar-toggle"
+                    onClick={handleToggleNavCollapsed}
+                    aria-label={t(
+                      navCollapsed
+                        ? 'layout.components.navigation.menu.expandNavBar'
+                        : 'layout.components.navigation.menu.collapseNavBar',
+                    )}
+                  >
+                    <SidebarToggleIcon />
+                  </IconButton>
+                </Tooltip>
+              </div>
 
               {menuUnlocked && (
                 <Box

@@ -397,6 +397,10 @@ pub(super) async fn apply_verge_patch_locked(
     }
     process_post_sysproxy_flags(update_flags, &coordinated.patch).await?;
     transaction.commit();
+    #[cfg(windows)]
+    if coordinated.patch.enable_tun_mode.is_some() || coordinated.patch.enable_system_proxy.is_some() {
+        sync_browser_webrtc_policy().await;
+    }
     announce_verge_change();
 
     logging_error!(Type::Backup, AutoBackupManager::global().refresh_settings().await);
@@ -411,6 +415,43 @@ pub(super) async fn apply_verge_patch_locked(
 
 fn announce_verge_change() {
     handle::Handle::refresh_verge();
+}
+
+#[cfg(windows)]
+pub(crate) async fn sync_browser_webrtc_policy() {
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+
+    if Config::clash()
+        .await
+        .latest_arc()
+        .0
+        .get("x-verge-browser-webrtc")
+        .and_then(serde_yaml_ng::Value::as_bool)
+        != Some(true)
+    {
+        return;
+    }
+    let settings = Config::verge().await.latest_arc();
+    let policy = if settings.enable_tun_mode == Some(true) {
+        "default_public_interface_only"
+    } else {
+        "disable_non_proxied_udp"
+    };
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    for (path, name) in [
+        (r"Software\Policies\Google\Chrome", "WebRtcIPHandling"),
+        (r"Software\Policies\Microsoft\Edge", "WebRtcLocalhostIpHandling"),
+    ] {
+        let result = hkcu.create_subkey(path).and_then(|(key, _)| {
+            if key.get_value::<String, _>(name).ok().as_deref() != Some(policy) {
+                key.set_value(name, &policy)?;
+            }
+            Ok(())
+        });
+        if let Err(err) = result {
+            logging!(warn, Type::Config, "Failed to set {name}: {err}");
+        }
+    }
 }
 
 pub async fn fetch_verge_config() -> Result<SharedDraft<IVerge>> {
