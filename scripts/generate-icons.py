@@ -21,9 +21,6 @@ WHITE = '#FFFFFF'
 TILE_EDGE = '#E3E3E1'
 SUMI = '#1C1C1B'
 VERMILION = '#C93B2B'
-COMMON_BLUE = '#2F6FDE'
-SYS_PROXY = '#1E9E5A'
-TUN = '#7C4DDB'
 INK = '#000000'
 
 
@@ -189,38 +186,29 @@ save_ico(ICONS / 'icon.ico', app_icon)
 save_ico(ASSETS / 'logo.ico', app_icon)
 master.save(ICONS / 'icon.icns')
 
-# Colour tray icons: sumi ink frame on white tile; dot colour and shape mark the state.
-tray_states = {
-    'common': {'dot_color': COMMON_BLUE, 'shape': 'dot'},
-    'sys': {'dot_color': SYS_PROXY, 'shape': 'plus'},
-    'tun': {'dot_color': TUN, 'shape': 'square'},
-}
-for kind, state in tray_states.items():
-    def factory(size, state=state):
-        return render(
-            size,
-            tile=WHITE,
-            edge=TILE_EDGE if size >= 32 else None,
-            ink=SUMI,
-            dot_color=state['dot_color'],
-            shape=state['shape'],
-        )
+# Unified tray icons across all states: sumi ink frame and vermilion dot on white tile.
+tray_colour_names = ('tray-icon.ico', 'tray-icon-sys.ico', 'tray-icon-tun.ico')
+for name in tray_colour_names:
+    save_ico(ICONS / name, app_icon)
+app_icon(256).save(ASSETS / 'tray-sys.png')
+app_icon(256).save(ASSETS / 'tray-tun.png')
 
-    name = 'tray-icon.ico' if kind == 'common' else f'tray-icon-{kind}.ico'
-    save_ico(ICONS / name, factory)
-    if kind != 'common':
-        factory(256).save(ASSETS / f'tray-{kind}.png')
 
-# macOS template icons: pure black ink only, same node shapes.
-for kind, state in tray_states.items():
-    def factory(size, shape=state['shape']):
-        return render(size, ink=INK, dot_color=INK, shape=shape)
+# macOS template icons: unified pure black ink mark across all states.
+def mono_tray_icon(size: int) -> Image.Image:
+    return render(size, ink=INK, dot_color=INK, shape='dot')
 
-    asset_name = 'tray-mono.png' if kind == 'common' else f'tray-{kind}-mono.png'
-    icon_name = 'tray-icon-mono.ico' if kind == 'common' else f'tray-icon-{kind}-mono.ico'
-    factory(256).save(ASSETS / asset_name)
-    save_ico(ICONS / icon_name, factory)
-    if kind != 'common':
-        save_ico(ICONS / f'tray-icon-{kind}-mono-new.ico', factory)
+
+mono_256 = mono_tray_icon(256)
+for asset_name in ('tray-mono.png', 'tray-sys-mono.png', 'tray-tun-mono.png'):
+    mono_256.save(ASSETS / asset_name)
+for icon_name in (
+    'tray-icon-mono.ico',
+    'tray-icon-sys-mono.ico',
+    'tray-icon-sys-mono-new.ico',
+    'tray-icon-tun-mono.ico',
+    'tray-icon-tun-mono-new.ico',
+):
+    save_ico(ICONS / icon_name, mono_tray_icon)
 
 print('B3 Craftsman Seal app, Windows, macOS, tray and sidebar icons generated.')

@@ -33,7 +33,7 @@
       padding: 6px 16px 4px;
       margin: 0;
       gap: 6px;
-      .brand-icon { width: 28px; height: 28px; border-radius: 0; }
+      .brand-icon, svg.brand-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 0; color: var(--md-text-primary); pointer-events: none; }
     }
     .sidebar-search-pill {
       display: flex;
@@ -87,8 +87,25 @@
     &:hover .sidebar-toggle, .sidebar-toggle:focus-visible { opacity: 1; }
   }
   &.layout--nav-collapsed {
-    .workspace-window-toolbar { order: -1; flex-basis: 36px; gap: 0; margin: 0; justify-content: center; }
-    .layout-content__left { padding-top: 0; }
+    .layout-content__left {
+      padding-top: 0;
+      .the-logo {
+        flex: 0 0 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        margin: 8px 0 0 !important;
+        padding: 0 !important;
+      }
+    }
+    .workspace-window-toolbar {
+      flex-basis: 36px;
+      gap: 0;
+      margin: 4px 0 2px;
+      justify-content: center;
+    }
+    .workspace-window-toolbar:first-child {
+      margin-top: 8px;
+    }
   }
 }
 .MuiDialog-paper, .MuiMenu-paper {

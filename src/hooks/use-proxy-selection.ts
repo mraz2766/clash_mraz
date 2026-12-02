@@ -105,7 +105,7 @@ export const useProxySelection = (options: ProxySelectionOptions = {}) => {
           previousProxy &&
           (isFixedProxy || previousProxy !== proxyName)
         ) {
-          await cleanupConnections(groupName, previousProxy)
+          void cleanupConnections(groupName, previousProxy)
         }
         const zh = i18n.language.startsWith('zh')
         showNotice.success(

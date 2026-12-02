@@ -46,7 +46,7 @@ const navigate = async (route = '/', theme = 'light') => {
 }
 try {
   await navigate()
-  assert.equal(await page.locator('img.brand-icon').count(), 0)
+  assert.equal(await page.locator('.brand-icon').count(), 0)
   await page.waitForFunction(() => window.__uiNativeLogo === false)
   // Home: the exit group is chosen from a quiet text menu.
   await page.locator('.home-exit').waitFor()
@@ -105,15 +105,15 @@ try {
   })
   assert.equal(await logoSwitch.isChecked(), false)
   await logoSwitch.check()
-  await page.locator('img.brand-icon').waitFor()
+  await page.locator('.brand-icon').waitFor()
   await page.waitForFunction(() => window.__uiNativeLogo === true)
   await page.reload()
   await logoSwitch.waitFor()
   assert.equal(await logoSwitch.isChecked(), true)
-  assert.equal(await page.locator('img.brand-icon').count(), 1)
+  assert.equal(await page.locator('.brand-icon').count(), 1)
   await page.waitForFunction(() => window.__uiNativeLogo === true)
   await logoSwitch.uncheck()
-  assert.equal(await page.locator('img.brand-icon').count(), 0)
+  assert.equal(await page.locator('.brand-icon').count(), 0)
   await page.waitForFunction(() => window.__uiNativeLogo === false)
   await page.locator('.base-page > header').click()
   await page.keyboard.press('Control+b')

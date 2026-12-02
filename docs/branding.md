@@ -1,6 +1,6 @@
 # 品牌与图标
 
-显示名称统一为 **Clash**。Logo 为 **B3「闲章」(Craftsman Seal)**：右上角留白透气的方圆印框，内含一笔斜向架桥笔划与点印落款，融合独立软件的器物感与东方印章的克制留白。应用图标采用 `#FFFFFF` 圆角底板（`rx = 22.17%`）配墨黑 `#1C1C1B` 印框笔划与朱砂红 `#C93B2B` 印点；托盘通过印点的颜色与形状同时区分运行状态。
+显示名称统一为 **Clash**。Logo 为 **B3「闲章」(Craftsman Seal)**：右上角留白透气的方圆印框，内含一笔斜向架桥笔划与点印落款，融合独立软件的器物感与东方印章的克制留白。应用与彩色托盘图标采用 `#FFFFFF` 圆角底板（`rx = 22.17%`）配墨黑 `#1C1C1B` 印框笔划与朱砂红 `#C93B2B` 印点；侧栏采用无底板内联 SVG 标识（随浅色/深色主题自适应文字主色）。
 
 ## 设计规格
 
@@ -22,17 +22,15 @@
 | 用途 | 文件 |
 | --- | --- |
 | README 与文档 | `src/assets/image/logo.png`（1024px） |
-| 侧栏品牌图 | `src/assets/image/brand-icon@1x.png`、`@1.5x`、`@2x`（32 / 48 / 64px） |
+| 侧栏品牌图 | `src/pages/_layout.tsx` 内联无底板 SVG（基于 `design/logo/clash-seal-mark.svg`，`brand-icon@*.png` 仅保留静态备份） |
 | 浏览器图标 | `src/assets/image/logo.ico` |
 | Windows 应用、安装器与快捷方式 | `src-tauri/icons/icon.ico` |
 | macOS 应用 | `src-tauri/icons/icon.icns` |
 | 通用尺寸与 Windows 磁贴 | `src-tauri/icons/*.png` |
-| 普通托盘 | `src-tauri/icons/tray-icon.ico`，蓝色 `#2F6FDE` 圆形印点 |
-| 系统代理托盘 | `src-tauri/icons/tray-icon-sys.ico`，绿色 `#1E9E5A` 十字印点 |
-| TUN 托盘 | `src-tauri/icons/tray-icon-tun.ico`，紫色 `#7C4DDB` 圆角方印点 |
-| macOS 单色托盘 | `tray-icon-*-mono*.ico`，纯黑像素，印点形状同上 |
+| 普通 / 系统代理 / TUN 托盘 | `src-tauri/icons/tray-icon.ico`、`tray-icon-sys.ico`、`tray-icon-tun.ico`（统一使用与主图标一致的闲章图标，朱砂红 `#C93B2B` 圆形印点） |
+| macOS 单色托盘 | `tray-icon-*-mono*.ico`，统一纯黑圆形印点 |
 
-托盘的状态只由右下角印点表达：形状区分系统代理（十字）与 TUN（圆角方块），颜色辅助辨认，外印框与斜画保持稳定。彩色托盘带白色底板，在浅色与深色任务栏上都清晰。单色版本只在 macOS 使用。托盘 PNG 原稿在 `src/assets/image/tray-*.png`。用户自定义托盘图标的优先级保持原样。
+托盘在普通、系统代理和 TUN 模式下保持同一枚闲章视觉标识，不再用不同颜色或几何形状切换托盘图标；彩色托盘带白色底板，在浅色与深色任务栏上都清晰。单色版本只在 macOS 使用。托盘 PNG 原稿在 `src/assets/image/tray-*.png`。用户自定义托盘图标的优先级保持原样。
 
 ICO 编码要求：内嵌 PNG 必须使用 RGBA（PNG color type 6）。`pnpm test` 会检查全部应用与托盘 ICO 的每个图像帧，防止 Tauri 解码报错。
 
@@ -40,7 +38,7 @@ ICO 编码要求：内嵌 PNG 必须使用 RGBA（PNG color type 6）。`pnpm te
 
 `clash-verge` 可执行文件、系统服务、应用标识、配置目录、协议和历史迁移字符串保留兼容性。原作者、第三方依赖和历史记录中的名称保留真实归属。
 
-界面导航使用 32 / 48 / 64px 的 `brand-icon@*.png`，1024px 的 `logo.png` 只用于 README 与文档，避免导航加载大图。
+界面导航使用无底板内联 SVG 闲章标识，1024px 的 `logo.png` 只用于 README 与文档，避免导航加载大图。
 
 macOS 的产品名覆盖项同步为 Clash；DMG 使用系统默认背景。原生窗口初始标题、托盘提示、系统通知和界面文案也统一使用 Clash。
 

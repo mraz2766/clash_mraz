@@ -507,12 +507,7 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
 
   const caption = isDirectMode
     ? text('当前出口 · 直连', 'Current exit · Direct')
-    : `${
-        selectedGroup?.type === 'Selector' &&
-        currentOption?.member.kind === 'node'
-          ? text('手动节点', 'Manual node')
-          : text('当前策略组', 'Current group')
-      } · ${selectedGroupName || '-'}`
+    : `${text('当前出口', 'Current exit')} · ${selectedGroupName || '-'}`
 
   const linkSx = {
     fontSize: 12,

@@ -4,6 +4,9 @@ import {
   Box,
   IconButton,
   List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
   Menu,
   MenuItem,
   Paper,
@@ -25,9 +28,6 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Outlet, useNavigate } from 'react-router'
 
-import brandIcon15x from '@/assets/image/brand-icon@1.5x.png'
-import brandIcon from '@/assets/image/brand-icon@1x.png'
-import brandIcon2x from '@/assets/image/brand-icon@2x.png'
 import { BaseErrorBoundary, SortableItem } from '@/components/base'
 import { MotionProvider } from '@/components/base/motion-provider'
 import { LayoutItem } from '@/components/layout/layout-item'
@@ -70,6 +70,35 @@ dayjs.extend(relativeTime)
 const CommandPalette = lazy(() => import('@/components/layout/command-palette'))
 
 const OS = getSystem()
+
+const BrandSealMark = () => (
+  <svg
+    className="brand-icon"
+    viewBox="0 0 256 256"
+    width="28"
+    height="28"
+    role="img"
+    aria-label="Clash"
+  >
+    <path
+      d="M 220 104 V 180 A 40 40 0 0 1 180 220 H 76 A 40 40 0 0 1 36 180 V 76 A 40 40 0 0 1 76 36 H 152"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="22"
+      strokeLinecap="round"
+    />
+    <line
+      x1="82"
+      y1="164"
+      x2="146"
+      y2="92"
+      stroke="currentColor"
+      strokeWidth="28"
+      strokeLinecap="round"
+    />
+    <circle cx="168" cy="160" r="20" fill="#C93B2B" />
+  </svg>
+)
 
 // Thin outline glyph for the sidebar toggle: a panel with its left column,
 // drawn at stroke weight so it sits quietly beside text instead of a solid block.
@@ -370,15 +399,7 @@ const Layout = () => {
                       justifyContent: 'flex-start',
                     }}
                   >
-                    {showLogo && (
-                      <img
-                        className="brand-icon"
-                        src={brandIcon}
-                        srcSet={`${brandIcon} 1x, ${brandIcon15x} 1.5x, ${brandIcon2x} 2x`}
-                        alt="Clash"
-                        draggable={false}
-                      />
-                    )}
+                    {showLogo && <BrandSealMark />}
                     <UpdateButton className="the-newbtn" />
                   </div>
                 </div>
@@ -388,19 +409,7 @@ const Layout = () => {
                 className="workspace-window-toolbar"
                 data-tauri-drag-region="true"
               >
-                {navCollapsed ? (
-                  <Tooltip
-                    title={`${text('搜索', 'Search')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}K)`}
-                  >
-                    <IconButton
-                      size="small"
-                      onClick={() => setPaletteOpen(true)}
-                      aria-label={text('搜索', 'Search')}
-                    >
-                      <SearchRounded sx={{ fontSize: 17 }} />
-                    </IconButton>
-                  </Tooltip>
-                ) : (
+                {!navCollapsed && (
                   <button
                     type="button"
                     className="sidebar-search-pill"
@@ -459,6 +468,38 @@ const Layout = () => {
 
               {/* Navigation menu */}
               <List className="the-menu" onContextMenu={handleMenuContextMenu}>
+                {navCollapsed && (
+                  <ListItem
+                    sx={{ maxWidth: 250, mx: 'auto', padding: '1px 0px' }}
+                  >
+                    <Tooltip
+                      title={`${text('搜索', 'Search')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}K)`}
+                      placement="right"
+                    >
+                      <ListItemButton
+                        className="md-nav-item sidebar-search-item"
+                        onClick={() => setPaletteOpen(true)}
+                        aria-label={text('搜索', 'Search')}
+                        sx={{
+                          borderRadius: 'var(--radius-control)',
+                          minHeight: 32,
+                          cursor: 'pointer',
+                          '& .MuiSvgIcon-root': { fontSize: 18 },
+                        }}
+                      >
+                        <ListItemIcon
+                          sx={{
+                            color: 'text.secondary',
+                            minWidth: 30,
+                            cursor: 'inherit',
+                          }}
+                        >
+                          <SearchRounded />
+                        </ListItemIcon>
+                      </ListItemButton>
+                    </Tooltip>
+                  </ListItem>
+                )}
                 <DragDropProvider
                   sensors={SENSORS}
                   onDragEnd={handleMenuDragEnd}
