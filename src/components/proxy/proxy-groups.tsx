@@ -30,6 +30,7 @@ import {
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
 import { debugLog } from '@/utils/debug'
+import { resolveDelayTimeout } from '@/utils/delay'
 
 import { ProxyEmptyState } from './proxy-empty-state'
 import {
@@ -93,7 +94,7 @@ function useProxyRenderState(
     [activeSelectedGroup, isChainMode, mode],
   )
 
-  const timeout = verge?.default_latency_timeout || 10000
+  const timeout = resolveDelayTimeout(verge?.default_latency_timeout)
 
   const handleCheckAll = useStableCallback(
     useLockFn(async (groupName: string) => {

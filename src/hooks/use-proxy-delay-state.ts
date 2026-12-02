@@ -8,6 +8,7 @@ import {
   memberDetails,
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
+import { resolveDelayTimeout } from '@/utils/delay'
 
 const PRESET_PROXY_NAMES = [
   'DIRECT',
@@ -39,7 +40,7 @@ export function useProxyDelayState(
   const isPreset = unresolved || PRESET_PROXY_NAMES.includes(name)
   const [delayState, setDelayState] = useReducer(identity, INITIAL_DELAY)
   const { verge } = useVerge()
-  const timeout = verge?.default_latency_timeout || 10000
+  const timeout = resolveDelayTimeout(verge?.default_latency_timeout)
 
   useEffect(() => {
     if (isPreset) return

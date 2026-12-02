@@ -36,7 +36,7 @@ import {
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
 import { debugLog } from '@/utils/debug'
-import { compareByDelay, DEFAULT_DELAY_TIMEOUT } from '@/utils/delay'
+import { compareByDelay, resolveDelayTimeout } from '@/utils/delay'
 
 import { RouteInspector } from './route-inspector'
 
@@ -71,15 +71,10 @@ const sortProxyOptions = (
     return [...options].sort((a, b) => a.name.localeCompare(b.name))
   }
 
-  const effectiveTimeout =
-    typeof latencyTimeout === 'number' && latencyTimeout > 0
-      ? latencyTimeout
-      : DEFAULT_DELAY_TIMEOUT
-
   return options
     .map((option) => ({ option, delay: delayOf(option.member) }))
     .sort((a, b) => {
-      const byDelay = compareByDelay(a.delay, b.delay, effectiveTimeout)
+      const byDelay = compareByDelay(a.delay, b.delay, latencyTimeout)
       return byDelay || a.option.name.localeCompare(b.option.name)
     })
     .map(({ option }) => option)
@@ -132,7 +127,9 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
   const { verge } = useVerge()
   const { current: currentProfile } = useProfiles()
   const autoDelayEnabled = verge?.enable_auto_delay_detection ?? false
-  const defaultLatencyTimeout = verge?.default_latency_timeout
+  const defaultLatencyTimeout = resolveDelayTimeout(
+    verge?.default_latency_timeout,
+  )
   const autoDelayIntervalMs = useMemo(() => {
     const rawInterval = verge?.auto_delay_detection_interval_minutes
     const intervalMinutes =
@@ -210,14 +207,12 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
   const delays = useGroupDelays(selectedGroupName || null)
 
   const autoCheckInProgressRef = useRef(false)
-  const latestTimeoutRef = useRef<number>(
-    verge?.default_latency_timeout || 10000,
-  )
+  const latestTimeoutRef = useRef(defaultLatencyTimeout)
   const latestProxyMemberRef = useRef<ResolvedProxyMember | null>(null)
 
   useEffect(() => {
-    latestTimeoutRef.current = verge?.default_latency_timeout || 10000
-  }, [verge?.default_latency_timeout])
+    latestTimeoutRef.current = defaultLatencyTimeout
+  }, [defaultLatencyTimeout])
 
   const selectableGroups = useMemo(() => {
     if (!proxyView) return []
@@ -389,7 +384,7 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
 
     autoCheckInProgressRef.current = true
 
-    const timeout = latestTimeoutRef.current || 10000
+    const timeout = latestTimeoutRef.current
 
     try {
       debugLog(
@@ -448,8 +443,6 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
     const groupName = selectedGroupName
     if (!groupName || isDirectMode) return
 
-    const timeout = verge?.default_latency_timeout || 10000
-
     const interactable = unsortedProxyOptions
       .map(({ member }) => member)
       .filter(isInteractableMember)
@@ -458,7 +451,11 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
     if (interactable.length > 0) {
       setTesting(true)
       try {
-        await delayManager.checkListDelay(interactable, groupName, timeout)
+        await delayManager.checkListDelay(
+          interactable,
+          groupName,
+          defaultLatencyTimeout,
+        )
       } catch (error) {
         console.error(
           `[CurrentProxyCard] 延迟测试出错，组: ${groupName}`,

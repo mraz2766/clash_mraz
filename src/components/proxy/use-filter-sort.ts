@@ -1,6 +1,6 @@
 import delayManager from '@/services/delay'
 import { memberDetails } from '@/types/proxy-view'
-import { compareByDelay, DEFAULT_DELAY_TIMEOUT } from '@/utils/delay'
+import { compareByDelay } from '@/utils/delay'
 import { compileStringMatcher } from '@/utils/search-matcher'
 
 import type { ResolvedMemberOccurrence } from './use-render-list'
@@ -92,17 +92,13 @@ function sortProxies(
   if (sortType === 0) return proxies
 
   const list = proxies.slice()
-  const effectiveTimeout =
-    typeof latencyTimeout === 'number' && latencyTimeout > 0
-      ? latencyTimeout
-      : DEFAULT_DELAY_TIMEOUT
 
   if (sortType === 1) {
     list.sort((a, b) =>
       compareByDelay(
         delayManager.getDelayFix(a.member, groupName),
         delayManager.getDelayFix(b.member, groupName),
-        effectiveTimeout,
+        latencyTimeout,
       ),
     )
   } else {

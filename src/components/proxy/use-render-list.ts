@@ -15,6 +15,7 @@ import {
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
 import { debugLog } from '@/utils/debug'
+import { resolveDelayTimeout } from '@/utils/delay'
 
 import { filterSort } from './use-filter-sort'
 import {
@@ -130,7 +131,7 @@ export const useRenderList = (
   const { verge } = useVerge()
   const { width } = useWindowWidth()
   const [headStates, setHeadState] = useHeadStateNew()
-  const latencyTimeout = verge?.default_latency_timeout
+  const latencyTimeout = resolveDelayTimeout(verge?.default_latency_timeout)
   const { data: runtimeConfig } = useRuntimeConfig(!!isChainMode)
   const runtimeProxies = (
     runtimeConfig as RuntimeConfigWithProxySequence | null
@@ -192,20 +193,18 @@ export const useRenderList = (
     if (interactable.length === 0) return
 
     const handle = setTimeout(() => {
-      const timeout = verge?.default_latency_timeout || 10000
       debugLog(`[ChainMode] 开始计算 ${interactable.length} 个节点的延迟`)
-      void delayManager.checkListDelay(interactable, chainDelayGroup, timeout)
+      void delayManager.checkListDelay(
+        interactable,
+        chainDelayGroup,
+        latencyTimeout,
+      )
     }, 100)
 
     return () => {
       clearTimeout(handle)
     }
-  }, [
-    chainDelayGroup,
-    chainDelayKey,
-    isChainMode,
-    verge?.default_latency_timeout,
-  ])
+  }, [chainDelayGroup, chainDelayKey, isChainMode, latencyTimeout])
 
   // Every group this list draws, so a test settling in any of them re-sorts that group.
   const renderedGroupNames = useMemo(() => {

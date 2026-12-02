@@ -25,6 +25,14 @@ describe('delay semantics', () => {
     expect(classifyDelay(3000, 2000)).toBe('timeout')
   })
 
+  test.each([null, undefined, 0, -1, Number.NaN, Infinity])(
+    'uses the default threshold for an unset or invalid timeout (%s)',
+    (timeout) => {
+      expect(classifyDelay(45, timeout)).toBe('measured')
+      expect(classifyDelay(DEFAULT_DELAY_TIMEOUT, timeout)).toBe('timeout')
+    },
+  )
+
   test('sorts measurements first and sentinel states by meaning', () => {
     const delays = [-1, 0, -2, 1e5 + 1, 300, 100]
 
