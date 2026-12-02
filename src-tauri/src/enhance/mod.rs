@@ -3,8 +3,8 @@ pub mod field;
 mod merge;
 mod script;
 pub mod seq;
-mod tun;
 mod tuic_endpoints;
+mod tun;
 
 use self::{
     chain::{AsyncChainItemFrom as _, ChainItem, ChainType},
