@@ -130,23 +130,25 @@ export const SettingList: React.FC<{
           '& > .MuiListItem-root + .MuiListItem-root': {
             borderTop: '1px solid var(--md-outline-soft)',
           },
-          '& .MuiListItem-root': { minHeight: 52 },
-          '& .MuiListItemButton-root': { minHeight: 52 },
+          '& .MuiListItem-root': { minHeight: 44, px: 0 },
+          '& .MuiListItemButton-root': {
+            minHeight: 44,
+            px: 1,
+            mx: -1,
+            borderRadius: 'var(--radius-control)',
+          },
+          '& .MuiListItemText-primary': { fontSize: 13 },
         }}
       >
         <ListSubheader
-          sx={[
-            {
-              background: 'transparent',
-              fontSize: '13px',
-              fontWeight: 650,
-            },
-            ({ palette }) => {
-              return {
-                color: palette.text.primary,
-              }
-            },
-          ]}
+          sx={{
+            background: 'transparent',
+            fontSize: 12,
+            fontWeight: 400,
+            lineHeight: '32px',
+            px: 0,
+            color: 'var(--md-text-muted)',
+          }}
           disableSticky
         >
           {heading.replaceAll('Verge', 'Clash')}

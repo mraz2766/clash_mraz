@@ -325,10 +325,7 @@ const ConnectionsPage = () => {
           )}
           style={{
             flex: 1,
-            borderRadius: 'var(--radius-card)',
-            border: '1px solid var(--surface-card-border)',
-            backgroundColor: 'var(--surface-card-bg)',
-            boxShadow: 'var(--surface-card-shadow)',
+            borderTop: '1px solid var(--md-outline-soft)',
             WebkitOverflowScrolling: 'touch',
             overscrollBehavior: 'contain',
           }}

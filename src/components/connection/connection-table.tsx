@@ -769,10 +769,7 @@ export const ConnectionTable = (props: Props) => {
             overflow: 'auto',
             WebkitOverflowScrolling: 'touch',
             overscrollBehavior: 'contain',
-            borderRadius: 'var(--radius-card)',
-            border: '1px solid var(--surface-card-border)',
-            backgroundColor: 'var(--surface-card-bg)',
-            boxShadow: 'var(--surface-card-shadow)',
+            borderTop: '1px solid var(--md-outline-soft)',
           }}
         >
           <div
