@@ -1,7 +1,9 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
+import { Globe, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useRef } from 'react'
 
 import type { ProxyGroupView } from '@/types/proxy-view'
+import { getGroupIconKind, stripLeadingEmoji } from '@/utils/display'
 
 export const DEFAULT_HOVER_DELAY = 280
 
@@ -79,6 +81,13 @@ export const ProxyGroupRail = ({
     >
       {groups.map((group) => {
         const isSelected = group.name === selected
+        const iconKind = getGroupIconKind(group.name, group.type)
+        const GroupIcon =
+          iconKind === 'refresh'
+            ? RefreshCw
+            : iconKind === 'globe'
+              ? Globe
+              : SlidersHorizontal
         return (
           <ButtonBase
             key={group.name}
@@ -110,18 +119,41 @@ export const ProxyGroupRail = ({
               '&:hover': { bgcolor: 'var(--md-hover)' },
             }}
           >
-            <Typography
-              noWrap
+            <Box
               sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.75,
                 width: '100%',
-                fontSize: 13,
-                lineHeight: 1.4,
-                fontWeight: isSelected ? 500 : 400,
-                color: isSelected ? 'text.primary' : 'text.secondary',
+                minWidth: 0,
               }}
             >
-              {group.name}
-            </Typography>
+              <Box
+                component="span"
+                sx={{
+                  display: 'inline-flex',
+                  color: isSelected
+                    ? 'var(--accent-blue)'
+                    : 'var(--md-text-muted)',
+                  flexShrink: 0,
+                }}
+              >
+                <GroupIcon size={13} strokeWidth={1.8} />
+              </Box>
+              <Typography
+                noWrap
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  fontSize: 13,
+                  lineHeight: 1.4,
+                  fontWeight: isSelected ? 500 : 400,
+                  color: isSelected ? 'text.primary' : 'text.secondary',
+                }}
+              >
+                {stripLeadingEmoji(group.name)}
+              </Typography>
+            </Box>
             <Typography
               noWrap
               sx={{

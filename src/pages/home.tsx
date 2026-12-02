@@ -1,4 +1,3 @@
-import { HistoryEduOutlined } from '@mui/icons-material'
 import {
   Box,
   ButtonBase,
@@ -7,6 +6,7 @@ import {
   Skeleton,
   Tooltip,
 } from '@mui/material'
+import { Feather } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,6 +19,7 @@ import {
 } from '@/components/home/home-card-settings'
 import { HomeProfileCard } from '@/components/home/home-profile-card'
 import { HomeReadouts } from '@/components/home/home-readouts'
+import { HomeStatusStrip } from '@/components/home/home-status-strip'
 import ProxyControlSwitches from '@/components/shared/proxy-control-switches'
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useProfiles } from '@/hooks/use-profiles'
@@ -82,37 +83,41 @@ const HomePage = () => {
     homeCards.systeminfo
 
   const toggles = homeCards.network ? <ConnectionToggles /> : null
-  const readouts = homeCards.traffic ? (
-    <Box sx={{ my: 4 }}>
-      <HomeReadouts />
-    </Box>
-  ) : (
-    <Box sx={{ height: 24 }} />
-  )
+  const modeBar = homeCards.mode ? <ClashModeCard variant="underline" /> : null
+  const readouts = homeCards.traffic ? <HomeReadouts /> : null
+  const profileCard = homeCards.profile ? (
+    <HomeProfileCard current={current} onProfileUpdated={mutateProfiles} />
+  ) : null
 
   return (
     <BasePage
       title={t('home.page.title')}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          {homeCards.mode && <ClashModeCard compact />}
           <Tooltip title={t('home.page.tooltips.lightweightMode')}>
             <IconButton
               onClick={async () => await entry_lightweight_mode()}
               size="small"
               sx={{ color: 'var(--md-text-muted)' }}
             >
-              <HistoryEduOutlined fontSize="small" />
+              <Feather size={16} strokeWidth={1.8} />
             </IconButton>
           </Tooltip>
         </Box>
       }
     >
-      <Box className="home-overview" sx={{ maxWidth: 760, pt: 1 }}>
+      <Box className="home-overview" sx={{ maxWidth: 880, pt: 0.5 }}>
         {homeCards.proxy ? (
-          <CurrentProxyCard aside={toggles}>{readouts}</CurrentProxyCard>
+          <CurrentProxyCard
+            aside={toggles}
+            modeBar={modeBar}
+            statusStrip={<HomeStatusStrip />}
+            profileCard={profileCard}
+          >
+            {readouts}
+          </CurrentProxyCard>
         ) : (
-          <>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {toggles && (
               <Box
                 sx={{
@@ -125,21 +130,15 @@ const HomePage = () => {
                 {toggles}
               </Box>
             )}
+            {modeBar}
             {readouts}
-          </>
-        )}
-
-        {homeCards.profile && (
-          <Box sx={{ mt: 4 }}>
-            <HomeProfileCard
-              current={current}
-              onProfileUpdated={mutateProfiles}
-            />
+            <HomeStatusStrip />
+            {profileCard}
           </Box>
         )}
 
         {hasDiagnostics && (
-          <Box sx={{ mt: 1 }}>
+          <Box sx={{ mt: 1.5 }}>
             <ButtonBase
               className="diagnostics-toggle"
               aria-expanded={diagnosticsOpen}

@@ -127,6 +127,8 @@ mod app_init {
             cmd::save_proxy_ports,
             cmd::get_sys_proxy,
             cmd::get_auto_proxy,
+            cmd::get_privacy_guard_status,
+            cmd::probe_dns_leak,
             cmd::get_embedded_server_port,
             cmd::open_app_dir,
             cmd::open_logs_dir,

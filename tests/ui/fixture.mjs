@@ -305,6 +305,35 @@ mockIPC(
     if (command === 'get_network_interfaces') return []
     if (command === 'get_network_config') return {}
     if (command === 'get_webdav_config') return {}
+    if (command === 'get_privacy_guard_status')
+      return {
+        tunActive: Boolean(verge.enable_tun_mode),
+        sysproxyActive: Boolean(verge.enable_system_proxy),
+        dnsOverrideEnabled: true,
+        fakeIpEnabled: true,
+        strictTunDns: Boolean(verge.enable_tun_mode),
+        proxyNameserversOnly: true,
+        directDohEnabled: true,
+        webrtcGuardEnabled: true,
+        chromeWebrtcPolicy: verge.enable_tun_mode
+          ? 'default_public_interface_only'
+          : 'disable_non_proxied_udp',
+        edgeWebrtcPolicy: verge.enable_tun_mode
+          ? 'default_public_interface_only'
+          : 'disable_non_proxied_udp',
+        webrtcPolicyAligned: true,
+        ruleCount: 1962,
+      }
+    if (command === 'probe_dns_leak')
+      return {
+        ok: true,
+        ip: '3.112.54.224',
+        country: 'Japan',
+        countryCode: 'JP',
+        isp: 'Amazon.com, Inc.',
+        isMainlandCn: false,
+        detail: '实测 0 泄露 · Japan',
+      }
     if (command.startsWith('plugin:')) return null
     return null
   },

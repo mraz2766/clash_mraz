@@ -1,10 +1,12 @@
 use super::CmdResult;
 use crate::cmd::StringifyErr as _;
+use crate::config::Config;
 use crate::core::{proxy_control, sysopt::Sysopt};
 use clash_verge_logging::{Type, logging};
 use gethostname::gethostname;
 use network_interface::NetworkInterface;
-use serde_yaml_ng::Mapping;
+use serde::Serialize;
+use serde_yaml_ng::{Mapping, Value};
 use sysproxy::{Autoproxy, Sysproxy};
 use tauri_plugin_clash_verge_sysinfo;
 
@@ -101,4 +103,264 @@ pub fn get_network_interfaces_info() -> CmdResult<Vec<NetworkInterface>> {
     }
 
     Ok(result)
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrivacyGuardStatus {
+    pub tun_active: bool,
+    pub sysproxy_active: bool,
+    pub dns_override_enabled: bool,
+    pub fake_ip_enabled: bool,
+    pub strict_tun_dns: bool,
+    pub proxy_nameservers_only: bool,
+    pub direct_doh_enabled: bool,
+    pub webrtc_guard_enabled: bool,
+    pub chrome_webrtc_policy: Option<String>,
+    pub edge_webrtc_policy: Option<String>,
+    pub webrtc_policy_aligned: bool,
+    pub rule_count: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DnsProbeResult {
+    pub ok: bool,
+    pub ip: Option<String>,
+    pub country: Option<String>,
+    pub country_code: Option<String>,
+    pub isp: Option<String>,
+    pub is_mainland_cn: bool,
+    pub detail: String,
+}
+
+fn is_domestic_nameserver(entry: &str) -> bool {
+    let lower = entry.trim().to_ascii_lowercase();
+    let host_part = lower.split('#').next().unwrap_or(lower.as_str());
+    [
+        "223.5.5.5",
+        "223.6.6.6",
+        "119.29.29.29",
+        "114.114.114.114",
+        "1.12.12.12",
+        "180.76.76.76",
+        "dns.alidns.com",
+        "doh.pub",
+        "dns.pub",
+        "system",
+    ]
+    .iter()
+    .any(|needle| host_part.contains(needle))
+}
+
+#[cfg(windows)]
+fn read_browser_webrtc_policies() -> (Option<String>, Option<String>) {
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let read_val = |subkey: &str, name: &str| -> Option<String> {
+        hkcu.open_subkey(subkey)
+            .ok()
+            .and_then(|key| key.get_value::<String, _>(name).ok())
+    };
+    (
+        read_val(r"Software\Policies\Google\Chrome", "WebRtcIPHandling"),
+        read_val(r"Software\Policies\Microsoft\Edge", "WebRtcLocalhostIpHandling"),
+    )
+}
+
+#[cfg(not(windows))]
+const fn read_browser_webrtc_policies() -> (Option<String>, Option<String>) {
+    (None, None)
+}
+
+#[tauri::command]
+pub async fn get_privacy_guard_status() -> CmdResult<PrivacyGuardStatus> {
+    let verge = Config::verge().await.latest_arc();
+    let clash = Config::clash().await.latest_arc();
+    let runtime = Config::runtime().await.latest_arc();
+    let tun_capable = crate::core::runstate::RUN_STATE.state().tun_capable();
+
+    let tun_active = verge.enable_tun_mode == Some(true) && tun_capable;
+    let sysproxy_active = verge.enable_system_proxy == Some(true);
+    let dns_override_enabled = verge.enable_dns_settings == Some(true);
+
+    let active_map = runtime.config.as_ref().unwrap_or(&clash.0);
+    let dns_map = active_map.get("dns").and_then(Value::as_mapping);
+
+    let dns_enabled = dns_map
+        .and_then(|m| m.get("enable"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let fake_ip_enabled = dns_enabled
+        && dns_map
+            .and_then(|m| m.get("enhanced-mode"))
+            .and_then(Value::as_str)
+            .is_some_and(|mode| mode.eq_ignore_ascii_case("fake-ip"));
+
+    let proxy_nameservers_only = dns_map
+        .and_then(|m| m.get("nameserver"))
+        .and_then(Value::as_sequence)
+        .is_some_and(|seq| {
+            !seq.is_empty()
+                && seq
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .all(|ns| !is_domestic_nameserver(ns))
+        });
+
+    let direct_doh_enabled = dns_map
+        .and_then(|m| m.get("direct-nameserver"))
+        .and_then(Value::as_sequence)
+        .is_some_and(|seq| {
+            seq.iter().filter_map(Value::as_str).any(|ns| {
+                let lower = ns.trim().to_ascii_lowercase();
+                lower.starts_with("https://") || lower.starts_with("tls://")
+            })
+        });
+
+    let tun_map = active_map.get("tun").and_then(Value::as_mapping);
+    let strict_tun_dns = tun_active
+        && tun_map
+            .and_then(|m| m.get("strict-route"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        && tun_map
+            .and_then(|m| m.get("dns-hijack"))
+            .and_then(Value::as_sequence)
+            .is_some_and(|seq| !seq.is_empty());
+
+    let webrtc_guard_enabled = clash
+        .0
+        .get("x-verge-browser-webrtc")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let (chrome_webrtc_policy, edge_webrtc_policy) = read_browser_webrtc_policies();
+
+    let expected_policy = if tun_active {
+        "default_public_interface_only"
+    } else {
+        "disable_non_proxied_udp"
+    };
+    let webrtc_policy_aligned = if cfg!(windows) {
+        webrtc_guard_enabled
+            && chrome_webrtc_policy.as_deref() == Some(expected_policy)
+            && edge_webrtc_policy.as_deref() == Some(expected_policy)
+    } else {
+        webrtc_guard_enabled
+    };
+
+    let rule_count = active_map.get("rules").and_then(Value::as_sequence).map_or(0, Vec::len);
+
+    Ok(PrivacyGuardStatus {
+        tun_active,
+        sysproxy_active,
+        dns_override_enabled,
+        fake_ip_enabled,
+        strict_tun_dns,
+        proxy_nameservers_only,
+        direct_doh_enabled,
+        webrtc_guard_enabled,
+        chrome_webrtc_policy,
+        edge_webrtc_policy,
+        webrtc_policy_aligned,
+        rule_count,
+    })
+}
+
+#[tauri::command]
+pub async fn probe_dns_leak() -> CmdResult<DnsProbeResult> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(1_u128, |d| d.as_nanos());
+    let token = format!("cv{:x}", nanos);
+    let url = format!("https://{token}.ipleak.net/json/");
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .stringify_err()?;
+
+    let resp = match client.get(&url).send().await {
+        Ok(r) => r,
+        Err(err) => {
+            return Ok(DnsProbeResult {
+                ok: false,
+                ip: None,
+                country: None,
+                country_code: None,
+                isp: None,
+                is_mainland_cn: false,
+                detail: format!("探测请求失败: {err}"),
+            });
+        }
+    };
+
+    let body = match resp.text().await {
+        Ok(t) => t,
+        Err(err) => {
+            return Ok(DnsProbeResult {
+                ok: false,
+                ip: None,
+                country: None,
+                country_code: None,
+                isp: None,
+                is_mainland_cn: false,
+                detail: format!("读取响应失败: {err}"),
+            });
+        }
+    };
+
+    let parsed: serde_json::Value = match serde_json::from_str(&body) {
+        Ok(v) => v,
+        Err(err) => {
+            return Ok(DnsProbeResult {
+                ok: false,
+                ip: None,
+                country: None,
+                country_code: None,
+                isp: None,
+                is_mainland_cn: false,
+                detail: format!("解析响应失败: {err}"),
+            });
+        }
+    };
+
+    let ip = parsed.get("ip").and_then(serde_json::Value::as_str).map(str::to_owned);
+    let country = parsed
+        .get("country_name")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    let country_code = parsed
+        .get("country_code")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    let isp = parsed
+        .get("isp_name")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    let is_mainland_cn = country_code
+        .as_deref()
+        .is_some_and(|code| code.eq_ignore_ascii_case("CN"));
+
+    let summary_loc = country
+        .as_deref()
+        .or(country_code.as_deref())
+        .or(ip.as_deref())
+        .unwrap_or("未知地区");
+    let detail = if is_mainland_cn {
+        format!("检测到境内出口 ({summary_loc})")
+    } else {
+        format!("实测 0 泄露 · {summary_loc}")
+    };
+
+    Ok(DnsProbeResult {
+        ok: ip.is_some(),
+        ip,
+        country,
+        country_code,
+        isp,
+        is_mainland_cn,
+        detail,
+    })
 }

@@ -45,7 +45,15 @@ const MODE_META: Record<
   },
 }
 
-export const ClashModeCard = ({ compact = false }: { compact?: boolean }) => {
+export const ClashModeCard = ({
+  compact = false,
+  variant = 'segmented',
+  trailing,
+}: {
+  compact?: boolean
+  variant?: 'segmented' | 'underline'
+  trailing?: React.ReactNode
+}) => {
   const { t } = useTranslation()
   const { clashConfig } = useClashConfigData()
   const { isCoreDataPending } = useCoreDataStatus()
@@ -95,9 +103,11 @@ export const ClashModeCard = ({ compact = false }: { compact?: boolean }) => {
     setOptimisticMode(null)
   })
 
-  if (compact) {
+  if (compact || variant === 'underline') {
     return (
       <ModeControl
+        variant={variant}
+        trailing={trailing}
         value={currentMode}
         onChange={onChangeMode}
         disabled={optimisticMode !== null}

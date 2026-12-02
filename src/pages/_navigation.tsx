@@ -1,11 +1,13 @@
-import DnsOutlinedIcon from '@mui/icons-material/DnsOutlined'
-import ForkRightOutlinedIcon from '@mui/icons-material/ForkRightOutlined'
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
-import LanguageOutlinedIcon from '@mui/icons-material/LanguageOutlined'
-import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
-import SubjectOutlinedIcon from '@mui/icons-material/SubjectOutlined'
-import WifiOutlinedIcon from '@mui/icons-material/WifiOutlined'
+import {
+  ArrowUpRight,
+  FileStack,
+  Globe,
+  Home,
+  ListFilter,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react'
 import { type ComponentType, type ReactNode } from 'react'
 
 import ConnectionsSvg from '@/assets/image/itemicon/connections.svg?react'
@@ -39,42 +41,66 @@ type NavigationItem = {
 export const navItems: NavigationItem[] = [
   {
     ...navigationItems.home,
-    icon: [<HomeOutlinedIcon key="mui" />, <HomeSvg key="svg" />],
+    icon: [
+      <Home key="lucide" size={16} strokeWidth={1.75} />,
+      <HomeSvg key="svg" />,
+    ],
     Component: HomePage,
   },
   {
     ...navigationItems.proxies,
-    icon: [<WifiOutlinedIcon key="mui" />, <ProxiesSvg key="svg" />],
+    icon: [
+      <Globe key="lucide" size={16} strokeWidth={1.75} />,
+      <ProxiesSvg key="svg" />,
+    ],
     Component: ProxyPage,
   },
   {
     ...navigationItems.profiles,
-    icon: [<DnsOutlinedIcon key="mui" />, <ProfilesSvg key="svg" />],
+    icon: [
+      <FileStack key="lucide" size={16} strokeWidth={1.75} />,
+      <ProfilesSvg key="svg" />,
+    ],
     Component: ProfilePage,
   },
   {
     ...navigationItems.connections,
-    icon: [<LanguageOutlinedIcon key="mui" />, <ConnectionsSvg key="svg" />],
+    icon: [
+      <ArrowUpRight key="lucide" size={16} strokeWidth={1.75} />,
+      <ConnectionsSvg key="svg" />,
+    ],
     Component: ConnectionsPage,
   },
   {
     ...navigationItems.rules,
-    icon: [<ForkRightOutlinedIcon key="mui" />, <RulesSvg key="svg" />],
+    icon: [
+      <ListFilter key="lucide" size={16} strokeWidth={1.75} />,
+      <RulesSvg key="svg" />,
+    ],
     Component: RulesPage,
   },
   {
     ...navigationItems.logs,
-    icon: [<SubjectOutlinedIcon key="mui" />, <LogsSvg key="svg" />],
+    icon: [
+      <ScrollText key="lucide" size={16} strokeWidth={1.75} />,
+      <LogsSvg key="svg" />,
+    ],
     Component: LogsPage,
   },
   {
     ...navigationItems.unlock,
-    icon: [<LockOpenOutlinedIcon key="mui" />, <UnlockSvg key="svg" />],
+    icon: [
+      <ShieldCheck key="lucide" size={16} strokeWidth={1.75} />,
+      <UnlockSvg key="svg" />,
+    ],
     Component: UnlockPage,
   },
   {
     ...navigationItems.settings,
-    icon: [<SettingsOutlinedIcon key="mui" />, <SettingsSvg key="svg" />],
+    icon: [
+      <Settings key="lucide" size={16} strokeWidth={1.75} />,
+      <SettingsSvg key="svg" />,
+    ],
     Component: SettingPage,
   },
 ]

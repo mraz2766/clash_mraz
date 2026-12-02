@@ -418,6 +418,39 @@ export const getPendingFailures = async () => {
   return invoke<PendingFailure[]>('get_pending_failures')
 }
 
+export interface PrivacyGuardStatus {
+  tunActive: boolean
+  sysproxyActive: boolean
+  dnsOverrideEnabled: boolean
+  fakeIpEnabled: boolean
+  strictTunDns: boolean
+  proxyNameserversOnly: boolean
+  directDohEnabled: boolean
+  webrtcGuardEnabled: boolean
+  chromeWebrtcPolicy: string | null
+  edgeWebrtcPolicy: string | null
+  webrtcPolicyAligned: boolean
+  ruleCount: number
+}
+
+export interface DnsProbeResult {
+  ok: boolean
+  ip: string | null
+  country: string | null
+  countryCode: string | null
+  isp: string | null
+  isMainlandCn: boolean
+  detail: string
+}
+
+export const getPrivacyGuardStatus = async () => {
+  return invoke<PrivacyGuardStatus>('get_privacy_guard_status')
+}
+
+export const probeDnsLeak = async () => {
+  return invoke<DnsProbeResult>('probe_dns_leak')
+}
+
 export const getAppUptime = async () => {
   return invoke<number>('get_app_uptime')
 }

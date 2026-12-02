@@ -1,5 +1,4 @@
 import { DragDropProvider, KeyboardSensor, PointerSensor } from '@dnd-kit/react'
-import { SearchRounded } from '@mui/icons-material'
 import {
   Box,
   IconButton,
@@ -15,6 +14,7 @@ import {
 } from '@mui/material'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
+import { PanelLeft, Search } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import {
   Suspense,
@@ -100,22 +100,6 @@ const BrandSealMark = () => (
   </svg>
 )
 
-// Thin outline glyph for the sidebar toggle: a panel with its left column,
-// drawn at stroke weight so it sits quietly beside text instead of a solid block.
-const SidebarToggleIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.25"
-    aria-hidden="true"
-  >
-    <rect x="2" y="3" width="12" height="10" rx="2" />
-    <path d="M6.5 3v10" />
-  </svg>
-)
 const SENSORS = [PointerSensor, KeyboardSensor]
 
 const Layout = () => {
@@ -416,7 +400,7 @@ const Layout = () => {
                     onClick={() => setPaletteOpen(true)}
                     aria-label={text('搜索', 'Search')}
                   >
-                    <SearchRounded sx={{ fontSize: 16 }} />
+                    <Search size={15} strokeWidth={1.8} />
                     <span className="sidebar-search-label">
                       {text('搜索命令与节点', 'Search commands')}
                     </span>
@@ -438,7 +422,7 @@ const Layout = () => {
                         : 'layout.components.navigation.menu.collapseNavBar',
                     )}
                   >
-                    <SidebarToggleIcon />
+                    <PanelLeft size={16} strokeWidth={1.6} />
                   </IconButton>
                 </Tooltip>
               </div>
@@ -494,7 +478,7 @@ const Layout = () => {
                             cursor: 'inherit',
                           }}
                         >
-                          <SearchRounded />
+                          <Search size={16} strokeWidth={1.8} />
                         </ListItemIcon>
                       </ListItemButton>
                     </Tooltip>

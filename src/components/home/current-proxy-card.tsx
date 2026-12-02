@@ -1,7 +1,14 @@
 /* eslint-disable @eslint-react/set-state-in-effect */
-import { CheckRounded, ExpandMoreRounded } from '@mui/icons-material'
 import { Box, ButtonBase, Menu, MenuItem, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
+import {
+  Check,
+  ChevronDown,
+  Globe,
+  RefreshCw,
+  SlidersHorizontal,
+  Zap,
+} from 'lucide-react'
 import {
   type ReactNode,
   useCallback,
@@ -37,6 +44,13 @@ import {
 } from '@/types/proxy-view'
 import { debugLog } from '@/utils/debug'
 import { compareByDelay, resolveDelayTimeout } from '@/utils/delay'
+import {
+  getGroupIconKind,
+  getLatencyTier,
+  type GroupIconKind,
+  type LatencyTier,
+  stripLeadingEmoji,
+} from '@/utils/display'
 
 import { RouteInspector } from './route-inspector'
 
@@ -80,42 +94,96 @@ const sortProxyOptions = (
     .map(({ option }) => option)
 }
 
-/**
- * Latency stays muted while healthy; only slow or failed nodes take colour,
- * so the panel is grey unless something needs attention.
- */
-const DelayText = ({ delay, timeout }: { delay: number; timeout?: number }) => {
-  const color = delayManager.formatDelayColor(delay, timeout)
+const TIER_COLORS: Record<
+  LatencyTier,
+  { fg: string; bg: string; bar: string }
+> = {
+  fast: {
+    fg: 'var(--accent-green)',
+    bg: 'var(--accent-green-soft)',
+    bar: 'var(--accent-green)',
+  },
+  good: {
+    fg: 'var(--accent-blue)',
+    bg: 'var(--accent-blue-soft)',
+    bar: 'var(--accent-blue)',
+  },
+  medium: {
+    fg: 'var(--accent-amber)',
+    bg: 'var(--accent-amber-soft)',
+    bar: 'var(--accent-amber)',
+  },
+  slow: {
+    fg: 'var(--accent-red)',
+    bg: 'var(--accent-red-soft)',
+    bar: 'var(--accent-red)',
+  },
+  idle: {
+    fg: 'var(--md-text-muted)',
+    bg: 'var(--md-surface-subtle)',
+    bar: 'var(--md-outline)',
+  },
+}
+
+const GroupKindIcon = ({
+  kind,
+  size = 13,
+}: {
+  kind: GroupIconKind
+  size?: number
+}) => {
+  if (kind === 'refresh') return <RefreshCw size={size} strokeWidth={1.8} />
+  if (kind === 'globe') return <Globe size={size} strokeWidth={1.8} />
+  return <SlidersHorizontal size={size} strokeWidth={1.8} />
+}
+
+const DelayPill = ({ delay, timeout }: { delay: number; timeout?: number }) => {
   const label = delayManager.formatDelay(delay, timeout)
-  const tone =
-    color === 'error.main'
-      ? 'error.main'
-      : color === 'warning.main'
-        ? 'warning.main'
-        : 'var(--md-text-muted)'
+  const tier = getLatencyTier(delay)
+  const colors = TIER_COLORS[tier]
   return (
-    <Typography
+    <Box
       component="span"
       sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        px: 1,
+        py: 0.25,
+        borderRadius: '999px',
         fontSize: 12,
-        color: tone,
+        fontWeight: 500,
+        lineHeight: 1.3,
         fontVariantNumeric: 'tabular-nums',
         flexShrink: 0,
+        bgcolor: colors.bg,
+        color: colors.fg,
       }}
     >
       {/^\d+$/.test(label) ? `${label} ms` : label}
-    </Typography>
+    </Box>
   )
 }
 
 interface Props {
   /** Rendered to the right of the current exit (the connection toggles). */
   aside?: ReactNode
-  /** Rendered between the current exit and the quick-switch list. */
+  /** Rendered directly below the exit header (Option B underline mode bar). */
+  modeBar?: ReactNode
+  /** Rendered between KPI readouts and the 2-up analytics row. */
+  statusStrip?: ReactNode
+  /** Rendered in the left column of the 2-up analytics row. */
+  profileCard?: ReactNode
+  /** Rendered between the exit+mode header and the status strip. */
   children?: ReactNode
 }
 
-export const CurrentProxyCard = ({ aside, children }: Props) => {
+export const CurrentProxyCard = ({
+  aside,
+  modeBar,
+  statusStrip,
+  profileCard,
+  children,
+}: Props) => {
   const text = useDesktopText()
   const pending = useProxySelectionStatus()
   const { t } = useTranslation()
@@ -505,105 +573,545 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
   const canPickGroup =
     !isGlobalMode && !isDirectMode && selectableGroups.length > 1
 
+  const cleanGroupName = stripLeadingEmoji(selectedGroupName || '-')
+  const groupKind = getGroupIconKind(
+    selectedGroupName || '',
+    selectedGroup?.type,
+  )
+
   const caption = isDirectMode
     ? text('当前出口 · 直连', 'Current exit · Direct')
-    : `${text('当前出口', 'Current exit')} · ${selectedGroupName || '-'}`
+    : `${text('当前出口', 'Current exit')} · ${cleanGroupName}`
+
+  const chartOptions = quickSwitchOptions.slice(0, 5)
+  const chartEntries = chartOptions.map((option) => {
+    const rawDelay = delayManager.getDelayFix(option.member, selectedGroupName)
+    const numericDelay =
+      Number.isFinite(rawDelay) && rawDelay > 0 && rawDelay < 100000
+        ? rawDelay
+        : 0
+    return { option, rawDelay, numericDelay }
+  })
+  const validDelays = chartEntries
+    .map((entry) => entry.numericDelay)
+    .filter((d) => d > 0)
+  const scaleMax = Math.max(
+    200,
+    Math.ceil(Math.max(...validDelays, 170) / 20) * 20,
+  )
+  const refBottomPx = Math.round((150 / scaleMax) * 100) + 4
 
   const linkSx = {
     fontSize: 12,
     color: 'var(--md-text-muted)',
     borderRadius: 'var(--radius-xs)',
-    px: 0.5,
-    '&:hover': { color: 'text.primary' },
+    px: 0.75,
+    py: 0.35,
+    '&:hover': { color: 'text.primary', bgcolor: 'var(--md-hover)' },
   } as const
 
   return (
-    <Box className="home-exit">
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: 3,
-        }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <ButtonBase
-            disabled={!canPickGroup}
-            onClick={(event) => setGroupMenuAnchor(event.currentTarget)}
-            aria-haspopup="menu"
-            sx={{
-              ...linkSx,
-              ml: -0.5,
-              mb: 0.5,
-              gap: 0.25,
-              '&.Mui-disabled': { color: 'var(--md-text-muted)' },
-            }}
-          >
-            {caption}
-            {canPickGroup && <ExpandMoreRounded sx={{ fontSize: 16 }} />}
-          </ButtonBase>
-          <Typography
-            noWrap
-            sx={{
-              fontSize: 24,
-              fontWeight: 600,
-              lineHeight: 1.25,
-              letterSpacing: '-0.3px',
-              color: isCoreDataPending ? 'var(--md-text-muted)' : undefined,
-            }}
-          >
-            {isCoreDataPending
-              ? '—'
-              : selectedProxyName ||
-                t('home.components.currentProxy.labels.noActiveNode')}
-          </Typography>
-          <Box sx={{ mt: 0.25, minHeight: 18 }}>
-            {pending ? (
-              <Typography
-                role="status"
-                sx={{ fontSize: 12, color: 'var(--md-text-muted)' }}
+    <Box
+      className="home-exit"
+      sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+    >
+      {/* Option B: Editorial Exit Header + Attached Underline Mode Bar */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 2.5,
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
+          }}
+        >
+          <Box sx={{ minWidth: 0, flex: '1 1 auto' }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                mb: 0.5,
+                flexWrap: 'wrap',
+              }}
+            >
+              <ButtonBase
+                disabled={!canPickGroup}
+                onClick={(event) => setGroupMenuAnchor(event.currentTarget)}
+                aria-haspopup="menu"
+                sx={{
+                  ...linkSx,
+                  ml: -0.75,
+                  gap: 0.65,
+                  color: 'text.secondary',
+                  '&.Mui-disabled': { color: 'var(--md-text-muted)' },
+                }}
               >
-                {text('正在切换至', 'Switching to')} {pending.proxyName}
-              </Typography>
-            ) : (
-              currentMember &&
-              !isDirectMode && (
-                <DelayText
-                  delay={currentDelay}
-                  timeout={defaultLatencyTimeout}
+                <GroupKindIcon kind={groupKind} size={13} />
+                <span>{caption}</span>
+                {canPickGroup && <ChevronDown size={13} strokeWidth={2} />}
+              </ButtonBase>
+              <Box
+                component="span"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.6,
+                  px: 1,
+                  py: 0.2,
+                  borderRadius: '999px',
+                  fontSize: 11,
+                  fontWeight: 500,
+                  bgcolor: 'var(--accent-green-soft)',
+                  color: 'var(--accent-green)',
+                }}
+              >
+                <Box
+                  component="span"
+                  sx={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '999px',
+                    bgcolor: 'var(--accent-green)',
+                  }}
                 />
-              )
-            )}
+                Online
+              </Box>
+            </Box>
+
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                minWidth: 0,
+              }}
+            >
+              <Typography
+                noWrap
+                sx={{
+                  fontSize: 24,
+                  fontWeight: 600,
+                  lineHeight: 1.25,
+                  letterSpacing: '-0.3px',
+                  color: isCoreDataPending
+                    ? 'var(--md-text-muted)'
+                    : 'text.primary',
+                }}
+              >
+                {isCoreDataPending
+                  ? '—'
+                  : selectedProxyName ||
+                    t('home.components.currentProxy.labels.noActiveNode')}
+              </Typography>
+              {!isCoreDataPending && selectedProxyName && (
+                <Box
+                  component="span"
+                  sx={{
+                    width: 18,
+                    height: 18,
+                    borderRadius: '999px',
+                    bgcolor: 'var(--accent-blue)',
+                    color: '#FFFFFF',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Check size={11} strokeWidth={3} />
+                </Box>
+              )}
+              {pending ? (
+                <Typography
+                  role="status"
+                  sx={{ fontSize: 12, color: 'var(--md-text-muted)' }}
+                >
+                  {text('正在切换至', 'Switching to')} {pending.proxyName}
+                </Typography>
+              ) : (
+                currentMember &&
+                !isDirectMode && (
+                  <DelayPill
+                    delay={currentDelay}
+                    timeout={defaultLatencyTimeout}
+                  />
+                )
+              )}
+            </Box>
           </Box>
+
+          {aside && (
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'row', sm: 'column' },
+                flexWrap: 'wrap',
+                gap: 1,
+                flexShrink: 0,
+              }}
+            >
+              {aside}
+            </Box>
+          )}
         </Box>
-        {aside && (
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 1.25,
-              flexShrink: 0,
-            }}
-          >
-            {aside}
-          </Box>
-        )}
+
+        {modeBar}
       </Box>
 
       {children}
 
+      {statusStrip}
+
+      {(profileCard || chartEntries.length > 0) && (
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              md:
+                profileCard && chartEntries.length > 0
+                  ? 'repeat(2, minmax(0, 1fr))'
+                  : 'minmax(0, 1fr)',
+            },
+            gap: 1.5,
+          }}
+        >
+          {profileCard}
+
+          {chartEntries.length > 0 && (
+            <Box
+              className="surface-card"
+              sx={{
+                p: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minWidth: 0,
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    sx={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'text.primary',
+                    }}
+                  >
+                    {text('节点延迟对比', 'Node latency comparison')}
+                  </Typography>
+                  <Typography
+                    sx={{ fontSize: 11, color: 'var(--md-text-muted)' }}
+                  >
+                    {text(
+                      '柱高与延迟成正比 · 点击可切换出口',
+                      'Bar height scales with ms · Click to switch',
+                    )}
+                  </Typography>
+                </Box>
+                <ButtonBase
+                  onClick={handleCheckDelay}
+                  disabled={testing}
+                  sx={{
+                    px: 1,
+                    py: 0.4,
+                    gap: 0.5,
+                    fontSize: 12,
+                    borderRadius: '6px',
+                    border: '1px solid var(--md-outline)',
+                    color: 'text.secondary',
+                    flexShrink: 0,
+                    '&:hover': {
+                      bgcolor: 'var(--md-hover)',
+                      color: 'text.primary',
+                    },
+                  }}
+                >
+                  <Zap size={12} strokeWidth={2} />
+                  <span>
+                    {testing
+                      ? text('测速中…', 'Testing…')
+                      : text('测速', 'Test')}
+                  </span>
+                </ButtonBase>
+              </Box>
+
+              <Box sx={{ mt: 2, pt: 2.5 }}>
+                <Box sx={{ position: 'relative' }}>
+                  <Box
+                    sx={{
+                      pointerEvents: 'none',
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: `${refBottomPx}px`,
+                      zIndex: 1,
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        flex: 1,
+                        borderTop: '1px dashed var(--md-text-muted)',
+                        opacity: 0.4,
+                      }}
+                    />
+                    <Typography
+                      component="span"
+                      sx={{
+                        ml: 0.75,
+                        px: 0.5,
+                        borderRadius: '4px',
+                        fontSize: 11,
+                        bgcolor: 'var(--md-surface)',
+                        color: 'var(--md-text-muted)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      150ms
+                    </Typography>
+                  </Box>
+
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${chartEntries.length}, minmax(0, 1fr))`,
+                      gap: 1.25,
+                      alignItems: 'end',
+                    }}
+                  >
+                    {chartEntries.map(({ option, rawDelay, numericDelay }) => {
+                      const tier = getLatencyTier(rawDelay)
+                      const colors = TIER_COLORS[tier]
+                      const heightPx =
+                        numericDelay > 0
+                          ? Math.max(
+                              24,
+                              Math.min(
+                                100,
+                                Math.round((numericDelay / scaleMax) * 100),
+                              ),
+                            )
+                          : 18
+                      const label = delayManager.formatDelay(
+                        rawDelay,
+                        defaultLatencyTimeout,
+                      )
+                      const shortText = /^\d+$/.test(label) ? label : '—'
+
+                      return (
+                        <ButtonBase
+                          key={option.value}
+                          className="hatch-surface latency-bar-col"
+                          onClick={() => handleProxyChange(option.value)}
+                          sx={{
+                            position: 'relative',
+                            width: '100%',
+                            height: 108,
+                            borderRadius: '8px',
+                            display: 'flex',
+                            alignItems: 'flex-end',
+                            justifyContent: 'center',
+                            p: '4px',
+                            border: '1px solid transparent',
+                            transition: 'border-color var(--md-motion-fast)',
+                          }}
+                        >
+                          <Box
+                            component="span"
+                            className="latency-bar-tooltip"
+                            sx={{
+                              pointerEvents: 'none',
+                              opacity: 0,
+                              transition: 'opacity var(--md-motion-fast)',
+                              position: 'absolute',
+                              top: -24,
+                              zIndex: 2,
+                              px: 0.75,
+                              py: 0.25,
+                              borderRadius: '5px',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap',
+                              fontVariantNumeric: 'tabular-nums',
+                              bgcolor: 'var(--md-primary)',
+                              color: 'var(--md-on-primary)',
+                            }}
+                          >
+                            {/^\d+$/.test(label) ? `${label}ms` : label} ·{' '}
+                            {text('切换', 'Use')}
+                          </Box>
+                          <Box
+                            sx={{
+                              width: '100%',
+                              height: `${heightPx}px`,
+                              borderRadius: '6px',
+                              bgcolor: colors.bar,
+                              display: 'flex',
+                              alignItems: 'flex-end',
+                              justifyContent: 'center',
+                              pb: 0.4,
+                            }}
+                          >
+                            <Typography
+                              component="span"
+                              sx={{
+                                fontSize: 11,
+                                fontWeight: 600,
+                                lineHeight: 1.1,
+                                fontVariantNumeric: 'tabular-nums',
+                                color:
+                                  tier === 'idle'
+                                    ? 'var(--md-text-muted)'
+                                    : '#FFFFFF',
+                              }}
+                            >
+                              {shortText}
+                            </Typography>
+                          </Box>
+                        </ButtonBase>
+                      )
+                    })}
+                  </Box>
+                </Box>
+
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: `repeat(${chartEntries.length}, minmax(0, 1fr))`,
+                    gap: 1.25,
+                    mt: 0.75,
+                  }}
+                >
+                  {chartEntries.map(({ option }) => (
+                    <Typography
+                      key={option.value}
+                      noWrap
+                      sx={{
+                        textAlign: 'center',
+                        fontSize: 11,
+                        color: 'text.secondary',
+                      }}
+                    >
+                      {option.name}
+                    </Typography>
+                  ))}
+                </Box>
+
+                <Box
+                  sx={{
+                    mt: 1.25,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 1.5,
+                    fontSize: 11,
+                    color: 'var(--md-text-muted)',
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 0.6,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: '999px',
+                        bgcolor: 'var(--accent-green)',
+                      }}
+                    />
+                    <span>≤65ms</span>
+                  </Box>
+                  <Box
+                    sx={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 0.6,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: '999px',
+                        bgcolor: 'var(--accent-blue)',
+                      }}
+                    />
+                    <span>≤105ms</span>
+                  </Box>
+                  <Box
+                    sx={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 0.6,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: '999px',
+                        bgcolor: 'var(--accent-amber)',
+                      }}
+                    />
+                    <span>≤150ms</span>
+                  </Box>
+                  <Box
+                    sx={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 0.6,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: '999px',
+                        bgcolor: 'var(--accent-red)',
+                      }}
+                    />
+                    <span>&gt;150ms</span>
+                  </Box>
+                </Box>
+              </Box>
+            </Box>
+          )}
+        </Box>
+      )}
+
       {quickSwitchOptions.length > 0 && (
-        <Box component="section" aria-label={text('快速切换', 'Quick switch')}>
+        <Box
+          component="section"
+          aria-label={text('快速切换', 'Quick switch')}
+          className="surface-card"
+          sx={{ overflow: 'hidden' }}
+        >
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
               gap: 1,
-              mb: 0.5,
+              px: 2,
+              py: 1.25,
             }}
           >
-            <Typography sx={{ fontSize: 12, color: 'var(--md-text-muted)' }}>
+            <Typography
+              sx={{ fontSize: 12, fontWeight: 600, color: 'text.primary' }}
+            >
               {text('快速切换', 'Quick switch')}
             </Typography>
             <Box sx={{ flex: 1 }} />
@@ -618,9 +1126,18 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
               {text('全部节点', 'All nodes')} →
             </ButtonBase>
           </Box>
-          <Box sx={{ mx: -1.25 }}>
+          <Box>
             {quickSwitchOptions.map((option) => {
               const isSelected = option.value === selectedValue
+              const optionDelay = delayManager.getDelayFix(
+                option.member,
+                selectedGroupName,
+              )
+              const optionTier = getLatencyTier(optionDelay)
+              const dotColor = isSelected
+                ? 'var(--accent-blue)'
+                : TIER_COLORS[optionTier].bar
+
               return (
                 <ButtonBase
                   key={option.value}
@@ -631,9 +1148,9 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
                     width: '100%',
                     alignItems: 'center',
                     gap: 1.25,
-                    px: 1.25,
-                    height: 34,
-                    borderRadius: 'var(--radius-control)',
+                    px: 2,
+                    height: 40,
+                    borderTop: '1px solid var(--md-outline-soft)',
                     justifyContent: 'flex-start',
                     textAlign: 'left',
                     bgcolor: isSelected ? 'var(--md-hover)' : 'transparent',
@@ -641,37 +1158,65 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
                     '&:hover': { bgcolor: 'var(--md-hover)' },
                   }}
                 >
+                  <Box
+                    sx={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '999px',
+                      bgcolor: dotColor,
+                      flexShrink: 0,
+                    }}
+                  />
                   <Typography
                     noWrap
                     sx={{
                       flex: 1,
                       minWidth: 0,
                       fontSize: 13,
-                      fontWeight: isSelected ? 500 : 400,
+                      fontWeight: isSelected ? 600 : 400,
                       color: isSelected ? 'text.primary' : 'text.secondary',
                     }}
                   >
                     {option.name}
                   </Typography>
                   {isSelected && (
-                    <CheckRounded
-                      sx={{ fontSize: 15, color: 'text.primary' }}
-                    />
+                    <Box
+                      component="span"
+                      sx={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.4,
+                        px: 1,
+                        py: 0.2,
+                        borderRadius: '999px',
+                        fontSize: 11,
+                        fontWeight: 500,
+                        bgcolor: 'var(--accent-blue-soft)',
+                        color: 'var(--accent-blue)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Check size={11} strokeWidth={2.5} />
+                      <span>{text('当前出口', 'Active')}</span>
+                    </Box>
                   )}
-                  <Box sx={{ width: 64, textAlign: 'right' }}>
-                    <DelayText
-                      delay={delayManager.getDelayFix(
-                        option.member,
-                        selectedGroupName,
-                      )}
-                      timeout={defaultLatencyTimeout}
-                    />
-                  </Box>
+                  <DelayPill
+                    delay={optionDelay}
+                    timeout={defaultLatencyTimeout}
+                  />
                 </ButtonBase>
               )
             })}
           </Box>
-          <RouteInspector />
+          <Box
+            sx={{
+              px: 2,
+              pb: 1.25,
+              borderTop: '1px solid var(--md-outline-soft)',
+            }}
+          >
+            <RouteInspector />
+          </Box>
         </Box>
       )}
 
@@ -680,15 +1225,24 @@ export const CurrentProxyCard = ({ aside, children }: Props) => {
         open={Boolean(groupMenuAnchor)}
         onClose={() => setGroupMenuAnchor(null)}
       >
-        {selectableGroups.map((group) => (
-          <MenuItem
-            key={group.name}
-            selected={group.name === selectedGroupName}
-            onClick={() => handleGroupSelect(group.name)}
-          >
-            {group.name}
-          </MenuItem>
-        ))}
+        {selectableGroups.map((group) => {
+          const isCurrent = group.name === selectedGroupName
+          const kind = getGroupIconKind(group.name, group.type)
+          return (
+            <MenuItem
+              key={group.name}
+              selected={isCurrent}
+              onClick={() => handleGroupSelect(group.name)}
+              sx={{ gap: 1, fontSize: 13 }}
+            >
+              <GroupKindIcon kind={kind} size={14} />
+              <Box component="span" sx={{ flex: 1 }}>
+                {stripLeadingEmoji(group.name)}
+              </Box>
+              {isCurrent && <Check size={14} strokeWidth={2.2} />}
+            </MenuItem>
+          )
+        })}
       </Menu>
     </Box>
   )

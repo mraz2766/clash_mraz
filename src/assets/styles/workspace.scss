@@ -2,12 +2,72 @@
 // Surfaces are solid: nothing scrolls behind the sidebar or page header, so a
 // backdrop blur would only cost compositing work without any visible effect.
 :root {
-  --workspace-sidebar: #f4f4f2;
+  --workspace-sidebar: #FFFFFF;
   --workspace-toolbar: var(--md-bg);
+  --accent-blue: #356CF4;
+  --accent-blue-soft: #EEF4FF;
+  --accent-green: #22A06B;
+  --accent-green-soft: #ECFDF5;
+  --accent-amber: #F2992E;
+  --accent-amber-soft: #FFF7EB;
+  --accent-red: #E05D54;
+  --accent-red-soft: #FEF2F1;
+  --accent-violet: #7C5CFC;
+  --accent-violet-soft: #F4F1FF;
+  --hatch-bg: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 5px,
+    rgba(17, 24, 39, 0.045) 5px,
+    rgba(17, 24, 39, 0.045) 6.5px
+  );
+  --aurora-bar: linear-gradient(90deg, #F472B6 0%, #7C5CFC 40%, #356CF4 74%, #F2992E 100%);
 }
 :root[data-theme='dark'] {
-  --workspace-sidebar: #121212;
+  --workspace-sidebar: #101319;
   --workspace-toolbar: var(--md-bg);
+  --accent-blue: #5B8CFF;
+  --accent-blue-soft: rgba(91, 140, 255, 0.16);
+  --accent-green: #34C386;
+  --accent-green-soft: rgba(52, 195, 134, 0.16);
+  --accent-amber: #F5AE4C;
+  --accent-amber-soft: rgba(245, 174, 76, 0.16);
+  --accent-red: #EE766E;
+  --accent-red-soft: rgba(238, 118, 110, 0.16);
+  --accent-violet: #A18BFF;
+  --accent-violet-soft: rgba(161, 139, 255, 0.16);
+  --hatch-bg: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 5px,
+    rgba(255, 255, 255, 0.055) 5px,
+    rgba(255, 255, 255, 0.055) 6.5px
+  );
+  --aurora-bar: linear-gradient(90deg, #EC4899 0%, #A18BFF 40%, #5B8CFF 74%, #F5AE4C 100%);
+}
+.surface-card {
+  background: var(--md-surface);
+  border: 1px solid var(--md-outline);
+  border-radius: 12px;
+}
+.hatch-surface {
+  background-color: var(--md-surface-subtle);
+  background-image: var(--hatch-bg);
+}
+.kpi-tint-blue {
+  background-image: radial-gradient(circle at 96% 8%, var(--accent-blue-soft) 0%, transparent 48%);
+}
+.kpi-tint-amber {
+  background-image: radial-gradient(circle at 96% 8%, var(--accent-amber-soft) 0%, transparent 48%);
+}
+.kpi-tint-violet {
+  background-image: radial-gradient(circle at 96% 8%, var(--accent-violet-soft) 0%, transparent 48%);
+}
+.latency-bar-col:hover .latency-bar-tooltip {
+  opacity: 1;
+}
+.latency-bar-col:hover {
+  border-color: var(--md-outline) !important;
 }
 .desktop-workspace.layout {
   background: var(--md-bg);
