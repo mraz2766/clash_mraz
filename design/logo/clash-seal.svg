@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title-clash-seal">
+  <title id="title-clash-seal">Clash Mraz - B3 Craftsman Seal App Icon</title>
+  <!-- Clash · 闲章 Craftsman Seal. Master for the app icon; generated assets come from scripts/generate-icons.py. -->
+  <rect x="2" y="2" width="1020" height="1020" rx="227" fill="#FFFFFF" stroke="#E3E3E1" stroke-width="4" />
+  <g transform="translate(112.64 112.64) scale(3.12)">
+    <path d="M 220 104 V 180 A 40 40 0 0 1 180 220 H 76 A 40 40 0 0 1 36 180 V 76 A 40 40 0 0 1 76 36 H 152" fill="none" stroke="#1C1C1B" stroke-width="22" stroke-linecap="round" />
+    <line x1="82" y1="164" x2="146" y2="92" stroke="#1C1C1B" stroke-width="28" stroke-linecap="round" />
+    <circle cx="168" cy="160" r="20" fill="#C93B2B" />
+  </g>
+</svg>

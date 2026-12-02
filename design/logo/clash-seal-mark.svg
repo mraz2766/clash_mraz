@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-clash-seal-mark">
+  <title id="title-clash-seal-mark">Clash Mraz - B3 Craftsman Seal Mark</title>
+  <!-- Clash · 闲章 Craftsman Seal borderless mark; frame and stroke inherit currentColor. -->
+  <path d="M 220 104 V 180 A 40 40 0 0 1 180 220 H 76 A 40 40 0 0 1 36 180 V 76 A 40 40 0 0 1 76 36 H 152" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" />
+  <line x1="82" y1="164" x2="146" y2="92" stroke="currentColor" stroke-width="28" stroke-linecap="round" />
+  <circle cx="168" cy="160" r="20" fill="#C93B2B" />
+</svg>

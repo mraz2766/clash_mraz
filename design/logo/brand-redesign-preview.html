@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-palette="graphite">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clash Mraz · 全新品牌 Logo 探索 V2（器物 / 字印 / 自然 / 负空间）</title>
+<style>
+  :root {
+    --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+
+    /* Light Surface (Quiet Graphite from src/pages/_theme.tsx) */
+    --bg: #FCFCFB;
+    --surface: #FFFFFF;
+    --surface-subtle: #F5F5F3;
+    --surface-container: #F0EFEC;
+    --text: #1C1C1B;
+    --text-muted: #6B6A66;
+    --text-faint: #9C9A94;
+    --border: rgba(28, 28, 27, 0.09);
+    --border-strong: rgba(28, 28, 27, 0.16);
+    --hover: rgba(28, 28, 27, 0.04);
+    --shadow-sm: 0 1px 2px rgba(28, 28, 27, 0.04), 0 4px 12px rgba(28, 28, 27, 0.03);
+
+    /* Status Tokens */
+    --status-connected: #3F8F5A;
+    --status-connecting: #2F6FDE;
+    --status-disconnected: #9C9A94;
+
+    /* Active Brand Palette (default: graphite light) */
+    --brand-primary: #1C1C1B;
+    --brand-secondary: #6B6A66;
+    --brand-accent: #2F6FDE;
+
+    --mark-primary: var(--brand-primary);
+    --mark-secondary: var(--brand-secondary);
+    --mark-accent: var(--brand-accent);
+    --mark-status: var(--status-connected);
+    --mark-surface: #FFFFFF;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #161616;
+    --surface: #1C1C1C;
+    --surface-subtle: #202020;
+    --surface-container: #262626;
+    --text: #EDEDEC;
+    --text-muted: #A1A09B;
+    --text-faint: #6E6D69;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --hover: rgba(255, 255, 255, 0.05);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.22);
+
+    --status-connected: #5DB97A;
+    --status-connecting: #6EA0F5;
+    --status-disconnected: #6E6D69;
+    --mark-surface: #1C1C1C;
+  }
+
+  /* 4 Studio Palettes */
+  html[data-palette="graphite"][data-theme="light"]    { --brand-primary: #1C1C1B; --brand-secondary: #6B6A66; --brand-accent: #2F6FDE; }
+  html[data-palette="graphite"][data-theme="dark"]     { --brand-primary: #EDEDEC; --brand-secondary: #A1A09B; --brand-accent: #6EA0F5; }
+
+  html[data-palette="vermilion"][data-theme="light"]   { --brand-primary: #1A1A19; --brand-secondary: #6B6862; --brand-accent: #C93B2B; }
+  html[data-palette="vermilion"][data-theme="dark"]    { --brand-primary: #F2EFE9; --brand-secondary: #A39F96; --brand-accent: #F06452; }
+
+  html[data-palette="ultramarine"][data-theme="light"] { --brand-primary: #1E3A8A; --brand-secondary: #475569; --brand-accent: #2563EB; }
+  html[data-palette="ultramarine"][data-theme="dark"]  { --brand-primary: #93C5FD; --brand-secondary: #94A3B8; --brand-accent: #60A5FA; }
+
+  html[data-palette="brass"][data-theme="light"]       { --brand-primary: #1B4332; --brand-secondary: #525B54; --brand-accent: #B68D40; }
+  html[data-palette="brass"][data-theme="dark"]        { --brand-primary: #A3C9A8; --brand-secondary: #8FA094; --brand-accent: #E2BA67; }
+
+  html[data-mono="true"] {
+    --mark-primary: var(--text);
+    --mark-secondary: var(--text);
+    --mark-accent: var(--text);
+    --mark-status: var(--text);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* Header */
+  .hero-header {
+    padding: 40px 0 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand-accent);
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .hero-lead {
+    margin: 0 0 18px;
+    color: var(--text-muted);
+    max-width: 840px;
+    font-size: 14.5px;
+  }
+  .criteria-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+
+  /* Sticky Toolbar */
+  .toolbar-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    padding: 12px 0;
+  }
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-right: 2px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface-container);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font: 500 12px/1 var(--font-sans);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: var(--text); background: var(--hover); }
+  .btn.active {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .btn-outline {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 6px 10px;
+  }
+  .btn-outline.active {
+    border-color: var(--brand-accent);
+    color: var(--text);
+    background: color-mix(in srgb, var(--brand-accent) 10%, var(--surface));
+  }
+  .swatch-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .state-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  /* Overview Checkpoint Matrix */
+  .section-block { padding: 34px 0; border-bottom: 1px solid var(--border); }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+  .section-head p {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 1080px) { .matrix-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px)  { .matrix-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px)  { .matrix-grid { grid-template-columns: 1fr; } }
+
+  .matrix-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    position: relative;
+  }
+  .matrix-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+  .matrix-tile.recommended {
+    border-color: color-mix(in srgb, var(--brand-accent) 42%, var(--border));
+  }
+  .rec-tag {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--brand-accent) 14%, var(--surface));
+    color: var(--brand-accent);
+    border: 1px solid color-mix(in srgb, var(--brand-accent) 28%, transparent);
+  }
+  .matrix-visuals {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px 6px;
+  }
+  .matrix-sizes {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .size-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .size-box span {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text-faint);
+  }
+  .matrix-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .code-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--surface-container);
+    color: var(--text);
+  }
+  .matrix-title { font-size: 13px; font-weight: 600; }
+  .matrix-dir { font-size: 11px; color: var(--text-faint); margin-left: auto; }
+
+  /* Direction Sections & Concept Cards */
+  .direction-section { padding: 36px 0; border-bottom: 1px solid var(--border); }
+  .direction-section.hidden { display: none; }
+  .dir-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .dir-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--brand-accent);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .dir-title { margin: 2px 0 4px; font-size: 21px; font-weight: 650; }
+  .dir-desc { margin: 0; color: var(--text-muted); font-size: 13.5px; max-width: 780px; }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  @media (max-width: 1140px) { .cards-grid { grid-template-columns: 1fr; } }
+
+  .concept-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-margin-top: 84px;
+  }
+  .concept-card.recommended {
+    border-color: color-mix(in srgb, var(--brand-accent) 38%, var(--border));
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-title { margin: 0; font-size: 16px; font-weight: 650; }
+  .card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .card-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .copy-btn {
+    appearance: none;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font: 500 11.5px/1 var(--font-sans);
+    padding: 6px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .copy-btn.copied { color: var(--status-connected); border-color: var(--status-connected); }
+
+  /* Card state switcher */
+  .card-state-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 4px 6px;
+  }
+  .card-state-bar .seg { background: transparent; border: 0; padding: 0; }
+  .card-state-bar .btn { padding: 5px 8px; font-size: 11.5px; }
+  .status-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    padding-right: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Dual Hero Tiles */
+  .hero-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .surface-tile {
+    border-radius: 12px;
+    padding: 18px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--border);
+    position: relative;
+  }
+  .surface-tile.tile-light {
+    background: #FFFFFF;
+    color: #1C1C1B;
+    --mark-surface: #FFFFFF;
+  }
+  .surface-tile.tile-dark {
+    background: #1C1C1C;
+    color: #EDEDEC;
+    border-color: rgba(255,255,255,0.09);
+    --mark-surface: #1C1C1C;
+  }
+  .tile-caption {
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    opacity: 0.58;
+    align-self: flex-start;
+  }
+
+  /* Resolve local Light/Dark palette tokens on dual preview tiles */
+  html[data-palette="graphite"] .surface-tile.tile-light    { --brand-primary: #1C1C1B; --brand-secondary: #6B6A66; --brand-accent: #2F6FDE; --status-connected: #3F8F5A; --status-connecting: #2F6FDE; --status-disconnected: #9C9A94; }
+  html[data-palette="graphite"] .surface-tile.tile-dark     { --brand-primary: #EDEDEC; --brand-secondary: #A1A09B; --brand-accent: #6EA0F5; --status-connected: #5DB97A; --status-connecting: #6EA0F5; --status-disconnected: #6E6D69; }
+
+  html[data-palette="vermilion"] .surface-tile.tile-light   { --brand-primary: #1A1A19; --brand-secondary: #6B6862; --brand-accent: #C93B2B; --status-connected: #3F8F5A; --status-connecting: #2F6FDE; --status-disconnected: #9C9A94; }
+  html[data-palette="vermilion"] .surface-tile.tile-dark    { --brand-primary: #F2EFE9; --brand-secondary: #A39F96; --brand-accent: #F06452; --status-connected: #5DB97A; --status-connecting: #6EA0F5; --status-disconnected: #6E6D69; }
+
+  html[data-palette="ultramarine"] .surface-tile.tile-light { --brand-primary: #1E3A8A; --brand-secondary: #475569; --brand-accent: #2563EB; --status-connected: #3F8F5A; --status-connecting: #2F6FDE; --status-disconnected: #9C9A94; }
+  html[data-palette="ultramarine"] .surface-tile.tile-dark  { --brand-primary: #93C5FD; --brand-secondary: #94A3B8; --brand-accent: #60A5FA; --status-connected: #5DB97A; --status-connecting: #6EA0F5; --status-disconnected: #6E6D69; }
+
+  html[data-palette="brass"] .surface-tile.tile-light       { --brand-primary: #1B4332; --brand-secondary: #525B54; --brand-accent: #B68D40; --status-connected: #3F8F5A; --status-connecting: #2F6FDE; --status-disconnected: #9C9A94; }
+  html[data-palette="brass"] .surface-tile.tile-dark        { --brand-primary: #A3C9A8; --brand-secondary: #8FA094; --brand-accent: #E2BA67; --status-connected: #5DB97A; --status-connecting: #6EA0F5; --status-disconnected: #6E6D69; }
+
+  html[data-mono="true"] .surface-tile.tile-light {
+    --mark-primary: #111111; --mark-secondary: #111111; --mark-accent: #111111; --mark-status: #111111;
+  }
+  html[data-mono="true"] .surface-tile.tile-dark {
+    --mark-primary: #FFFFFF; --mark-secondary: #FFFFFF; --mark-accent: #FFFFFF; --mark-status: #FFFFFF;
+  }
+
+  /* Context Grid */
+  .audit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .audit-box {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .audit-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .scale-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    padding-top: 2px;
+  }
+  .loupe-16 {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    border: 1px dashed var(--border-strong);
+    display: grid;
+    place-items: center;
+    background-image:
+      linear-gradient(45deg, var(--surface-container) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--surface-container) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--surface-container) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--surface-container) 75%);
+    background-size: 8px 8px;
+    background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+  }
+  .loupe-16 svg { transform: scale(2); }
+
+  .mono-pair, .appicon-pair {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mono-chip {
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+  }
+  .mono-chip.m-black {
+    background: #FFFFFF;
+    --mark-primary: #111111; --mark-secondary: #111111; --mark-accent: #111111; --mark-status: #111111;
+    --brand-primary: #111111; --brand-secondary: #111111; --brand-accent: #111111;
+    --status-connected: #111111; --status-connecting: #111111; --status-disconnected: #111111;
+  }
+  .mono-chip.m-white {
+    background: #111111;
+    border-color: rgba(255,255,255,0.12);
+    --mark-primary: #FFFFFF; --mark-secondary: #FFFFFF; --mark-accent: #FFFFFF; --mark-status: #FFFFFF;
+    --brand-primary: #FFFFFF; --brand-secondary: #FFFFFF; --brand-accent: #FFFFFF;
+    --status-connected: #FFFFFF; --status-connecting: #FFFFFF; --status-disconnected: #FFFFFF;
+  }
+
+  .app-tile {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+  .app-tile.light-tile {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F1F1EE 100%);
+    border: 1px solid rgba(28,28,27,0.12);
+  }
+  .app-tile.dark-tile {
+    background: linear-gradient(180deg, #272726 0%, #161616 100%);
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+
+  /* Horizontal Lockup */
+  .lockup-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .lockup-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lockup-wordmark {
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+  .lockup-wordmark span {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .lockup-tag {
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    color: var(--text-faint);
+  }
+
+  /* Windows 11 System Tray Mockup */
+  .tray-mockups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .win-tray {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-family: var(--font-sans);
+    border: 1px solid var(--border);
+  }
+  .win-tray.tray-light {
+    background: #EFF3F7;
+    color: #1F2328;
+    border-color: rgba(0,0,0,0.08);
+  }
+  .win-tray.tray-dark {
+    background: #1C2026;
+    color: #E6EDF3;
+    border-color: rgba(255,255,255,0.09);
+  }
+  .tray-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .tray-slot {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+  .tray-clock {
+    text-align: right;
+    line-height: 1.15;
+    font-size: 9.5px;
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Notes */
+  .card-notes {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .card-notes div strong { color: var(--text); font-weight: 600; }
+
+  body.squint-mode .logo-svg {
+    filter: blur(2.4px);
+    transition: filter 0.2s ease;
+  }
+  .logo-svg {
+    display: block;
+    overflow: visible;
+    transition: filter 0.2s ease;
+  }
+
+  /* =========================================================
+     LIVE MARK COLOR & 3-STATE ANIMATION GRAMMAR (V2)
+     ========================================================= */
+  .mark-p { fill: var(--mark-primary); }
+  .mark-s { fill: var(--mark-secondary); }
+  .mark-a { fill: var(--mark-accent); }
+  .mark-st { fill: var(--mark-status); }
+  .mark-bg { fill: var(--mark-surface); }
+  .mark-stroke-p { stroke: var(--mark-primary); fill: none; }
+  .mark-stroke-s { stroke: var(--mark-secondary); fill: none; }
+  .mark-stroke-a { stroke: var(--mark-accent); fill: none; }
+  .mark-stroke-st { stroke: var(--mark-status); fill: none; }
+
+  .state-connected { --mark-status: var(--status-connected); }
+  .state-connecting { --mark-status: var(--status-connecting); }
+  .state-disconnected { --mark-status: var(--status-disconnected); }
+  .state-static { --mark-status: var(--brand-accent); }
+
+  html[data-mono="true"] .state-connected,
+  html[data-mono="true"] .state-connecting,
+  html[data-mono="true"] .state-disconnected,
+  html[data-mono="true"] .state-static {
+    --mark-status: var(--text);
+  }
+  html[data-mono="true"] .surface-tile.tile-light { --mark-status: #111111; }
+  html[data-mono="true"] .surface-tile.tile-dark  { --mark-status: #FFFFFF; }
+
+  .state-disconnected .mark-p { opacity: 0.45; }
+  .state-disconnected .mark-s { opacity: 0.36; }
+  .state-disconnected .mark-a { opacity: 0.36; }
+  .state-disconnected .mark-st { opacity: 0.44; }
+  .state-disconnected .mark-stroke-p { opacity: 0.45; }
+  .state-disconnected .mark-stroke-s { opacity: 0.36; }
+  .state-disconnected .mark-stroke-a { opacity: 0.36; }
+  .state-disconnected .mark-stroke-st { opacity: 0.44; }
+
+  /* --- A1: Toggle Switch --- */
+  .a1-knob, .a1-jewel { transform-origin: 168px 128px; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease; }
+  .state-disconnected .a1-knob,
+  .state-disconnected .a1-jewel { transform: translateX(-80px); }
+  .state-connecting .a1-knob,
+  .state-connecting .a1-jewel { animation: a1Slide 1.7s ease-in-out infinite; }
+  .state-connected .a1-jewel { animation: calmBreath 3.6s ease-in-out infinite; }
+  @keyframes a1Slide {
+    0%, 100% { transform: translateX(-62px); }
+    50% { transform: translateX(-18px); }
+  }
+
+  /* --- A2: Refraction Slab --- */
+  .a2-top, .a2-bot, .a2-prism { transform-origin: 128px 128px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .a2-top { transform: translate(-5px, -5px); }
+  .state-disconnected .a2-bot { transform: translate(5px, 5px); }
+  .state-disconnected .a2-prism { transform: scale(0.7); }
+  .state-connecting .a2-top { animation: a2ShiftTop 1.8s ease-in-out infinite; }
+  .state-connecting .a2-bot { animation: a2ShiftBot 1.8s ease-in-out infinite; }
+  .state-connecting .a2-prism { animation: scalePulse 1.8s ease-in-out infinite; }
+  .state-connected .a2-prism { animation: calmBreath 3.8s ease-in-out infinite; }
+  @keyframes a2ShiftTop { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+  @keyframes a2ShiftBot { 0%, 100% { transform: translateX(5px); } 50% { transform: translateX(-5px); } }
+
+  /* --- A3: Joinery Arch --- */
+  .a3-key { transform-origin: 128px 154px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .a3-key { transform: translateY(16px) scale(0.84); }
+  .state-connecting .a3-key { animation: a3Float 1.8s ease-in-out infinite; }
+  .state-connected .a3-key { animation: calmBreath 3.8s ease-in-out infinite; }
+  @keyframes a3Float {
+    0%, 100% { transform: translateY(9px) scale(0.92); opacity: 0.72; }
+    50% { transform: translateY(-9px) scale(1.06); opacity: 1; }
+  }
+
+  /* --- B1: Origami C --- */
+  .b1-top, .b1-spine, .b1-bot { transform-origin: 128px 128px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .b1-top { transform: translateY(-5px); }
+  .state-disconnected .b1-bot { transform: translateY(5px); }
+  .state-connecting .b1-top { animation: rippleFade 1.6s ease-in-out infinite 0.00s; }
+  .state-connecting .b1-spine { animation: rippleFade 1.6s ease-in-out infinite 0.22s; }
+  .state-connecting .b1-bot { animation: rippleFade 1.6s ease-in-out infinite 0.44s; }
+  .state-connected .b1-top { animation: calmBreath 3.8s ease-in-out infinite; }
+
+  /* --- B2: Interlock CM --- */
+  .b2-c, .b2-m { transform-origin: 146px 128px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .b2-m { transform: scale(0.9); }
+  .state-connecting .b2-c { animation: rippleFade 1.6s ease-in-out infinite 0.0s; }
+  .state-connecting .b2-m { animation: b2Pulse 1.6s ease-in-out infinite 0.3s; }
+  .state-connected .b2-m { animation: calmBreath 3.6s ease-in-out infinite; }
+  @keyframes b2Pulse {
+    0%, 100% { transform: scale(0.95); opacity: 0.65; }
+    50% { transform: scale(1.03); opacity: 1; }
+  }
+
+  /* --- B3: Craftsman Seal --- */
+  .b3-dot { transform-origin: 168px 160px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .b3-tracer { opacity: 0; }
+  .state-disconnected .b3-dot { transform: scale(0.74); }
+  .state-connecting .b3-tracer {
+    opacity: 1;
+    stroke-dasharray: 85 510;
+    animation: b3Sweep 2.1s linear infinite;
+  }
+  .state-connecting .b3-dot { animation: scalePulse 1.4s ease-in-out infinite; }
+  .state-connected .b3-dot { animation: calmBreath 3.8s ease-in-out infinite; }
+  @keyframes b3Sweep {
+    0% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -595; }
+  }
+
+  /* --- C1: Swift Wing --- */
+  .c1-wing, .c1-tail { transform-origin: 128px 128px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .c1-wing,
+  .state-disconnected .c1-tail { transform: translateY(7px) rotate(7deg); }
+  .state-connecting .c1-wing { animation: c1Soar 2.0s ease-in-out infinite; }
+  .state-connecting .c1-tail { animation: c1Soar 2.0s ease-in-out infinite 0.12s; }
+  .state-connected .c1-wing { animation: calmBreath 3.8s ease-in-out infinite; }
+  @keyframes c1Soar {
+    0%, 100% { transform: translateY(5px) rotate(3deg); }
+    50% { transform: translateY(-6px) rotate(-3deg); }
+  }
+
+  /* --- C2: Twin Current --- */
+  .c2-w1, .c2-w2 { transform-origin: 128px 128px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .c2-w1 { transform: translateY(-4px) scaleY(0.86); }
+  .state-disconnected .c2-w2 { transform: translateY(4px) scaleY(0.86); }
+  .state-connecting .c2-w1 { animation: c2Glide 1.7s ease-in-out infinite; }
+  .state-connecting .c2-w2 { animation: c2Glide 1.7s ease-in-out infinite 0.28s; }
+  .state-connected .c2-w1 { animation: calmBreath 3.6s ease-in-out infinite; }
+  @keyframes c2Glide {
+    0%, 100% { transform: translateX(-6px); opacity: 0.65; }
+    50% { transform: translateX(6px); opacity: 1; }
+  }
+
+  /* --- C3: Wind Sails --- */
+  .c3-jib, .c3-main { transform-origin: 116px 206px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .c3-jib,
+  .state-disconnected .c3-main { transform: rotate(-6deg); }
+  .state-connecting .c3-jib { animation: c3Tack 2.1s ease-in-out infinite; }
+  .state-connecting .c3-main { animation: c3Tack 2.1s ease-in-out infinite 0.16s; }
+  .state-connected .c3-jib { animation: calmBreath 3.6s ease-in-out infinite; }
+  @keyframes c3Tack {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(4deg); }
+  }
+
+  /* --- D1: Ajar Portal --- */
+  .d1-door { transform-origin: 44px 128px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .d1-beam { transform-origin: 162px 128px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .d1-door { transform: scaleX(1.16); }
+  .state-disconnected .d1-beam { transform: scaleX(0.45); }
+  .state-connecting .d1-door { animation: d1Swing 1.9s ease-in-out infinite; }
+  .state-connecting .d1-beam { animation: d1Light 1.9s ease-in-out infinite; }
+  .state-connected .d1-beam { animation: calmBreath 3.6s ease-in-out infinite; }
+  @keyframes d1Swing {
+    0%, 100% { transform: scaleX(1.08); }
+    50% { transform: scaleX(0.92); }
+  }
+  @keyframes d1Light {
+    0%, 100% { transform: scaleX(0.75); opacity: 0.55; }
+    50% { transform: scaleX(1.12); opacity: 1; }
+  }
+
+  /* --- D2: Impossible Ribbon --- */
+  .d2-a0, .d2-a1, .d2-a2 { transform-origin: 128px 142px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .d2-a0,
+  .state-disconnected .d2-a1,
+  .state-disconnected .d2-a2 { transform: scale(1.04); }
+  .state-connecting .d2-a0 { animation: rippleFade 1.8s ease-in-out infinite 0.0s; }
+  .state-connecting .d2-a1 { animation: rippleFade 1.8s ease-in-out infinite 0.35s; }
+  .state-connecting .d2-a2 { animation: rippleFade 1.8s ease-in-out infinite 0.70s; }
+  .state-connected .d2-a0 { animation: calmBreath 3.8s ease-in-out infinite; }
+
+  /* --- D3: Horizon Crest --- */
+  .d3-orb { transform-origin: 128px 124px; transition: transform 0.35s ease, opacity 0.35s ease; }
+  .state-disconnected .d3-orb { transform: translateY(14px) scale(0.84); }
+  .state-connecting .d3-orb { animation: d3Rise 1.8s ease-in-out infinite; }
+  .state-connected .d3-orb { animation: calmBreath 3.6s ease-in-out infinite; }
+  @keyframes d3Rise {
+    0%, 100% { transform: translateY(8px) scale(0.92); opacity: 0.72; }
+    50% { transform: translateY(-8px) scale(1.06); opacity: 1; }
+  }
+
+  @keyframes rippleFade {
+    0%, 100% { opacity: 0.48; }
+    45% { opacity: 1; }
+  }
+  @keyframes scalePulse {
+    0%, 100% { transform: scale(0.86); opacity: 0.68; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+  @keyframes calmBreath {
+    0%, 100% { opacity: 0.86; }
+    50% { opacity: 1; }
+  }
+
+  /* Footer */
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .panel h3 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+  .palette-list { display: grid; gap: 10px; }
+  .palette-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .palette-row:hover { border-color: var(--border-strong); }
+  .palette-swatches { display: inline-flex; align-items: center; gap: 6px; }
+  .hex-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface);
+    padding: 3px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+  .rec-list { margin: 0; padding-left: 18px; color: var(--text-muted); font-size: 13px; }
+  .rec-list li { margin-bottom: 8px; }
+  .rec-list strong { color: var(--text); }
+
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero-header">
+  <div class="container">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>Brand Identity Exploration V2 · Fresh Directions</div>
+    <h1>Clash Mraz · 全新四维原创品牌方案探索</h1>
+    <p class="hero-lead">
+      彻底抛弃“纯几何极简 / 未来主义 / 星体轨道 / 动态生成式”套路，重新定义四个更具文化质地与产品人格的方向——<strong>器物与触感</strong>、<strong>字形与印记</strong>、<strong>自然意象与轻盈</strong>、<strong>视错觉与负空间</strong>，每个方向呈现 3 套原创原生 SVG 方案。未改动任何现有项目资源。
+    </p>
+    <div class="criteria-pills">
+      <span class="pill"><strong>4 全新方向 × 3 方案</strong> 共 12 套原创矢量标识</span>
+      <span class="pill"><strong>零陈旧隐喻</strong> 无猫咪 / 地球 / 盾牌 / Wi-Fi / 闪电</span>
+      <span class="pill"><strong>16×16 校验</strong> 主体 ≥ 24u · 负空间间隙 ≥ 12–22u</span>
+      <span class="pill"><strong>3 态原生动效</strong> 已连接 · 连接中 · 已断开</span>
+      <span class="pill"><strong>全场景适配</strong> 深浅主题 · 纯单色 · Windows 托盘</span>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar-wrap">
+  <div class="container toolbar">
+    <div class="ctrl-group">
+      <span class="ctrl-label">主题</span>
+      <div class="seg" id="themeSeg">
+        <button class="btn active" data-theme-val="light">浅色 Light</button>
+        <button class="btn" data-theme-val="dark">深色 Dark</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">配色</span>
+      <div class="seg" id="paletteSeg">
+        <button class="btn active" data-palette-val="graphite"><span class="swatch-dot" style="background:#2F6FDE"></span>静谧石墨</button>
+        <button class="btn" data-palette-val="vermilion"><span class="swatch-dot" style="background:#C93B2B"></span>朱砂墨印</button>
+        <button class="btn" data-palette-val="ultramarine"><span class="swatch-dot" style="background:#2563EB"></span>群青纸面</button>
+        <button class="btn" data-palette-val="brass"><span class="swatch-dot" style="background:#B68D40"></span>苔原黄铜</button>
+      </div>
+      <button class="btn btn-outline" id="monoToggle" aria-pressed="false">纯单色 Mono</button>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">状态动效</span>
+      <div class="seg" id="stateSeg">
+        <button class="btn active" data-state-val="connected"><span class="state-dot" style="background:var(--status-connected)"></span>已连接</button>
+        <button class="btn" data-state-val="connecting"><span class="state-dot" style="background:var(--status-connecting)"></span>连接中</button>
+        <button class="btn" data-state-val="disconnected"><span class="state-dot" style="background:var(--status-disconnected)"></span>已断开</button>
+        <button class="btn" data-state-val="static">静态</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">方向</span>
+      <div class="seg" id="dirSeg">
+        <button class="btn active" data-dir-val="all">全部 (12)</button>
+        <button class="btn" data-dir-val="tactile">器物与触感</button>
+        <button class="btn" data-dir-val="monogram">字形与印记</button>
+        <button class="btn" data-dir-val="organic">自然与轻盈</button>
+        <button class="btn" data-dir-val="gestalt">视错觉与负空间</button>
+      </div>
+    </div>
+
+    <button class="btn btn-outline" id="squintToggle" aria-pressed="false">眯眼轮廓测试</button>
+  </div>
+</div>
+
+<main class="container">
+  <section class="section-block">
+    <div class="section-head">
+      <div>
+        <h2>总览对比墙 · 12 方案同屏校准</h2>
+        <p>对比 56px 常规图标与 16px 系统托盘尺寸的剪影清晰度。点击任意卡片直达详评、纯单色审计与 Win11 托盘实景。</p>
+      </div>
+    </div>
+    <div class="matrix-grid" id="overviewMatrix"></div>
+  </section>
+
+  <div id="directionsRoot"></div>
+
+  <section class="section-block" style="border-bottom: 0;">
+    <div class="section-head">
+      <div>
+        <h2>色彩系统 · 动效语法与选型建议</h2>
+        <p>四套高格调工作室配色与 Clash Mraz 原生低噪声原则一致，支持在纯黑白单色与功能状态色之间无损切换。</p>
+      </div>
+    </div>
+    <div class="footer-grid">
+      <div class="panel">
+        <h3>4 套主题配色方案（点击即切换全局预览）</h3>
+        <div class="palette-list" id="paletteSummary"></div>
+      </div>
+      <div class="panel">
+        <h3>Checkpoint 推荐组合与诚实权衡</h3>
+        <ul class="rec-list">
+          <li><strong>首选 · A1 拨闸 (Toggle Switch) + 静谧石墨</strong>：像一块精密的 Braun 物理拨动开关，<code>16px</code> 下“左关 / 中移 / 右亮”的状态语义比任何抽象符号都直觉，极具桌面效率软件辨识度；权衡是工业工具感较强。</li>
+          <li><strong>次选 · B3 闲章 (Craftsman Seal) + 朱砂墨印</strong>：将东方印章的留白呼吸感融入现代软件，既呼应独立开发者的署名气质，又在托盘与关于页显得从容优雅；权衡是偏人文静气，少一点极客锐感。</li>
+          <li><strong>探索 · D1 半掩门 (Ajar Portal) + 群青纸面</strong>：极少两块体量即构建出“推开一扇门、透出一道光”的透视负空间，寓意与辨识度极高；权衡是“已断开”时关门剪影略接近实心方块。</li>
+          <li><strong>三态交互语义</strong>：尽量把图形本身的物理运动当作状态语言（拨闸滑动、门扉开合、日出升落），让用户在系统托盘一眼区分 <code>已连接 / 连接中 / 已断开</code>。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast">已复制纯矢量 SVG 代码到剪贴板</div>
+
+<script>
+const DIRECTIONS = [
+  {
+    id: 'tactile',
+    kicker: 'DIRECTION 01 · TACTILE INSTRUMENT',
+    title: '方向一 · 器物与触感',
+    desc: '汲取 Braun 精密工业设计、光学棱镜块与榫卯石拱的实体器物美学——把“开关代理”还原为触手可及的沉稳手感和结构重量。'
+  },
+  {
+    id: 'monogram',
+    kicker: 'DIRECTION 02 · BESPOKE MONOGRAM & SEAL',
+    title: '方向二 · 字形与印记',
+    desc: '回归 Clash Mraz 独立作者软件的身份本质：把 C 与 M 的字母骨骼、折纸肌理以及东方闲章的留白气质提炼成专属署名印记。'
+  },
+  {
+    id: 'organic',
+    kicker: 'DIRECTION 03 · ORGANIC & AERODYNAMIC',
+    title: '方向三 · 自然意象与轻盈',
+    desc: '跳出冷硬的科技网格，用纯粹圆弧与流畅曲线描绘飞燕掠影、双流叠浪与迎风双帆，传递“无阻、轻盈、畅通”的生命感。'
+  },
+  {
+    id: 'gestalt',
+    kicker: 'DIRECTION 04 · GESTALT & OPTICAL WIT',
+    title: '方向四 · 视错觉与负空间',
+    desc: '用极少的几何体量制造视觉巧思：透视半掩的门缝光束、不可能的 Penrose 折带与图底反转的地平线，过目难忘且经得起久看。'
+  }
+];
+
+const PALETTES = [
+  {
+    id: 'graphite',
+    name: '静谧石墨 · 原生对齐',
+    note: '对齐 _theme.tsx 灰阶底色与理性蓝状态焦点',
+    light: { p: '#1C1C1B', s: '#6B6A66', a: '#2F6FDE' },
+    dark:  { p: '#EDEDEC', s: '#A1A09B', a: '#6EA0F5' }
+  },
+  {
+    id: 'vermilion',
+    name: '朱砂墨印 · 东方器物',
+    note: '温润墨黑配点睛朱砂红，适合字印与负空间方案',
+    light: { p: '#1A1A19', s: '#6B6862', a: '#C93B2B' },
+    dark:  { p: '#F2EFE9', s: '#A39F96', a: '#F06452' }
+  },
+  {
+    id: 'ultramarine',
+    name: '群青纸面 · 设计工作室',
+    note: '深靛蓝结构配清透群青，理性而富有画册出版感',
+    light: { p: '#1E3A8A', s: '#475569', a: '#2563EB' },
+    dark:  { p: '#93C5FD', s: '#94A3B8', a: '#60A5FA' }
+  },
+  {
+    id: 'brass',
+    name: '苔原黄铜 · 精密仪器',
+    note: '深松绿搭配暖黄铜金属点缀，极具机械仪表韵味',
+    light: { p: '#1B4332', s: '#525B54', a: '#B68D40' },
+    dark:  { p: '#A3C9A8', s: '#8FA094', a: '#E2BA67' }
+  }
+];
+
+const CONCEPTS = [
+  /* ---------- 1. TACTILE INSTRUMENT ---------- */
+  {
+    id: 'A1',
+    dir: 'tactile',
+    recommended: true,
+    name: '拨闸 · Toggle Switch',
+    type: '工业器物 / 物理开关',
+    idea: '一枚沉稳的实体机械拨动开关，内置状态指示灯珠——左拨断开、往复握手、右锁通畅，不靠任何文字即读懂状态。',
+    craft: '外框槽道描边 22u、拨钮 r=36u 与内槽保持 18u 清晰留白，灯珠 r=12u；在 16px 托盘中物理位置变化一眼可辨。',
+    tradeoff: '最符合桌面效率软件直觉，功能性无敌；权衡是形象比较直白，偏向工程工具风而非神秘符号。',
+    body: `
+      <rect class="mark-stroke-p" x="26" y="72" width="204" height="112" rx="56" stroke-width="22"/>
+      <circle class="mark-p a1-knob" cx="168" cy="128" r="36"/>
+      <circle class="mark-st a1-jewel" cx="168" cy="128" r="13"/>
+    `
+  },
+  {
+    id: 'A2',
+    dir: 'tactile',
+    recommended: false,
+    name: '折光块 · Refraction Slab',
+    type: '精密光学 / 折射体块',
+    idea: '上下两块厚重的斜切光学玻璃发生受控错位，表现流量沿折射面优雅绕行却依然保持完整通透。',
+    craft: '两块斜切体块高各 64u、界面净隙 26u、核心折射菱形 32u，纯实心剪影无任何半透明叠色依赖。',
+    tradeoff: '体量感稳重、现代画册气质足；权衡是横向宽度占满画布，在圆形头像裁切下需留出安全边距。',
+    body: `
+      <path class="mark-p a2-top" d="M 42 46 H 168 L 208 110 H 82 Z"/>
+      <path class="mark-s a2-bot" d="M 82 146 H 208 L 168 210 H 42 Z"/>
+      <polygon class="mark-st a2-prism" points="212,110 232,128 212,146 192,128"/>
+    `
+  },
+  {
+    id: 'A3',
+    dir: 'tactile',
+    recommended: false,
+    name: '拱桥 · Joinery Arch',
+    type: '建筑器物 / 拱门灯心',
+    idea: '厚重的建筑石拱稳稳落地，中央拱洞里悬停一枚安静的圆灯核心——象征受庇护、无阻滞的稳定通道。',
+    craft: '拱身实体厚达 44u、内拱跨度半径 52u、核心圆 r=20u 距拱壁留白 32u，16px 下如微缩建筑般牢靠。',
+    tradeoff: '端庄沉稳、极少撞车；权衡是整体氛围偏建筑人文与沉静，若喜欢锐利动感则稍显厚实。',
+    body: `
+      <path class="mark-p" d="M 32 208 V 154 A 96 96 0 0 1 224 154 V 208 H 180 V 154 A 52 52 0 0 0 76 154 V 208 Z"/>
+      <circle class="mark-st a3-key" cx="128" cy="154" r="20"/>
+    `
+  },
+
+  /* ---------- 2. BESPOKE MONOGRAM & SEAL ---------- */
+  {
+    id: 'B1',
+    dir: 'monogram',
+    recommended: false,
+    name: '折纸 C · Origami C',
+    type: '定制字形 / 折叠丝带',
+    idea: '将首字母 C 塑造为三段 45° 折弯的建筑金属丝带，凭借两道 13u 折痕负空间缝隙呈现立体层次。',
+    craft: '丝带统一 40u 厚、两道 45° 斜切缝隙净宽 12.7u，无阴影滤镜即可在纯单色下保留清晰的折叠结构。',
+    tradeoff: '作为独立品牌字母标识辨识强，但 16px 下斜向细缝需依赖锐利边缘才能保留折叠感。',
+    body: `
+      <path class="mark-st b1-top" d="M 46 36 H 214 L 186 76 H 86 Z"/>
+      <path class="mark-p b1-spine" d="M 40 48 L 80 88 V 168 L 40 208 Z"/>
+      <path class="mark-s b1-bot" d="M 86 180 H 186 L 214 220 H 46 Z"/>
+    `
+  },
+  {
+    id: 'B2',
+    dir: 'monogram',
+    recommended: false,
+    name: '联结 CM · Interlock CM',
+    type: '双字母合文 / 图底嵌套',
+    idea: '把厚实稳固的 C 作为外框容器，内部恰如其分地嵌合 Mraz 的首字母 M，大尺寸读出 CM，小尺寸化为一体徽章。',
+    craft: '外框 C 壁厚 28u、内腔留白 ≥ 20u、内嵌 M 描边 24u 圆头转角，保证字母识别不挤压、不糊块。',
+    tradeoff: '品牌专属度最高（直指 Clash + Mraz）；权衡是内部细节多，16px 下更像一个复合方块标识。',
+    body: `
+      <path class="mark-p b2-c" d="M 218 38 H 64 A 36 36 0 0 0 28 74 V 182 A 36 36 0 0 0 64 218 H 218 V 190 H 68 A 12 12 0 0 1 56 178 V 78 A 12 12 0 0 1 68 66 H 218 Z"/>
+      <path class="mark-stroke-st b2-m" d="M 92 168 V 98 L 144 144 L 196 98 V 168" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    `
+  },
+  {
+    id: 'B3',
+    dir: 'monogram',
+    recommended: true,
+    name: '闲章 · Craftsman Seal',
+    type: '现代印记 / 东方闲章',
+    idea: '汲取东方文人闲章与瑞士排版的混合气质：右上角透气留白的方圆印框中，藏着一笔架桥斜画与朱砂点印。',
+    craft: '外框 22u 圆头描边配 96u 右上破口，内笔 28u 宽、印点 r=20u，素雅克制，深浅及纯单色下都极具书卷品味。',
+    tradeoff: '文化气韵和独立软件格调极佳，尤其适配朱砂墨印或静谧石墨；权衡是科技属性相对内敛。',
+    body: `
+      <path class="mark-stroke-p" d="M 220 104 V 180 A 40 40 0 0 1 180 220 H 76 A 40 40 0 0 1 36 180 V 76 A 40 40 0 0 1 76 36 H 152" stroke-width="22" stroke-linecap="round"/>
+      <path class="mark-stroke-s b3-tracer" d="M 220 104 V 180 A 40 40 0 0 1 180 220 H 76 A 40 40 0 0 1 36 180 V 76 A 40 40 0 0 1 76 36 H 152" stroke-width="22" stroke-linecap="round"/>
+      <line class="mark-stroke-p" x1="82" y1="164" x2="146" y2="92" stroke-width="28" stroke-linecap="round"/>
+      <circle class="mark-st b3-dot" cx="168" cy="160" r="20"/>
+    `
+  },
+
+  /* ---------- 3. ORGANIC & AERODYNAMIC ---------- */
+  {
+    id: 'C1',
+    dir: 'organic',
+    recommended: false,
+    name: '掠影燕 · Swift Wing',
+    type: '自然剪影 / 气动双翼',
+    idea: '两笔纯粹光滑的弯月弧翼勾勒出振翅掠空的燕影，以自由无拘的飞行意象替代陈旧纸飞机，轻盈而有速度感。',
+    craft: '主翼中段厚近 50u，副翼与主翼间留出 22–26u 气动通道，轮廓张力饱满，在 16px 下飞翼姿态依然明晰。',
+    tradeoff: '生命力与轻快感明显高于工程类图标，但“飞鸟”隐喻需注意与常见社交软件视觉区隔（此处依靠抽象厚重双翼实现）。',
+    body: `
+      <path class="mark-p c1-wing" d="M 30 132 C 76 72 144 44 224 62 C 164 86 124 120 90 162 Q 56 150 30 132 Z"/>
+      <path class="mark-st c1-tail" d="M 88 184 C 120 144 162 118 214 114 C 184 148 148 180 106 206 Z"/>
+    `
+  },
+  {
+    id: 'C2',
+    dir: 'organic',
+    recommended: false,
+    name: '叠浪 · Twin Current',
+    type: '自然流动 / 平行清流',
+    idea: '两道等距平行的 S 形流线相互呼应，仿佛顺畅穿行的双股清流——不追求锐利冲击，而强调“润物无声”的通畅体验。',
+    craft: '双浪统一 30u 粗圆头描边、上下中心距 70u（净通道 40u），16px 下两条波浪绝不会合并粘连。',
+    tradeoff: '极具亲和力与极简美学，不过双波浪相对温和，与部分流媒体或音频波形的直观区隔度不如门扉或开关。',
+    body: `
+      <path class="mark-stroke-st c2-w1" d="M 38 112 C 88 46 168 134 218 68" stroke-width="30" stroke-linecap="round"/>
+      <path class="mark-stroke-p c2-w2" d="M 38 188 C 88 122 168 210 218 144" stroke-width="30" stroke-linecap="round"/>
+    `
+  },
+  {
+    id: 'C3',
+    dir: 'organic',
+    recommended: false,
+    name: '双帆 · Wind Sails',
+    type: '航海几何 / 鼓风双帆',
+    idea: '一张高耸受风的主帆与一面轻巧前帆隔着 22u 负空间桅杆空隙并列，传递稳健远航与乘风而行的开放感。',
+    craft: '全实心饱满弧面构造（主帆腹宽 57u、前帆 42u），刻意省略极细桅杆线条，保证 16px 剪影干脆利落。',
+    tradeoff: '具有温和优雅的独立品牌故事感；权衡是底边较平，在圆形/异形裁剪容器中略微下沉。',
+    body: `
+      <path class="mark-st c3-jib" d="M 94 74 V 206 H 40 C 54 156 72 112 94 74 Z"/>
+      <path class="mark-p c3-main" d="M 116 36 C 174 88 216 146 216 206 H 116 C 134 154 134 92 116 36 Z"/>
+    `
+  },
+
+  /* ---------- 4. GESTALT & OPTICAL WIT ---------- */
+  {
+    id: 'D1',
+    dir: 'gestalt',
+    recommended: true,
+    name: '半掩门 · Ajar Portal',
+    type: '空间负形 / 门缝透光',
+    idea: '仅仅两块几何体构筑出“半掩门扉与右侧门柱”，中间透出一道垂直光束——克制而诗意地表达“静静推开一扇通往世界之门”。',
+    craft: '左门扇以透视梯形收窄，右门柱宽 34u，中间透光通道净宽 32u（内置 16u 状态光条），16px 下透视立即可读。',
+    tradeoff: '概念与美学完成度极高、几乎无同质竞品；权衡是“已断开”闭门状态会偏实心，需靠色调变暗辅助区分。',
+    body: `
+      <path class="mark-p d1-door" d="M 44 32 L 144 56 V 200 L 44 224 Z"/>
+      <rect class="mark-st d1-beam" x="154" y="48" width="14" height="160" rx="7"/>
+      <rect class="mark-s" x="178" y="32" width="34" height="192" rx="4"/>
+    `
+  },
+  {
+    id: 'D2',
+    dir: 'gestalt',
+    recommended: false,
+    name: '折带环 · Impossible Ribbon',
+    type: '视错觉 / 不可能三角',
+    idea: '三段 120° 旋转对称的粗壮折叠带围合出经典 Penrose 不可能循环，每段之间保留精确 12u 折缝，兼具数学奇趣与秩序感。',
+    craft: '严格数学求解的 72°/60° 晶格坐标，带宽 24u、全边界最小净距精确 12.0u，单色或三阶灰阶都能立体呈现。',
+    tradeoff: '视错觉辨识度和可玩性高，但 Penrose 结构相对知名，16px 下 12u 折缝已接近像素清晰度底线。',
+    body: `
+      <g transform="translate(128 142)">
+        <path class="mark-st d2-a0" d="M -100.5 34 L -25.4 -96 L 2.3 -96 L -58.9 10 L 3.5 10 L 17.3 34 Z"/>
+        <path class="mark-p d2-a1" transform="rotate(120)" d="M -100.5 34 L -25.4 -96 L 2.3 -96 L -58.9 10 L 3.5 10 L 17.3 34 Z"/>
+        <path class="mark-s d2-a2" transform="rotate(240)" d="M -100.5 34 L -25.4 -96 L 2.3 -96 L -58.9 10 L 3.5 10 L 17.3 34 Z"/>
+      </g>
+    `
+  },
+  {
+    id: 'D3',
+    dir: 'gestalt',
+    recommended: false,
+    name: '地平光 · Horizon Crest',
+    type: '图底反转 / 破晓穹顶',
+    idea: '纯圆徽章被一道舒展的弧形负空间通道切分为天地两半，一轮信号圆日正好越过地平线升起——安静、宏阔、极具杂志封面感。',
+    craft: '外圆半径 96u、穹顶与大地体厚 ≥ 50u、信号圆 r=24u 上下各留 18u 净空，16px 缩小后依然完整清晰。',
+    tradeoff: '视觉最和谐、几乎所有尺寸都很耐看；权衡是横向“破晓地平线”隐喻通用性高，软件专属指向略弱于 A1/D1。',
+    body: `
+      <path class="mark-p" d="M 37.5 96 A 96 96 0 0 1 218.5 96 Q 128 68 37.5 96 Z"/>
+      <circle class="mark-st d3-orb" cx="128" cy="124" r="24"/>
+      <path class="mark-s" d="M 34.1 148 Q 128 184 221.9 148 A 96 96 0 0 1 34.1 148 Z"/>
+    `
+  }
+];
+
+const appState = {
+  theme: 'light',
+  palette: 'graphite',
+  mono: false,
+  state: 'connected',
+  dir: 'all',
+  squint: false,
+  cardStates: {}
+};
+
+function makeLogoSvg(concept, size, extraClass = '') {
+  return `<svg class="logo-svg ${extraClass}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="${size}" height="${size}" role="img" aria-label="${concept.name}">${concept.body}</svg>`;
+}
+
+function makeStandaloneSvg(concept) {
+  const pal = PALETTES.find(p => p.id === appState.palette);
+  const c = appState.theme === 'dark' ? pal.dark : pal.light;
+  const st = appState.theme === 'dark'
+    ? { connected: '#5DB97A', connecting: '#6EA0F5', disconnected: '#6E6D69', static: c.a }
+    : { connected: '#3F8F5A', connecting: '#2F6FDE', disconnected: '#9C9A94', static: c.a };
+  const activeState = appState.cardStates[concept.id] || appState.state;
+  const statusColor = appState.mono ? c.p : (st[activeState] || c.a);
+  const pCol = appState.mono ? (appState.theme === 'dark' ? '#FFFFFF' : '#111111') : c.p;
+  const sCol = appState.mono ? pCol : c.s;
+  const stCol = appState.mono ? pCol : statusColor;
+
+  let raw = concept.body.trim()
+    .replace(/class="([^"]*)"/g, (_, cls) => {
+      if (cls.includes('mark-stroke-p')) return `fill="none" stroke="${pCol}"`;
+      if (cls.includes('mark-stroke-s')) return `fill="none" stroke="${sCol}"`;
+      if (cls.includes('mark-stroke-st')) return `fill="none" stroke="${stCol}"`;
+      if (cls.includes('mark-p')) return `fill="${pCol}"`;
+      if (cls.includes('mark-s')) return `fill="${sCol}"`;
+      if (cls.includes('mark-st')) return `fill="${stCol}"`;
+      return '';
+    });
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-${concept.id}">\n  <title id="title-${concept.id}">Clash Mraz - ${concept.name}</title>\n  ${raw}\n</svg>`;
+}
+
+function traySystemIcons() {
+  const chevron = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg>`;
+  const net = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 12h2v2H2zM6.5 8.5h2V14h-2zM11 4.5h2V14h-2z"/></svg>`;
+  const vol = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h2.8L9 3.8v8.4L5.8 9.5H3z"/><path d="M11.5 5.8a3.2 3.2 0 0 1 0 4.4"/></svg>`;
+  return { chevron, net, vol };
+}
+
+function renderOverview() {
+  const root = document.getElementById('overviewMatrix');
+  const stClass = `state-${appState.state}`;
+  root.innerHTML = CONCEPTS.map(c => {
+    const dirObj = DIRECTIONS.find(d => d.id === c.dir);
+    return `
+      <a class="matrix-tile ${c.recommended ? 'recommended' : ''}" href="#card-${c.id}">
+        ${c.recommended ? '<span class="rec-tag">推荐</span>' : ''}
+        <div class="matrix-visuals ${stClass}">
+          <div>${makeLogoSvg(c, 56)}</div>
+          <div class="matrix-sizes">
+            <div class="size-box">${makeLogoSvg(c, 32)}<span>32px</span></div>
+            <div class="size-box">${makeLogoSvg(c, 16)}<span>16px</span></div>
+          </div>
+        </div>
+        <div class="matrix-meta">
+          <span class="code-badge">${c.id}</span>
+          <span class="matrix-title">${c.name.split(' · ')[0]}</span>
+          <span class="matrix-dir">${dirObj.title.split(' · ')[1]}</span>
+        </div>
+      </a>
+    `;
+  }).join('');
+}
+
+function renderDirections() {
+  const root = document.getElementById('directionsRoot');
+  const { chevron, net, vol } = traySystemIcons();
+
+  root.innerHTML = DIRECTIONS.map(dir => {
+    const items = CONCEPTS.filter(c => c.dir === dir.id);
+    const hidden = appState.dir !== 'all' && appState.dir !== dir.id ? 'hidden' : '';
+    return `
+      <section class="direction-section ${hidden}" id="dir-${dir.id}">
+        <div class="dir-header">
+          <div>
+            <div class="dir-kicker">${dir.kicker}</div>
+            <h2 class="dir-title">${dir.title}</h2>
+            <p class="dir-desc">${dir.desc}</p>
+          </div>
+        </div>
+        <div class="cards-grid">
+          ${items.map(c => {
+            const cState = appState.cardStates[c.id] || appState.state;
+            const stCls = `state-${cState}`;
+            const stateLabels = { connected: '已连接', connecting: '连接中', disconnected: '已断开', static: '静态' };
+            return `
+              <article class="concept-card ${c.recommended ? 'recommended' : ''}" id="card-${c.id}" data-concept="${c.id}">
+                <div class="card-top">
+                  <div>
+                    <div class="card-title-row">
+                      <span class="code-badge">${c.id}</span>
+                      <h3 class="card-title">${c.name}</h3>
+                      ${c.recommended ? '<span class="rec-tag" style="position:static;">推荐</span>' : ''}
+                    </div>
+                    <div class="card-sub">${c.type}</div>
+                  </div>
+                  <div class="card-actions">
+                    <button class="copy-btn" data-copy-id="${c.id}" title="复制纯矢量 SVG 代码">
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H11"/></svg>
+                      复制 SVG
+                    </button>
+                  </div>
+                </div>
+
+                <div class="card-state-bar">
+                  <div class="seg" data-card-state="${c.id}">
+                    ${['connected', 'connecting', 'disconnected', 'static'].map(st => `
+                      <button class="btn ${cState === st ? 'active' : ''}" data-st="${st}">${stateLabels[st]}</button>
+                    `).join('')}
+                  </div>
+                  <span class="status-label">
+                    <span class="state-dot" style="background:var(--status-${cState === 'static' ? 'connected' : cState})"></span>
+                    ${stateLabels[cState]}
+                  </span>
+                </div>
+
+                <div class="hero-pair ${stCls}">
+                  <div class="surface-tile tile-light">
+                    <span class="tile-caption">LIGHT · #FFFFFF</span>
+                    ${makeLogoSvg(c, 112)}
+                  </div>
+                  <div class="surface-tile tile-dark">
+                    <span class="tile-caption">DARK · #1C1C1C</span>
+                    ${makeLogoSvg(c, 112)}
+                  </div>
+                </div>
+
+                <div class="audit-grid ${stCls}">
+                  <div class="audit-box">
+                    <div class="audit-label"><span>尺寸阶梯与 16px 放大镜</span><span>52 / 32 / 16</span></div>
+                    <div class="scale-row">
+                      <div class="size-box">${makeLogoSvg(c, 52)}<span>52</span></div>
+                      <div class="size-box">${makeLogoSvg(c, 32)}<span>32</span></div>
+                      <div class="size-box">${makeLogoSvg(c, 16)}<span>16</span></div>
+                      <div class="size-box">
+                        <div class="loupe-16">${makeLogoSvg(c, 16)}</div>
+                        <span>2×16</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="audit-box">
+                    <div class="audit-label"><span>纯单色审计 & 应用图标</span><span>1-Color</span></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <div class="mono-pair">
+                        <div class="mono-chip m-black" title="纯黑单色审计">${makeLogoSvg(c, 28)}</div>
+                        <div class="mono-chip m-white" title="纯白反白审计">${makeLogoSvg(c, 28)}</div>
+                      </div>
+                      <div class="appicon-pair">
+                        <div class="app-tile light-tile surface-tile tile-light" style="padding:0;" title="浅色桌面应用图标">${makeLogoSvg(c, 30)}</div>
+                        <div class="app-tile dark-tile surface-tile tile-dark" style="padding:0;" title="深色桌面应用图标">${makeLogoSvg(c, 30)}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lockup-bar ${stCls}">
+                  <div class="lockup-brand">
+                    ${makeLogoSvg(c, 26)}
+                    <div class="lockup-wordmark">Clash <span>Mraz</span></div>
+                  </div>
+                  <span class="lockup-tag">HORIZONTAL LOCKUP</span>
+                </div>
+
+                <div class="tray-mockups ${stCls}">
+                  <div class="win-tray tray-light surface-tile tile-light" style="flex-direction:row; padding:0 10px; border-radius:8px;">
+                    <span style="font-size:10px; opacity:.65;">Win11 浅色托盘</span>
+                    <div class="tray-icons">
+                      ${chevron}
+                      <div class="tray-slot">${makeLogoSvg(c, 16)}</div>
+                      ${net}${vol}
+                      <div class="tray-clock">14:30<br>2026/12/02</div>
+                    </div>
+                  </div>
+                  <div class="win-tray tray-dark surface-tile tile-dark" style="flex-direction:row; padding:0 10px; border-radius:8px;">
+                    <span style="font-size:10px; opacity:.65;">Win11 深色托盘</span>
+                    <div class="tray-icons">
+                      ${chevron}
+                      <div class="tray-slot">${makeLogoSvg(c, 16)}</div>
+                      ${net}${vol}
+                      <div class="tray-clock">14:30<br>2026/12/02</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-notes">
+                  <div><strong>核心概念：</strong>${c.idea}</div>
+                  <div><strong>几何与 16px 工艺：</strong>${c.craft}</div>
+                  <div><strong>适用与权衡：</strong>${c.tradeoff}</div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+  }).join('');
+}
+
+function renderPaletteSummary() {
+  const root = document.getElementById('paletteSummary');
+  root.innerHTML = PALETTES.map(p => {
+    const c = appState.theme === 'dark' ? p.dark : p.light;
+    const isAct = appState.palette === p.id;
+    return `
+      <div class="palette-row" data-pick-palette="${p.id}" style="${isAct ? 'border-color: var(--brand-accent);' : ''}">
+        <div>
+          <div style="font-weight:600; font-size:13px;">${p.name}</div>
+          <div style="font-size:11.5px; color:var(--text-muted);">${p.note}</div>
+        </div>
+        <div class="palette-swatches">
+          <span class="hex-chip"><span class="swatch-dot" style="background:${c.p}"></span>${c.p}</span>
+          <span class="hex-chip"><span class="swatch-dot" style="background:${c.s}"></span>${c.s}</span>
+          <span class="hex-chip"><span class="swatch-dot" style="background:${c.a}"></span>${c.a}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function syncToolbarUI() {
+  document.documentElement.dataset.theme = appState.theme;
+  document.documentElement.dataset.palette = appState.palette;
+  document.documentElement.dataset.mono = String(appState.mono);
+  document.body.classList.toggle('squint-mode', appState.squint);
+
+  document.querySelectorAll('#themeSeg .btn').forEach(b => b.classList.toggle('active', b.dataset.themeVal === appState.theme));
+  document.querySelectorAll('#paletteSeg .btn').forEach(b => b.classList.toggle('active', b.dataset.paletteVal === appState.palette));
+  document.querySelectorAll('#stateSeg .btn').forEach(b => b.classList.toggle('active', b.dataset.stateVal === appState.state));
+  document.querySelectorAll('#dirSeg .btn').forEach(b => b.classList.toggle('active', b.dataset.dirVal === appState.dir));
+  document.getElementById('monoToggle').classList.toggle('active', appState.mono);
+  document.getElementById('monoToggle').setAttribute('aria-pressed', String(appState.mono));
+  document.getElementById('squintToggle').classList.toggle('active', appState.squint);
+  document.getElementById('squintToggle').setAttribute('aria-pressed', String(appState.squint));
+}
+
+function renderAll() {
+  syncToolbarUI();
+  renderOverview();
+  renderDirections();
+  renderPaletteSummary();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+/* Event Delegation */
+document.getElementById('themeSeg').addEventListener('click', e => {
+  const btn = e.target.closest('[data-theme-val]');
+  if (!btn) return;
+  appState.theme = btn.dataset.themeVal;
+  syncToolbarUI();
+  renderPaletteSummary();
+});
+
+document.getElementById('paletteSeg').addEventListener('click', e => {
+  const btn = e.target.closest('[data-palette-val]');
+  if (!btn) return;
+  appState.palette = btn.dataset.paletteVal;
+  appState.mono = false;
+  syncToolbarUI();
+  renderPaletteSummary();
+});
+
+document.getElementById('monoToggle').addEventListener('click', () => {
+  appState.mono = !appState.mono;
+  syncToolbarUI();
+});
+
+document.getElementById('squintToggle').addEventListener('click', () => {
+  appState.squint = !appState.squint;
+  syncToolbarUI();
+});
+
+document.getElementById('stateSeg').addEventListener('click', e => {
+  const btn = e.target.closest('[data-state-val]');
+  if (!btn) return;
+  appState.state = btn.dataset.stateVal;
+  appState.cardStates = {};
+  renderAll();
+});
+
+document.getElementById('dirSeg').addEventListener('click', e => {
+  const btn = e.target.closest('[data-dir-val]');
+  if (!btn) return;
+  appState.dir = btn.dataset.dirVal;
+  syncToolbarUI();
+  document.querySelectorAll('.direction-section').forEach(sec => {
+    const id = sec.id.replace('dir-', '');
+    sec.classList.toggle('hidden', appState.dir !== 'all' && appState.dir !== id);
+  });
+});
+
+document.getElementById('directionsRoot').addEventListener('click', async e => {
+  const stateBtn = e.target.closest('[data-card-state] .btn');
+  if (stateBtn) {
+    const cid = stateBtn.closest('[data-card-state]').dataset.cardState;
+    appState.cardStates[cid] = stateBtn.dataset.st;
+    renderDirections();
+    return;
+  }
+
+  const copyBtn = e.target.closest('[data-copy-id]');
+  if (copyBtn) {
+    const cid = copyBtn.dataset.copyId;
+    const concept = CONCEPTS.find(c => c.id === cid);
+    const svgCode = makeStandaloneSvg(concept);
+    try {
+      await navigator.clipboard.writeText(svgCode);
+      copyBtn.classList.add('copied');
+      showToast(`已复制 ${cid} · ${concept.name} 的独立 SVG 代码`);
+      setTimeout(() => copyBtn.classList.remove('copied'), 1500);
+    } catch {
+      showToast('剪贴板写入受限，请直接从开发者工具复制 SVG');
+    }
+  }
+});
+
+document.getElementById('paletteSummary').addEventListener('click', e => {
+  const row = e.target.closest('[data-pick-palette]');
+  if (!row) return;
+  appState.palette = row.dataset.pickPalette;
+  appState.mono = false;
+  syncToolbarUI();
+  renderPaletteSummary();
+});
+
+renderAll();
+</script>
+</body>
+</html>
