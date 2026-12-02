@@ -169,6 +169,12 @@ const META_VERSION_URL =
   'https://github.com/MetaCubeX/mihomo/releases/latest/download/version.txt'
 const META_URL_PREFIX = `https://github.com/MetaCubeX/mihomo/releases/download`
 let META_VERSION
+// Optional pin, e.g. MIHOMO_VERSION=v1.19.33, to build against a known-good core.
+const PINNED_META_VERSION = (() => {
+  const raw = process.env.MIHOMO_VERSION?.trim()
+  if (!raw) return null
+  return raw.startsWith('v') ? raw : `v${raw}`
+})()
 
 const META_ALPHA_MAP = {
   'win32-x64': 'mihomo-windows-amd64-v2',
@@ -234,6 +240,11 @@ async function getLatestAlphaVersion() {
 }
 
 async function getLatestReleaseVersion() {
+  if (PINNED_META_VERSION) {
+    META_VERSION = PINNED_META_VERSION
+    log_info(`Using pinned Mihomo version from MIHOMO_VERSION: ${META_VERSION}`)
+    return
+  }
   if (!FORCE) {
     const cached = await getCachedVersion('META_VERSION')
     if (cached) {
@@ -295,6 +306,8 @@ function clashMeta() {
     exeFile: `${name}${isWin ? '.exe' : ''}`,
     zipFile: `${name}-${META_VERSION}.${urlExt}`,
     downloadURL: `${META_URL_PREFIX}/${META_VERSION}/${name}-${META_VERSION}.${urlExt}`,
+    // A pinned core must replace whatever version a previous build left behind.
+    forceDownload: Boolean(PINNED_META_VERSION),
   }
 }
 
@@ -343,11 +356,12 @@ async function downloadFile(url, outPath) {
 }
 
 async function resolveSidecar(binInfo) {
-  const { name, targetFile, zipFile, exeFile, downloadURL } = binInfo
+  const { name, targetFile, zipFile, exeFile, downloadURL, forceDownload } =
+    binInfo
   const sidecarPath = path.join(SIDECAR_DIR, targetFile)
   await fsp.mkdir(SIDECAR_DIR, { recursive: true })
 
-  if (!FORCE && fs.existsSync(sidecarPath)) {
+  if (!FORCE && !forceDownload && fs.existsSync(sidecarPath)) {
     log_success(`"${name}" already exists, skipping download`)
     return
   }
