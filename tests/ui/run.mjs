@@ -258,7 +258,9 @@ try {
             .waitFor()
         if (route === '/')
           await page.waitForFunction(() =>
-            document.querySelector('.home-readouts')?.textContent.includes('40'),
+            document
+              .querySelector('.home-readouts')
+              ?.textContent.includes('40'),
           )
         await page.screenshot({
           animations: 'disabled',
