@@ -82,7 +82,7 @@ pnpm build:fast --no-open
 
 验证覆盖浅色/深色、常规/800×600 窗口和页面交互；截图保存到 `target/ui-review/`。Windows 原生窗口、安装升级、真实重启与不同系统版本需另行实机验证，浏览器预览不替代这些测试。
 
-运行器同时会重新生成 `docs/preview_light.jpg`、`preview_dark.jpg`、`preview_settings.jpg` 与 `preview_dialog.jpg`。平台由 User-Agent 与构建时的 `OS_PLATFORM` 共同判断，因此在 macOS 上运行时界面会显示 “for Mac” 并改用 ⌘ 快捷键，导致快捷键断言失败；生成文档截图需以 Windows 平台渲染（开发服务器将 `OS_PLATFORM` 设为 `"win32"`，浏览器上下文使用 Windows User-Agent）。
+运行器同时会重新生成 `docs/preview_light.jpg`、`preview_dark.jpg`、`preview_settings.jpg`、`preview_proxies.jpg`、`preview_profiles.jpg` 与 `preview_dialog.jpg`。在 macOS 上生成时，可用 `npx vite --config .claude/vite.win.config.mts` 启动开发服务器（`OS_PLATFORM` 设为 `"win32"`），并让浏览器上下文使用 Windows User-Agent。平台由 User-Agent 与构建时的 `OS_PLATFORM` 共同判断，因此在 macOS 上运行时界面会显示 “for Mac” 并改用 ⌘ 快捷键，导致快捷键断言失败；生成文档截图需以 Windows 平台渲染（开发服务器将 `OS_PLATFORM` 设为 `"win32"`，浏览器上下文使用 Windows User-Agent）。
 
 ## 视觉与性能优化验证记录（2026-10-19）
 

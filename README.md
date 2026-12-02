@@ -8,9 +8,10 @@
 
 <p align="center">
   <a href="https://github.com/mraz2766/clash_mraz/releases">下载</a> ·
-  <a href="#在-windows-上使用">安装</a> ·
-  <a href="docs/usage.md">使用说明</a> ·
-  <a href="docs/ui-design.md">设计规范</a>
+  <a href="#安装">安装</a> ·
+  <a href="#第一次使用">第一次使用</a> ·
+  <a href="#从源码构建">从源码构建</a> ·
+  <a href="docs/usage.md">使用说明</a>
 </p>
 
 <br />
@@ -19,86 +20,154 @@
 | --- | --- |
 | ![浅色首页](docs/preview_light.jpg) | ![深色首页](docs/preview_dark.jpg) |
 
-基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 二次开发，内核为 [Mihomo](https://github.com/MetaCubeX/mihomo)。保留原有的代理能力，重新整理了界面与安装体验。
+基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 二次开发，内核为 [Mihomo](https://github.com/MetaCubeX/mihomo)。代理能力与上游一致，界面重新设计为低噪声的工具风格：灰阶为主，颜色只在需要注意时出现。
 
-## 本次更新 · 2.6.2
+本项目不提供任何代理订阅。
 
-应用内 Logo 默认隐藏，侧栏与 Windows 标题栏都可在 **设置 → 外观 → 显示 Logo** 中统一打开。卡片改为柔和圆角、细描边与轻微投影，订阅卡片更紧凑，单个订阅不再占满整行。
+## 系统要求
 
-## 近期调整
+- Windows 10 / 11，64 位（x64）。
+- WebView2 运行时：Windows 11 自带；Windows 10 若未安装，安装程序会自动下载。
+- 使用虚拟网卡（TUN）模式时，需要管理员权限安装一次后台服务。
 
-首页选择器更紧凑，节点菜单限高滚动。外观在设置页调整；首页模块在 **设置 → 通用 → 首页显示内容** 中调整。运行 `powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -Install` 可在本地构建并覆盖安装，EXE 位于 `releases/`。GitHub 自动构建保持关闭。
-
-## 特点
-
-- **克制的桌面风格**：Windows 默认强调色，6px 控件与 14px 卡片圆角，细描边与轻投影带来层次，浅色和深色同样自然。
-- **首页即工作台**：系统代理、TUN 与代理模式放在最上方，实时速度、关注的代理组和流量趋势一屏可见，诊断信息按需展开。
-- **状态一目了然**：选中的节点和页面带强调色竖条，切换中、延迟和失败都有明确反馈。
-- **轻量常驻**：窗口隐藏到托盘时暂停界面刷新，页面按需加载，规则等大数据只在用到时读取。
-- **顺滑动效**：分段控件与侧栏选中块平滑滑动，首页分区依次浮现，速度数字连续过渡，通知可滑动关闭；系统开启“减少动态效果”时自动收敛。
-- **键盘友好**：`Ctrl+K` 打开命令面板，可开关系统代理与 TUN、切换订阅、代理模式与节点，或跳转页面；`Ctrl+,` 打开设置，`Ctrl+1–8` 切换页面，`Ctrl+B` 折叠侧栏。输入框和弹窗内不会被抢占。
-
-<details>
-<summary>更多截图</summary>
-<br />
-
-![设置](docs/preview_settings.jpg)
-
-![紧凑订阅](docs/preview_profiles.jpg)
-
-![网站出口查看](docs/preview_dialog.jpg)
-
-</details>
-
-## 在 Windows 上使用
-
-支持 Windows 10 / 11（64 位）。两种方式任选其一，本项目不提供代理订阅。
-
-### 方式一：下载安装（推荐）
+## 安装
 
 1. 打开 [Releases](https://github.com/mraz2766/clash_mraz/releases)，下载 `Clash_<版本>_x64-setup.exe`。
-2. 双击运行，按向导完成安装。升级时直接覆盖安装，订阅与设置会保留。
-3. 在「订阅」导入订阅或本地配置，到「代理」选择节点，再按需开启系统代理或 TUN。
+2. 双击运行，按向导完成安装。
+3. 升级时直接运行新版安装包覆盖安装，订阅与设置会保留，不需要先卸载。
 
-### 方式二：一键构建并安装
+卸载请使用 Windows **设置 → 应用 → 已安装的应用**。
 
-1. 获取源码：`git clone https://github.com/mraz2766/clash_mraz.git`，或在仓库页面选择 **Code → Download ZIP** 并解压。
+> 应用内自动更新仍指向上游项目，会把界面换回原版。请从本仓库手动下载新版本覆盖安装。
+
+## 第一次使用
+
+**1. 导入订阅。** 打开左侧 **订阅**，把订阅链接粘贴到输入框，点击 **导入**。导入后点击订阅卡片，把它设为当前使用；卡片上会显示 **正在使用**。本地 YAML 配置可以点 **新建** 添加。
+
+**2. 选择节点。** 回到 **首页**，大字显示的是当前出口节点。
+
+- 在 **快速切换** 列表里点一下就能切换节点。
+- 点 **测速** 测一遍延迟。延迟正常时显示为灰色；偏慢变黄，超时变红。
+- 点上方灰色的 **当前出口 · 节点选择 ⌄**，可以改看其他代理组。
+- 需要完整的节点列表时，点 **全部节点 →** 或左侧 **代理**。
+
+**3. 开启代理。** 首页右上角有两个开关：
+
+| 开关 | 作用 | 适合 |
+| --- | --- | --- |
+| **系统代理** | 设置 Windows 系统代理，浏览器等遵循系统设置的程序会走代理 | 日常浏览，开箱即用 |
+| **虚拟网卡模式**（TUN） | 创建虚拟网卡接管全部流量，包括不支持代理设置的程序和游戏 | 命令行工具、游戏、UWP 应用 |
+
+第一次开启虚拟网卡模式时，下方会显示黄色的 **需要安装服务**。打开开关后按提示安装服务，会弹出一次管理员授权。安装后可以正常开关，以后不需要再次授权。点开关左侧的文字可以打开详细设置。
+
+**4. 选择模式。** 页面右上角的 **规则 / 全局 / 直连** 决定流量怎么走：
+
+- **规则**：按订阅里的规则分流（推荐）。
+- **全局**：所有流量走选中的节点。
+- **直连**：全部直连，相当于临时关闭代理。
+
+关闭窗口后 Clash 会留在任务栏托盘继续运行，右键托盘图标可以快速开关代理或退出。
+
+## 日常操作
+
+| 想做的事 | 在哪里 |
+| --- | --- |
+| 更新订阅 | 首页底部订阅行的 **更新**，或 **订阅** 页右上角的 **更新所有订阅** |
+| 按代理组切换节点 | **代理** 页：左栏选组，右栏点节点；`↑` `↓` 键可以切换代理组 |
+| 查看某个网站走了哪个节点 | 首页 **检查网站出口**（先在浏览器访问该网站） |
+| 查看或断开连接 | **连接** 页 |
+| 排查问题 | **日志** 页；首页底部 **诊断信息** 有网站测试、IP 与系统信息 |
+| 开机自启、语言、主题 | **设置**，左侧按分类查找，或直接在搜索框输入 |
+| 降低后台占用 | 首页右上角的轻量模式按钮，窗口关闭后只保留内核与托盘 |
+
+### 快捷键
+
+| 快捷键 | 作用 |
+| --- | --- |
+| `Ctrl + K` | 命令面板：搜索节点、切换模式与订阅、开关系统代理和虚拟网卡 |
+| `Ctrl + ,` | 打开设置 |
+| `Ctrl + 1` … `Ctrl + 8` | 按侧栏顺序切换页面 |
+| `Ctrl + B` | 折叠或展开侧栏 |
+
+在输入框、编辑器和弹窗里，这些快捷键不会生效，不影响正常输入。
+
+## 常见问题
+
+**开了系统代理，某些程序还是连不上？** 有些程序不读取系统代理设置，比如很多命令行工具、游戏和 UWP 应用。改用虚拟网卡模式，或在 **设置 → 网络** 里使用 UWP 工具解除回环限制。
+
+**虚拟网卡一直显示「需要安装服务」？** 打开开关，在弹出的提示里安装服务，并允许管理员授权。安全软件拦截时，请放行 Clash 的服务程序后重试。
+
+**配置和日志存放在哪里？** `%APPDATA%\io.github.clash-verge-rev.clash-verge-rev`。为了兼容已有配置和服务，内部目录、服务名与可执行文件名沿用上游名称。
+
+**能和原版 Clash Verge Rev 同时运行吗？** 不能。两者共用内部标识和服务，请先退出另一个。
+
+**侧栏怎么显示图标或 Logo？** 导航图标在 **设置 → 外观 → 界面设置** 中开启；Logo 用 **设置 → 外观 → 显示 Logo**。
+
+更多说明见 [使用说明与常见问题](docs/usage.md)。
+
+## 从源码构建
+
+在 Windows 上，一条命令就能完成环境准备、构建和安装。
+
+1. 获取源码：
+
+   ```powershell
+   git clone https://github.com/mraz2766/clash_mraz.git
+   cd clash_mraz
+   ```
+
+   也可以在仓库页面选择 **Code → Download ZIP**，解压后进入目录。
+
 2. 在源码目录打开 PowerShell，运行：
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -InstallTools
    ```
 
-3. 构建完成后会自动打开安装向导，按提示安装即可。
+3. 构建完成后会打开安装向导，按提示安装即可。
 
-脚本会依次检查并准备 Node.js、Rust、Visual Studio C++ 构建工具和 pnpm，然后安装依赖、构建安装包。`-InstallTools` 表示缺少的工具通过 winget 自动安装，期间会弹出安装程序和管理员授权；已经装好时可以省略。首次构建需要联网，耗时较长。
+脚本会检查 Node.js、Rust、Visual Studio C++ 构建工具和 pnpm，然后安装依赖并打包。加上 `-InstallTools` 后，缺少的工具会通过 winget 自动安装，期间会弹出安装程序和管理员授权；工具已装好时可以省略。首次构建需要联网，耗时较长。
 
 | 参数 | 作用 |
 | --- | --- |
 | `-InstallTools` | 缺少构建工具时自动安装 |
+| `-Install` | 构建后直接覆盖安装并重启 Clash，保留配置与快捷方式 |
 | `-NoLaunch` | 只生成安装包，不打开安装向导 |
 | `-Release` | 使用正式配置构建，耗时更长 |
 
-安装包保存在 `releases\Clash_<版本>_x64-setup.exe`，可以复制到其他电脑安装。
+安装包会输出到 `releases\Clash_<版本>_x64-setup.exe`，可以复制到其他电脑安装。手动准备环境的方法见 [Windows 构建说明](docs/windows-build.md)。
 
-### 开发与检查
+### 开发命令
 
 ```powershell
+pnpm install      # 安装依赖
 pnpm dev          # 启动桌面开发版
 pnpm typecheck    # 类型检查
 pnpm lint         # 代码检查
 pnpm test         # 单元测试
 ```
 
-`pnpm web:dev` 只启动前端，浏览器里没有 Tauri 原生能力，不会运行代理内核。更多细节见 [Windows 构建说明](docs/windows-build.md)。
+`pnpm web:dev` 只启动前端。浏览器里没有 Tauri 原生能力，也不会运行代理内核。
+
+<details>
+<summary>更多截图</summary>
+<br />
+
+![代理组与节点](docs/preview_proxies.jpg)
+
+![设置](docs/preview_settings.jpg)
+
+![订阅](docs/preview_profiles.jpg)
+
+![网站出口查看](docs/preview_dialog.jpg)
+
+</details>
 
 ## 须知
 
-- **发布**：本地构建、手动发布。GitHub 工作流只保留手动触发，日常提交不会触发云端打包。
-- **更新**：应用内自动更新仍指向上游。请从本仓库手动安装新版本，避免定制界面被覆盖。
-- **兼容**：为沿用已有配置和服务，内部的可执行文件名、服务标识、数据目录与 URL 协议保留原项目名称。
-- **共存**：与上游版本共用内部标识，不能同时运行。
-- **macOS**：在独立的 `clash-mac` 分支维护，本页步骤仅适用于 Windows。
+- **发布**：本地构建、手动发布。GitHub 工作流只能手动触发，日常提交不会触发云端打包。
+- **兼容**：为沿用已有配置和服务，内部的可执行文件名、服务标识、数据目录与 URL 协议保留上游名称。
+- **macOS**：在独立的 `clash-mac` 分支维护。本页步骤只适用于 Windows。
 
 ## 文档
 
@@ -110,6 +179,6 @@ pnpm test         # 单元测试
 
 ## 致谢
 
-感谢 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev)、[Clash Verge](https://github.com/zzzgydi/clash-verge) 与 [Mihomo](https://github.com/MetaCubeX/mihomo) 的作者和贡献者。交互动效参考 [Amicro](https://github.com/Subhan-code/Amicro--Micro-transitions-)，Logo 整理参考 [ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill)。
+感谢 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev)、[Clash Verge](https://github.com/zzzgydi/clash-verge) 与 [Mihomo](https://github.com/MetaCubeX/mihomo) 的作者和贡献者。
 
 以 [GPL-3.0-only](LICENSE) 许可发布，保留上游版权与第三方归属。

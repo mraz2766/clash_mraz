@@ -258,7 +258,7 @@ try {
             .waitFor()
         if (route === '/')
           await page.waitForFunction(() =>
-            document.querySelector('.home-traffic')?.textContent.includes('37'),
+            document.querySelector('.home-readouts')?.textContent.includes('40'),
           )
         await page.screenshot({
           animations: 'disabled',
@@ -304,15 +304,7 @@ try {
   for (const theme of ['light', 'dark']) {
     await navigate('/', theme)
     await page.waitForFunction(() =>
-      document.querySelector('.home-traffic')?.textContent.includes('37'),
-    )
-    await page.waitForFunction(
-      () =>
-        /数据点：[6-9]/.test(
-          document.querySelector('[data-development-only]')?.textContent ?? '',
-        ),
-      null,
-      { timeout: 15000 },
+      document.querySelector('.home-readouts')?.textContent.includes('40'),
     )
     await page.addStyleTag({
       content: '[data-development-only] { display:none !important; }',
@@ -328,6 +320,13 @@ try {
   await page.screenshot({
     animations: 'disabled',
     path: path.join(root, 'docs/preview_settings.jpg'),
+    quality: 90,
+  })
+  await navigate('/proxies')
+  await page.getByRole('group', { name: '节点选择', exact: true }).waitFor()
+  await page.screenshot({
+    animations: 'disabled',
+    path: path.join(root, 'docs/preview_proxies.jpg'),
     quality: 90,
   })
   await navigate()
