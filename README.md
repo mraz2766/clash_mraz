@@ -9,6 +9,7 @@
 <p align="center">
   <a href="https://github.com/mraz2766/clash_mraz/releases">下载</a> ·
   <a href="#安装">安装</a> ·
+  <a href="#新电脑快速上手">新电脑快速上手</a> ·
   <a href="#第一次使用">第一次使用</a> ·
   <a href="#从源码构建">从源码构建</a> ·
   <a href="docs/usage.md">使用说明</a>
@@ -40,7 +41,37 @@
 
 > 应用内自动更新仍指向上游项目，会把界面换回原版。请从本仓库手动下载新版本覆盖安装。
 
+## 新电脑快速上手
+
+换新电脑时，按下面 4 步即可恢复完整配置（仓库内仅包含通用规则与 DNS 预设，不含个人订阅链接或节点密钥）：
+
+1. **安装 Clash**：从 [Releases](https://github.com/mraz2766/clash_mraz/releases) 下载安装，或按下方 [从源码构建](#从源码构建) 本地打包安装。
+2. **导入订阅并安装 TUN 服务**：首次打开 Clash 后，在 **订阅** 页导入你的订阅链接并设为 **正在使用**；回到 **首页** 打开 **虚拟网卡模式（TUN）** 并完成一次管理员后台服务安装，保持 **系统代理** 关闭。
+3. **一键应用规则与 DNS 预设**：在本仓库根目录打开 PowerShell，执行：
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\apply-config.ps1
+   ```
+
+   脚本会自动备份目标目录中已有的 `dns_config.yaml`、`config.yaml`、`verge.yaml` 与 `profiles\` 扩展文件，写入最新预设，并自动重启 Clash 生效。如需仅写入配置不重启，可加上 `-NoRestart`。
+4. **选节点即可使用**：回到 **首页**，在 **🚀 节点选择** 中点选出口节点，确认右上角代理模式为 **规则**。
+
+### 预设包含什么
+
+| 文件 | 作用 |
+| --- | --- |
+| [presets/Script.js](presets/Script.js) | 7 层去重分流规则：国内常用站点/CDN 直连，AI、开发与海外服务走 **🚀 节点选择**，含 WebRTC UDP 防泄露规则 |
+| [presets/dns_config.yaml](presets/dns_config.yaml) | 防泄露 + 国内满速 DNS：`fake-ip` + 代理 DoH `nameserver`（防海外/测泄露请求泄露）+ 纯 IP 加密 DoH `direct-nameserver`（国内直连走就近 CDN，无明文 53 端口请求） |
+| [presets/Merge.yaml](presets/Merge.yaml) | 通用内核增强项：`tcp-concurrent`、严格进程匹配、GeoData 自动更新与流量嗅探（Sniffer） |
+| [presets/config.yaml](presets/config.yaml) | 通用核心基础项：`mode: rule`、`ipv6: false`、TUN 参数与 `x-verge-browser-webrtc` / `x-verge-tuic-resolvers` |
+
+- **纯 TUN 模式优先**：默认开启 **虚拟网卡模式（TUN）**、关闭 **系统代理**，全机流量与 53 端口 DNS 统一由 Mihomo 接管，同时让 WebRTC UDP 防泄露规则生效。
+- **两全 DNS 策略**：海外与未归类域名通过代理问 `1.1.1.1` / `8.8.8.8` DoH；明确直连的国内流量由 `direct-nameserver` 通过纯 IP DoH（`223.5.5.5` / `223.6.6.6` / `1.12.12.12`）解析，既不泄露 DNS 也不拖慢国内网站。
+- **安全可重复执行**：`apply-config.ps1` 合并 `config.yaml` 与 `verge.yaml` 时会保留本机独有的控制管道、密钥与个人界面偏好，并在每次执行前自动备份到 `%APPDATA%\io.github.clash-verge-rev.clash-verge-rev\preset-backup-*`。
+
 ## 第一次使用
+
+如果不使用上方的一键预设脚本，也可按默认方式手动完成初始化：
 
 **1. 导入订阅。** 打开左侧 **订阅**，把订阅链接粘贴到输入框，点击 **导入**。导入后点击订阅卡片，把它设为当前使用；卡片上会显示 **正在使用**。本地 YAML 配置可以点 **新建** 添加。
 

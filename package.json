@@ -128,11 +128,11 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
-      "eslint --fix --max-warnings=0",
-      "biome format --write"
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
+      "biome format --write --no-errors-on-unmatched"
     ],
     "*.{css,json}": [
-      "biome format --write"
+      "biome format --write --no-errors-on-unmatched"
     ]
   },
   "type": "module",

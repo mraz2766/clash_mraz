@@ -1,0 +1,92 @@
+dns:
+  enable: true
+  ipv6: false
+  listen: 127.0.0.1:53
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
+  prefer-h3: false
+  respect-rules: true
+  cache-algorithm: arc
+  use-hosts: false
+  use-system-hosts: false
+  fake-ip-filter:
+    - '*.lan'
+    - '*.local'
+    - '*.arpa'
+    - time.*.com
+    - ntp.*.com
+    - +.market.xiaomi.com
+    - localhost.ptlogin2.qq.com
+    - '*.msftncsi.com'
+    - www.msftconnecttest.com
+    - +.openai.com
+    - +.chatgpt.com
+    - +.oaistatic.com
+    - +.oaiusercontent.com
+    - +.sora.com
+    - +.anthropic.com
+    - +.claude.ai
+    - +.claude.com
+    - +.claudeusercontent.com
+    - +.cursor.com
+    - +.cursor.sh
+    - +.cursorapi.com
+    - +.cursor-cdn.com
+    - +.perplexity.ai
+    - +.pplx.ai
+    - +.poe.com
+    - +.grok.com
+    - +.x.ai
+    - +.aistudio.google.com
+    - +.generativelanguage.googleapis.com
+    - +.gemini.google.com
+    - +.deepmind.google
+    - +.notebooklm.google
+    - +.notebooklm.google.com
+    - +.huggingface.co
+    - +.hf.co
+    - +.replicate.com
+    - +.together.ai
+    - +.together.xyz
+    - +.midjourney.com
+    - +.runwayml.com
+    - +.runway.com
+    - +.suno.com
+    - +.suno.ai
+    - +.elevenlabs.io
+    - +.lmarena.ai
+    - +.arena.ai
+    - +.windsurf.com
+    - +.codeium.com
+    - +.googleapis.com
+    - +.gstatic.com
+    - +.googleusercontent.com
+    - +.accounts.google.com
+    - +.google.com
+    - +.openaiapi-site.azureedge.net
+    - +.auth0.com
+    - +.windsurf.ai
+    - +.registry.npmjs.org
+    - +.raw.githubusercontent.com
+    - +.storage.googleapis.com
+  default-nameserver:
+    - https://223.5.5.5/dns-query
+    - https://223.6.6.6/dns-query
+  nameserver:
+    - https://1.1.1.1/dns-query#Manual-Exit
+    - https://8.8.8.8/dns-query#Manual-Exit
+  nameserver-policy:
+    geosite:private: system
+    '+.market.xiaomi.com,localhost.ptlogin2.qq.com,*.msftncsi.com,www.msftconnecttest.com':
+      - https://223.5.5.5/dns-query#DIRECT
+      - https://223.6.6.6/dns-query#DIRECT
+  proxy-server-nameserver:
+    - https://223.5.5.5/dns-query#DIRECT
+    - https://223.6.6.6/dns-query#DIRECT
+  direct-nameserver:
+    - https://223.5.5.5/dns-query#DIRECT
+    - https://223.6.6.6/dns-query#DIRECT
+    - https://1.12.12.12/dns-query#DIRECT
+  direct-nameserver-follow-policy: true
+hosts: {}
