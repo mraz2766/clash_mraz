@@ -4,13 +4,11 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material'
-import { m } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useMatch, useNavigate, useResolvedPath } from 'react-router'
 
 import type { SortableItemRenderProps } from '@/components/base/sortable-item'
 import { useVerge } from '@/hooks/use-verge'
-import { springs } from '@/lib/motion'
 
 interface Props {
   to: string
@@ -27,14 +25,16 @@ export const LayoutItem = (props: Props) => {
   const match = useMatch({ path: resolved.pathname, end: true })
   const navigate = useNavigate()
 
+  // Text-only by default; the collapsed rail always needs an icon.
+  const preferredIcon = menu_icon ?? 'disable'
   const effectiveMenuIcon =
-    navCollapsed && menu_icon === 'disable' ? 'monochrome' : menu_icon
+    navCollapsed && preferredIcon === 'disable' ? 'monochrome' : preferredIcon
 
   return (
     <ListItem
       ref={sortable?.ref}
       style={sortable?.style}
-      sx={{ py: 0.5, maxWidth: 250, mx: 'auto', padding: '4px 0px' }}
+      sx={{ maxWidth: 250, mx: 'auto', padding: '1px 0px' }}
     >
       <ListItemButton
         className="md-nav-item"
@@ -44,46 +44,39 @@ export const LayoutItem = (props: Props) => {
         aria-current={match ? 'page' : undefined}
         sx={[
           {
-            borderRadius: 'var(--radius-xl)',
-            minHeight: 42,
-            marginLeft: 1.25,
-            paddingLeft: 1,
+            borderRadius: 'var(--radius-control)',
+            minHeight: 32,
+            marginLeft: 1,
+            paddingLeft: 1.25,
             paddingRight: 1,
-            marginRight: 1.25,
+            marginRight: 1,
             cursor: 'pointer',
             '& .MuiListItemText-primary': {
-              color: 'text.primary',
-              fontWeight: 500,
+              color: 'text.secondary',
+              fontWeight: 400,
             },
           },
           {
             '&.Mui-selected, &.Mui-selected:hover': {
-              bgcolor: 'transparent',
+              bgcolor: 'var(--md-hover)',
             },
-            '&.Mui-selected .MuiListItemText-primary, &.Mui-selected .MuiListItemIcon-root':
-              { color: 'var(--md-on-primary-container)' },
-            '& .MuiSvgIcon-root': { fontSize: 20 },
+            '&.Mui-selected .MuiListItemText-primary': {
+              color: 'text.primary',
+              fontWeight: 500,
+            },
+            '&.Mui-selected .MuiListItemIcon-root': { color: 'text.primary' },
+            '& .MuiSvgIcon-root': { fontSize: 18 },
           },
         ]}
         title={navCollapsed ? children : undefined}
         aria-label={navCollapsed ? children : undefined}
         onClick={() => navigate(to)}
       >
-        {/* One shared pill that glides to the active page. */}
-        {match && (
-          <m.span
-            layoutId="nav-indicator"
-            className="md-nav-indicator"
-            transition={springs.snappy}
-            aria-hidden="true"
-          />
-        )}
         {(effectiveMenuIcon === 'monochrome' || !effectiveMenuIcon) && (
           <ListItemIcon
             sx={{
               color: 'text.secondary',
-              minWidth: 36,
-              marginLeft: '6px',
+              minWidth: 30,
               cursor: 'inherit',
             }}
           >

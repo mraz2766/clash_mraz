@@ -15,10 +15,6 @@
   .the-icon { animation: md-state-enter var(--md-motion); }
 }
 .md-value-change { display: inline-block; }
-.md-nav-indicator {
-  position: absolute; inset: 0; border-radius: inherit;
-  background: var(--md-primary-container); pointer-events: none;
-}
 .md-nav-item > .MuiListItemIcon-root, .md-nav-item > .MuiListItemText-root { position: relative; }
 .md-nav-item .MuiListItemIcon-root, .md-nav-item .MuiListItemText-primary { transition: color var(--md-motion); }
 .brand-name { font-size: 17px; font-weight: 500; white-space: nowrap; color: var(--md-text-primary); pointer-events: none; }

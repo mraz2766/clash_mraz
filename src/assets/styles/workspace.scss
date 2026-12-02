@@ -42,13 +42,13 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      margin: 2px 14px 10px;
-      padding: 0 12px;
-      height: 36px;
+      margin: 0 8px 8px;
+      padding: 0 10px;
+      height: 30px;
       border-radius: var(--radius-control);
-      border: 1px solid var(--md-outline-soft);
-      background: var(--md-surface);
-      color: var(--md-text-secondary);
+      border: 0;
+      background: transparent;
+      color: var(--md-text-muted);
       font: inherit;
       font-size: 12px;
       cursor: pointer;
@@ -61,27 +61,14 @@
       .sidebar-search-kbd {
         font-size: 11px;
         font-weight: 600;
-        padding: 2px 6px;
-        border-radius: 6px;
-        background: var(--md-surface-subtle);
+        padding: 0;
+        background: transparent;
         color: var(--md-text-muted);
       }
     }
-    .the-menu { padding: 0 10px; }
-    .MuiListItem-root { padding-top: 2px; padding-bottom: 2px; }
-    .md-nav-item { min-height: 32px; border-radius: var(--radius-control); padding-left: 14px; padding-right: 14px; }
-    .md-nav-indicator {
-      border-radius: var(--radius-control);
-      background: var(--md-primary-container);
-    }
+    .the-menu { padding: 0; }
     .MuiListItemText-primary { font-size: 13px; }
-    .MuiListItemIcon-root { color: var(--md-text-secondary); min-width: 34px; }
-    .md-nav-item[aria-current='page'] {
-      color: var(--md-on-primary-container);
-      .MuiListItemText-primary { font-weight: 600; }
-      .MuiListItemIcon-root { color: var(--md-on-primary-container); }
-    }
-    .the-traffic { padding-top: 12px; padding-bottom: 10px; border-top: 1px solid var(--md-outline-soft); }
+    .the-traffic { flex: 0 0 auto; padding-top: 12px; padding-bottom: 10px; }
     .the-traffic:empty { display: none; }
   }
   .layout-content__right .the-content { top: 0; }
