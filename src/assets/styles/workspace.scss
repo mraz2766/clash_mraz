@@ -23,7 +23,8 @@
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      .MuiIconButton-root { color: var(--md-text-secondary); }
+      .MuiIconButton-root { color: var(--md-text-muted); padding: 6px; }
+      .MuiIconButton-root:hover { color: var(--md-text-primary); background: var(--md-hover); }
     }
     padding-top: 0;
     background: var(--workspace-sidebar);
@@ -57,8 +58,9 @@
       }
       .sidebar-search-label { flex: 1; text-align: left; }
       .sidebar-search-kbd {
+        font-family: inherit;
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 400;
         padding: 0;
         background: transparent;
         color: var(--md-text-muted);
@@ -78,6 +80,12 @@
   }
   .MuiButton-root { border-radius: var(--radius-control); text-transform: none; }
   .MuiOutlinedInput-root { border-radius: var(--radius-control); }
+  // The expanded sidebar keeps its toggle out of sight until the pointer or
+  // keyboard focus is on the sidebar; Ctrl+B always works.
+  &:not(.layout--nav-collapsed) .layout-content__left {
+    .sidebar-toggle { opacity: 0; transition: opacity var(--md-motion-fast), color var(--md-motion-fast); }
+    &:hover .sidebar-toggle, .sidebar-toggle:focus-visible { opacity: 1; }
+  }
   &.layout--nav-collapsed {
     .workspace-window-toolbar { top: 10px; left: 0; right: 0; justify-content: center; }
     .layout-content__left { padding-top: 0; }
@@ -91,7 +99,7 @@
 .desktop-workspace.layout {
   .base-page { container: workspace-page / inline-size; }
   .MuiIconButton-root { transition: background-color var(--md-motion-fast), color var(--md-motion-fast); }
-  .MuiButtonBase-root:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+  .MuiButtonBase-root:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--md-text-primary) 35%, transparent); outline-offset: -1.5px; }
   .settings-layout { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 28px; align-items: start; }
   .settings-nav { position: sticky; top: 0; padding-top: 4px; }
   .settings-nav .MuiOutlinedInput-root { height: 30px; font-size: 13px; background: transparent; }

@@ -1,5 +1,5 @@
 import { DragDropProvider, KeyboardSensor, PointerSensor } from '@dnd-kit/react'
-import { SearchRounded, ViewSidebarRounded } from '@mui/icons-material'
+import { SearchRounded } from '@mui/icons-material'
 import {
   Box,
   IconButton,
@@ -70,6 +70,23 @@ dayjs.extend(relativeTime)
 const CommandPalette = lazy(() => import('@/components/layout/command-palette'))
 
 const OS = getSystem()
+
+// Thin outline glyph for the sidebar toggle: a panel with its left column,
+// drawn at stroke weight so it sits quietly beside text instead of a solid block.
+const SidebarToggleIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.25"
+    aria-hidden="true"
+  >
+    <rect x="2" y="3" width="12" height="10" rx="2" />
+    <path d="M6.5 3v10" />
+  </svg>
+)
 const SENSORS = [PointerSensor, KeyboardSensor]
 
 const Layout = () => {
@@ -350,7 +367,7 @@ const Layout = () => {
                       onClick={() => setPaletteOpen(true)}
                       aria-label={text('搜索', 'Search')}
                     >
-                      <SearchRounded fontSize="small" />
+                      <SearchRounded sx={{ fontSize: 17 }} />
                     </IconButton>
                   </Tooltip>
                 )}
@@ -359,6 +376,7 @@ const Layout = () => {
                 >
                   <IconButton
                     size="small"
+                    className="sidebar-toggle"
                     onClick={handleToggleNavCollapsed}
                     aria-label={t(
                       navCollapsed
@@ -366,7 +384,7 @@ const Layout = () => {
                         : 'layout.components.navigation.menu.collapseNavBar',
                     )}
                   >
-                    <ViewSidebarRounded fontSize="small" />
+                    <SidebarToggleIcon />
                   </IconButton>
                 </Tooltip>
               </div>
