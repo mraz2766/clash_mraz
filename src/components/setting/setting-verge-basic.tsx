@@ -8,7 +8,6 @@ import { DialogRef, Switch, TooltipIcon } from '@/components/base'
 import { HomeContentDialog } from '@/components/setting/mods/home-content-dialog'
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useLogoPreference } from '@/hooks/use-logo-preference'
-import { useTrafficPreferences } from '@/hooks/use-traffic-preferences'
 import { useVerge } from '@/hooks/use-verge'
 import { navigationItems } from '@/pages/_navigation-meta'
 import { copyClashEnv } from '@/services/cmds'
@@ -55,7 +54,6 @@ const languageOptions = supportedLanguages.map((code) => {
 const SettingVergeBasic = ({ onError }: Props) => {
   const { t } = useTranslation()
   const text = useDesktopText()
-  const { colorMode, setColorMode } = useTrafficPreferences()
   const { showLogo, setShowLogo } = useLogoPreference()
 
   const { verge, patchVerge, mutateVerge } = useVerge()
@@ -148,52 +146,6 @@ const SettingVergeBasic = ({ onError }: Props) => {
           }}
         />
       </SettingItem>
-      <SettingItem
-        category="appearance"
-        label={text('显示流量图', 'Show traffic charts')}
-      >
-        <GuardState
-          value={verge?.traffic_graph ?? true}
-          valueProps="checked"
-          onCatch={onError}
-          onFormat={(e: React.ChangeEvent<HTMLInputElement>) =>
-            e.target.checked
-          }
-          onGuard={(e) => patchVerge({ traffic_graph: e })}
-        >
-          <Switch
-            slotProps={{
-              input: {
-                'aria-label': text('显示流量图', 'Show traffic charts'),
-              },
-            }}
-          />
-        </GuardState>
-      </SettingItem>
-      <SettingItem
-        category="appearance"
-        label={text('流量图配色', 'Traffic chart colors')}
-      >
-        <GuardState
-          value={colorMode}
-          onCatch={onError}
-          onFormat={(e: any) => e.target.value}
-          onGuard={async (e) => setColorMode(e === 'mono' ? 'mono' : 'soft')}
-        >
-          <Select
-            size="small"
-            inputProps={{
-              'aria-label': text('流量图配色', 'Traffic chart colors'),
-            }}
-          >
-            <MenuItem value="soft">
-              {text('低饱和彩色', 'Soft colors')}
-            </MenuItem>
-            <MenuItem value="mono">{text('单色', 'Monochrome')}</MenuItem>
-          </Select>
-        </GuardState>
-      </SettingItem>
-
       {OS !== 'linux' && (
         <SettingItem
           label={t('settings.components.verge.basic.fields.trayClickEvent')}

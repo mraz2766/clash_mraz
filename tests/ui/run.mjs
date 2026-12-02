@@ -48,16 +48,13 @@ try {
   await navigate()
   assert.equal(await page.locator('img.brand-icon').count(), 0)
   await page.waitForFunction(() => window.__uiNativeLogo === false)
-  const selectors = page.locator('.home-proxy-selectors')
-  assert.ok((await selectors.boundingBox()).width <= 561)
-  await selectors.getByRole('combobox').last().click()
-  const menu = page.getByRole('listbox')
-  await menu.waitFor()
-  const bounds = await menu.boundingBox()
-  assert.ok(bounds.width <= 322 && bounds.height <= 282)
-  await page.screenshot({ path: path.join(output, 'compact-node-menu.png') })
+  // Home: the exit group is chosen from a quiet text menu.
+  await page.locator('.home-exit').waitFor()
+  await page.locator('.home-exit button[aria-haspopup="menu"]').click()
+  await page.getByRole('menuitem', { name: 'AI 服务', exact: true }).waitFor()
+  await page.screenshot({ path: path.join(output, 'home-group-menu.png') })
   await page.keyboard.press('Escape')
-  await menu.waitFor({ state: 'hidden' })
+  await page.getByRole('menu').waitFor({ state: 'hidden' })
   await page.keyboard.press('Control+,')
   await page.getByRole('tab', { name: '通用', exact: true }).waitFor()
   await page.getByText('首页显示内容', { exact: true }).click()
@@ -102,7 +99,6 @@ try {
   assert.match(page.url(), /settings/)
   await search.fill('')
   await page.getByRole('tab', { name: '外观', exact: true }).click()
-  await page.getByRole('switch', { name: '显示流量图', exact: true }).waitFor()
   const logoSwitch = page.getByRole('switch', {
     name: '显示 Logo',
     exact: true,
@@ -125,25 +121,10 @@ try {
   assert.equal(await page.locator('.the-logo').count(), 0)
   await page.keyboard.press('Control+b')
   await page.locator('.the-logo').waitFor()
-  // Persist the color preference, then verify it survives a complete reload.
-  await page.getByRole('combobox').click()
-  await page.getByRole('option', { name: '单色', exact: true }).click()
-  assert.equal(
-    await page.evaluate(() =>
-      localStorage.getItem('clash.ui.traffic-color-mode'),
-    ),
-    'mono',
-  )
-  await page.reload()
-  await page.getByRole('tab', { name: '外观', exact: true }).click()
-  await page.getByRole('switch', { name: '显示流量图', exact: true }).waitFor()
-  assert.match(await page.getByRole('combobox').innerText(), /单色/)
-  await page.getByRole('switch', { name: '显示流量图', exact: true }).uncheck()
   await page.locator('.base-page > header').click()
   await page.keyboard.press('Control+1')
-  await page.locator('.home-metrics').waitFor()
-  assert.equal(await page.locator('.home-traffic').count(), 0)
-  assert.match(await page.locator('.home-metrics').innerText(), /上传量/)
+  await page.locator('.home-readouts').waitFor()
+  assert.match(await page.locator('.home-readouts').innerText(), /本次流量/)
   // Check mode controls and native-independent keyboard behavior.
   // Scoped to the mode group: the "规则" nav item has the same name.
   const modeGroup = page.getByRole('group', { name: '代理模式卡', exact: true })
@@ -165,11 +146,11 @@ try {
   // The panel collapses with a short height animation before unmounting.
   await page.locator('#home-diagnostics-panel').waitFor({ state: 'detached' })
   await navigate('/proxies')
-  await page
-    .getByRole('group', { name: '节点选择', exact: true })
-    .locator('button[aria-expanded]')
-    .first()
-    .click()
+  // Master-detail: the rail focuses one group and the list keeps it expanded.
+  await page.getByRole('option', { name: /AI 服务/ }).click()
+  await page.getByRole('group', { name: 'AI 服务', exact: true }).waitFor()
+  await page.getByRole('option', { name: /节点选择/ }).click()
+  await page.getByRole('group', { name: '节点选择', exact: true }).waitFor()
   const japan = page
     .locator('[aria-pressed]')
     .filter({ hasText: '日本 · 东京' })
@@ -344,7 +325,6 @@ try {
   }
   await navigate('/settings')
   await page.getByRole('tab', { name: '外观', exact: true }).click()
-  await page.getByRole('switch', { name: '显示流量图', exact: true }).waitFor()
   await page.screenshot({
     animations: 'disabled',
     path: path.join(root, 'docs/preview_settings.jpg'),

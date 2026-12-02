@@ -6,7 +6,6 @@ import {
   ListItemText,
   Typography,
   styled,
-  Chip,
   Tooltip,
 } from '@mui/material'
 import { memo, useMemo } from 'react'
@@ -41,7 +40,7 @@ export const ProxyRender = memo(function ProxyRender(props: RenderProps) {
   const { t } = useTranslation()
   const {
     item,
-    stickyed = false,
+    stickyed: _stickyed = false,
     onLocation,
     onCheckAll,
     onHeadState,
@@ -52,7 +51,7 @@ export const ProxyRender = memo(function ProxyRender(props: RenderProps) {
   const { type, group, headState, member, memberCol } = item
   const { verge } = useVerge()
   const enable_group_icon = verge?.enable_group_icon ?? true
-  const itembackgroundcolor = 'var(--md-surface)'
+  const itembackgroundcolor = 'var(--md-bg)'
   const iconCachePath = useIconCache({
     icon: group.icon,
     cacheKey: group.name.replaceAll(' ', ''),
@@ -83,17 +82,11 @@ export const ProxyRender = memo(function ProxyRender(props: RenderProps) {
         <Box
           role="group"
           aria-label={group.name}
-          sx={{
-            boxShadow:
-              stickyed && headState?.open
-                ? '0 1px 0 var(--md-outline)'
-                : undefined,
-          }}
           style={{
             background: itembackgroundcolor,
-            border: '1px solid var(--md-outline-soft)',
+            borderBottom: '1px solid var(--md-outline-soft)',
             height: '100%',
-            borderRadius: 'var(--radius-card)',
+            paddingBottom: 4,
           }}
         >
           <Box sx={{ width: '100%' }}>
@@ -202,11 +195,17 @@ export const ProxyRender = memo(function ProxyRender(props: RenderProps) {
                       alignItems: 'center',
                     }}
                   >
-                    <Chip
-                      size="small"
-                      label={`${group.members.length}`}
-                      sx={{ mr: 1, fontVariantNumeric: 'tabular-nums' }}
-                    />
+                    <Typography
+                      component="span"
+                      sx={{
+                        mr: 1,
+                        fontSize: 12,
+                        color: 'var(--md-text-muted)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {group.members.length}
+                    </Typography>
                   </div>
                 </Tooltip>
                 <IconButton
@@ -302,7 +301,7 @@ export const ProxyRender = memo(function ProxyRender(props: RenderProps) {
 
 const StyledPrimary = styled('span')`
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -316,14 +315,10 @@ const StyledSubtitle = styled('span')`
   white-space: nowrap;
 `
 
-const StyledTypeBox = styled(Box)(({ theme }) => ({
+const StyledTypeBox = styled(Box)(() => ({
   display: 'inline-block',
-  border: '1px solid var(--md-outline)',
-  borderColor: theme.palette.divider,
-  color: theme.palette.text.secondary,
-  borderRadius: 4,
-  fontSize: 10,
-  padding: '0 4px',
+  color: 'var(--md-text-muted)',
+  fontSize: 11,
   lineHeight: 1.5,
   marginRight: '8px',
 }))

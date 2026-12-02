@@ -89,13 +89,7 @@ const sortProxyOptions = (
  * Latency stays muted while healthy; only slow or failed nodes take colour,
  * so the panel is grey unless something needs attention.
  */
-export const DelayText = ({
-  delay,
-  timeout,
-}: {
-  delay: number
-  timeout?: number
-}) => {
+const DelayText = ({ delay, timeout }: { delay: number; timeout?: number }) => {
   const color = delayManager.formatDelayColor(delay, timeout)
   const label = delayManager.formatDelay(delay, timeout)
   const tone =

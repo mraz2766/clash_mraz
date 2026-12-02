@@ -141,6 +141,7 @@ const HomePage = () => {
         {hasDiagnostics && (
           <Box sx={{ mt: 1 }}>
             <ButtonBase
+              className="diagnostics-toggle"
               aria-expanded={diagnosticsOpen}
               aria-controls="home-diagnostics-panel"
               onClick={() => setDiagnosticsOpen(!diagnosticsOpen)}

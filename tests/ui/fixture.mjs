@@ -73,6 +73,23 @@ const groups = [
     history: [],
     members: names.map((name) => ({ kind: 'node', name, recordId: name })),
   },
+  ...[
+    ['自动选择', 'URLTest', [names[0], names[1]]],
+    ['AI 服务', 'Selector', [names[1], names[0]]],
+    ['流媒体', 'Selector', [names[2], names[0]]],
+  ].map(([name, type, members]) => ({
+    ...capabilities,
+    name,
+    type,
+    alive: true,
+    now: members[0],
+    history: [],
+    members: members.map((node) => ({
+      kind: 'node',
+      name: node,
+      recordId: node,
+    })),
+  })),
 ]
 const profile = {
   uid: 'demo',

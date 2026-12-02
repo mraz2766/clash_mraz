@@ -36,10 +36,7 @@ import {
   resolveEmptyListReason,
   resolveProxyListState,
 } from './proxy-empty-state-model'
-import {
-  DEFAULT_HOVER_DELAY,
-  ProxyGroupNavigator,
-} from './proxy-group-navigator'
+import { DEFAULT_HOVER_DELAY, ProxyGroupRail } from './proxy-group-rail'
 import { ProxyRender } from './proxy-render'
 import {
   hasRenderableItems,
@@ -352,18 +349,60 @@ function ChainProxyGroups(props: {
   )
 }
 
+const FOCUSED_GROUP_KEY = 'proxy-focused-group'
+
 function NormalProxyGroups(props: { mode: string }) {
   const { mode } = props
   const stickyListRef = useRef<StickyVirtualListHandle>(null)
   const {
     verge,
-    renderList,
+    renderList: fullRenderList,
     onProxies,
     onHeadState,
     handleCheckAll,
     getScrollPosition,
     saveScrollPosition,
   } = useProxyRenderState(mode, false, null)
+
+  // Master-detail: the rail lists the groups, the list shows only the one
+  // that is focused, always expanded.
+  const railGroups = useMemo(
+    () =>
+      fullRenderList
+        .filter((item) => item.type === 0 && !item.group.hidden)
+        .map((item) => item.group),
+    [fullRenderList],
+  )
+  const showRail = mode === 'rule' && railGroups.length > 1
+  const [focusedGroup, setFocusedGroup] = useState(
+    () => localStorage.getItem(FOCUSED_GROUP_KEY) ?? '',
+  )
+  const focusedName = railGroups.some((group) => group.name === focusedGroup)
+    ? focusedGroup
+    : (railGroups[0]?.name ?? '')
+  const renderList = useMemo(
+    () =>
+      showRail
+        ? fullRenderList.filter((item) => item.group.name === focusedName)
+        : fullRenderList,
+    [focusedName, fullRenderList, showRail],
+  )
+  const focusedHeadOpen =
+    renderList.find((item) => item.type === 0)?.headState?.open ?? false
+
+  // In rule mode the focused group (or the only group) is always expanded.
+  const autoExpand = mode === 'rule' && railGroups.length > 0
+  useEffect(() => {
+    if (autoExpand && focusedName && !focusedHeadOpen) {
+      onHeadState(focusedName, { open: true })
+    }
+  }, [autoExpand, focusedHeadOpen, focusedName, onHeadState])
+
+  const handleFocusGroup = useCallback((groupName: string) => {
+    setFocusedGroup(groupName)
+    localStorage.setItem(FOCUSED_GROUP_KEY, groupName)
+    stickyListRef.current?.scrollToIndex(0, { align: 'start' })
+  }, [])
   const emptyList = useEmptyRenderList()
   const renderFirstRef = useRef(true)
   // Do not persist intermediate positions produced while restoring virtual scroll.
@@ -500,13 +539,6 @@ function NormalProxyGroups(props: { mode: string }) {
     [renderList],
   )
 
-  const proxyGroupNames = useMemo(() => {
-    const names = renderList
-      .filter((item) => item.type === 0 && item.group?.name)
-      .map((item) => item.group!.name)
-    return Array.from(new Set(names))
-  }, [renderList])
-
   const handleGroupToggle = useCallback(
     async (group: ProxyGroupView) => {
       const index = renderList.findIndex(
@@ -573,26 +605,35 @@ function NormalProxyGroups(props: { mode: string }) {
   if (!hasRenderableItems(renderList)) return emptyList
 
   return (
-    <div style={{ position: 'relative', height: '100%' }}>
-      <StickyVirtualList
-        ref={stickyListRef}
-        items={renderList}
-        isGroupItem={(item) => item.type === 0}
-        getItemKey={(item) => item.key}
-        estimateGroupItemHeight={76}
-        estimateItemHeight={64}
-        renderGroupItem={renderGroupItem}
-        renderItem={renderProxyItem}
-      />
-
-      {mode === 'rule' && (
-        <ProxyGroupNavigator
-          proxyGroupNames={proxyGroupNames}
-          onGroupLocation={handleGroupLocationByName}
-          enableHoverJump={verge?.enable_hover_jump_navigator ?? true}
+    <div
+      style={{
+        position: 'relative',
+        height: '100%',
+        display: 'flex',
+        gap: 16,
+      }}
+    >
+      {showRail && (
+        <ProxyGroupRail
+          groups={railGroups}
+          selected={focusedName}
+          onSelect={handleFocusGroup}
+          hoverJump={verge?.enable_hover_jump_navigator ?? true}
           hoverDelay={verge?.hover_jump_navigator_delay ?? DEFAULT_HOVER_DELAY}
         />
       )}
+      <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+        <StickyVirtualList
+          ref={stickyListRef}
+          items={renderList}
+          isGroupItem={(item) => item.type === 0}
+          getItemKey={(item) => item.key}
+          estimateGroupItemHeight={56}
+          estimateItemHeight={44}
+          renderGroupItem={renderGroupItem}
+          renderItem={renderProxyItem}
+        />
+      </div>
     </div>
   )
 }

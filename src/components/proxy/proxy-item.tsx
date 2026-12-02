@@ -38,21 +38,19 @@ interface Props {
 }
 
 const Widget = styled(Box)(() => ({
-  padding: '3px 6px',
-  fontSize: 14,
-  borderRadius: '4px',
+  padding: '2px 6px',
+  fontSize: 12,
+  borderRadius: 'var(--radius-xs)',
+  fontVariantNumeric: 'tabular-nums',
 }))
 
-const TypeBox = styled('span')(({ theme }) => ({
+// Protocol and capability tags read as muted text, not bordered badges.
+const TypeBox = styled('span')(() => ({
   display: 'inline-block',
   flexShrink: 0,
-  border: '1px solid var(--md-outline)',
-  borderColor: alpha(theme.palette.text.secondary, 0.36),
-  color: theme.palette.text.secondary,
-  borderRadius: 4,
+  color: 'var(--md-text-muted)',
   fontSize: 11,
-  marginRight: '4px',
-  padding: '0 2px',
+  marginRight: '6px',
   lineHeight: 1.5,
 }))
 
@@ -108,22 +106,21 @@ export const ProxyItem = (props: Props) => {
         selected={!unresolved && selected}
         onClick={unresolved ? undefined : () => onClick?.(member)}
         sx={[
-          { borderRadius: 1 },
+          { borderRadius: 'var(--radius-control)' },
           () => {
-            const bgcolor = 'var(--md-surface)'
             const showDelay = delayValue > 0
 
             return {
               '&:hover .the-check': { display: !showDelay ? 'block' : 'none' },
               '&:hover .the-delay': { display: showDelay ? 'block' : 'none' },
               '&:hover .the-icon': { display: 'none' },
-              '&.Mui-selected': {
-                bgcolor: 'var(--md-primary-container)',
-                color: 'var(--md-on-primary-container)',
+              '&.Mui-selected, &.Mui-selected:hover': {
+                bgcolor: 'var(--md-hover)',
               },
-              backgroundColor: bgcolor,
-              marginBottom: '2px',
-              height: '46px',
+              '&.Mui-selected .proxy-name': { fontWeight: 500 },
+              backgroundColor: 'transparent',
+              marginBottom: '1px',
+              height: '36px',
             }
           },
         ]}
@@ -135,17 +132,6 @@ export const ProxyItem = (props: Props) => {
             sx={{ mr: 1.5 }}
           />
         )}
-        <Box
-          aria-hidden="true"
-          sx={{
-            width: 7,
-            height: 7,
-            borderRadius: '50%',
-            flexShrink: 0,
-            mr: 1.5,
-            bgcolor: proxyStatusColor(delayValue, timeout),
-          }}
-        />
         <ListItemText
           sx={{
             minWidth: 0,
@@ -161,13 +147,14 @@ export const ProxyItem = (props: Props) => {
             <>
               <Box
                 component="span"
+                className="proxy-name"
                 sx={{
                   display: 'inline-block',
                   minWidth: 0,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  marginRight: '8px',
-                  fontSize: '14px',
+                  marginRight: '10px',
+                  fontSize: '13px',
                   color: 'text.primary',
                 }}
               >
@@ -197,7 +184,7 @@ export const ProxyItem = (props: Props) => {
         <ListItemIcon
           sx={{
             justifyContent: 'flex-end',
-            color: 'primary.main',
+            color: 'text.secondary',
             display: isPreset ? 'none' : '',
           }}
         >

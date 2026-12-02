@@ -18,7 +18,7 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BaseDialog, DialogRef, Switch, TooltipIcon } from '@/components/base'
-import { DEFAULT_HOVER_DELAY } from '@/components/proxy/proxy-group-navigator'
+import { DEFAULT_HOVER_DELAY } from '@/components/proxy/proxy-group-rail'
 import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
 import { copyIconFile, getAppDir } from '@/services/cmds'
@@ -134,22 +134,6 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
             onChange={async () => {
               await toggleDecorations()
             }}
-          >
-            <Switch edge="end" />
-          </GuardState>
-        </Item>
-
-        <Item>
-          <ListItemText
-            primary={t('settings.components.verge.layout.fields.trafficGraph')}
-          />
-          <GuardState
-            value={verge?.traffic_graph ?? true}
-            valueProps="checked"
-            onCatch={onError}
-            onFormat={onSwitchFormat}
-            onChange={(e) => onChangeData({ traffic_graph: e })}
-            onGuard={(e) => patchVerge({ traffic_graph: e })}
           >
             <Switch edge="end" />
           </GuardState>
