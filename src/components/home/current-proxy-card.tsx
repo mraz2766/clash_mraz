@@ -1,41 +1,18 @@
 /* eslint-disable @eslint-react/set-state-in-effect */
-import {
-  AccessTimeRounded,
-  ChevronRight,
-  NetworkCheckRounded,
-  WifiOff as SignalError,
-  SignalWifi3Bar as SignalGood,
-  SignalWifi2Bar as SignalMedium,
-  SignalWifi0Bar as SignalNone,
-  SignalWifi4Bar as SignalStrong,
-  SignalWifi1Bar as SignalWeak,
-  SortByAlphaRounded,
-  SortRounded,
-} from '@mui/icons-material'
-import {
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  ClickAwayListener,
-  FormControl,
-  IconButton,
-  type MenuProps,
-  MenuItem,
-  MenuList,
-  Paper,
-  Popper,
-  Select,
-  type SelectChangeEvent,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { CheckRounded, ExpandMoreRounded } from '@mui/icons-material'
+import { Box, ButtonBase, Menu, MenuItem, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import { EnhancedCard } from '@/components/home/enhanced-card'
 import type { ProxySortType } from '@/components/proxy/use-filter-sort'
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useGroupDelays } from '@/hooks/use-group-delays'
@@ -54,7 +31,6 @@ import {
   findCurrentGroupMember,
   getRecord,
   isInteractableMember,
-  memberDetails,
   resolveMember,
   type ProxyGroupView,
   type ResolvedProxyMember,
@@ -69,24 +45,7 @@ const STORAGE_KEY_SORT_TYPE = 'clash-verge-proxy-sort-type'
 
 const AUTO_CHECK_DEFAULT_INTERVAL_MINUTES = 5
 const AUTO_CHECK_INITIAL_DELAY_MS = 100
-const PROXY_MENU_MAX_HEIGHT = 280
-const compactMenuSx = {
-  width: 320,
-  maxWidth: 'calc(100vw - 32px)',
-  maxHeight: 'min(280px, calc(100vh - 80px))',
-  overflow: 'auto',
-  borderRadius: '10px',
-  border: '1px solid var(--md-outline-soft)',
-  boxShadow: '0 6px 24px #00000018',
-  '& .MuiMenuItem-root': {
-    minHeight: 32,
-    py: 0.5,
-    px: 1.25,
-    borderRadius: '6px',
-    fontSize: 13,
-  },
-  '& .MuiMenuList-root, & .MuiList-root': { p: 0.5 },
-} as const
+const QUICK_SWITCH_LIMIT = 6
 
 interface ProxyOption {
   memberIndex: number
@@ -96,119 +55,10 @@ interface ProxyOption {
   disabled: boolean
 }
 
-type OpenSelect = 'group' | 'proxy' | null
-
-function convertDelayColor(
-  delayValue: number,
-): 'success' | 'warning' | 'error' | 'primary' | 'default' {
-  const colorStr = delayManager.formatDelayColor(delayValue)
-  if (!colorStr) return 'default'
-
-  const mainColor = colorStr.split('.')[0]
-
-  switch (mainColor) {
-    case 'success':
-      return 'success'
-    case 'warning':
-      return 'warning'
-    case 'error':
-      return 'error'
-    case 'primary':
-      return 'primary'
-    default:
-      return 'default'
-  }
-}
-
-function getSignalIcon(
-  delay: number,
-  translate: (key: string) => string,
-): {
-  icon: React.ReactElement
-  text: string
-  color: string
-} {
-  if (delay === -2)
-    return {
-      icon: <SignalNone />,
-      text: translate('home.components.currentProxy.status.testing'),
-      color: 'text.secondary',
-    }
-  if (delay === -1)
-    return {
-      icon: <SignalNone />,
-      text: translate('home.components.currentProxy.status.untested'),
-      color: 'text.secondary',
-    }
-  if (delay > 1e5)
-    return {
-      icon: <SignalError />,
-      text: translate('home.components.currentProxy.status.error'),
-      color: 'error.main',
-    }
-  if (delay === 0 || delay >= 10000)
-    return {
-      icon: <SignalError />,
-      text: translate('home.components.currentProxy.status.timeout'),
-      color: 'error.main',
-    }
-  if (delay >= 500)
-    return {
-      icon: <SignalWeak />,
-      text: translate('home.components.currentProxy.status.latencyHigh'),
-      color: 'error.main',
-    }
-  if (delay >= 300)
-    return {
-      icon: <SignalMedium />,
-      text: translate('home.components.currentProxy.status.latencyMedium'),
-      color: 'warning.main',
-    }
-  if (delay >= 200)
-    return {
-      icon: <SignalGood />,
-      text: translate('home.components.currentProxy.status.latencyGood'),
-      color: 'info.main',
-    }
-  return {
-    icon: <SignalStrong />,
-    text: translate('home.components.currentProxy.status.latencyExcellent'),
-    color: 'success.main',
-  }
-}
-
 const optionValue = (memberIndex: number, member: ResolvedProxyMember) =>
   `${memberIndex}:${
     member.kind === 'node' ? member.node.recordId : member.ref.name
   }`
-
-const hasPointerCoordinates = (
-  value: unknown,
-): value is { clientX: number; clientY: number } =>
-  typeof value === 'object' &&
-  value !== null &&
-  'clientX' in value &&
-  typeof value.clientX === 'number' &&
-  'clientY' in value &&
-  typeof value.clientY === 'number'
-
-const eventHitsElement = (event: unknown, element: HTMLElement | null) => {
-  if (!element) return false
-
-  const nativeEvent =
-    typeof event === 'object' && event !== null && 'nativeEvent' in event
-      ? event.nativeEvent
-      : event
-  if (!hasPointerCoordinates(nativeEvent)) return false
-
-  const rect = element.getBoundingClientRect()
-  return (
-    nativeEvent.clientX >= rect.left &&
-    nativeEvent.clientX <= rect.right &&
-    nativeEvent.clientY >= rect.top &&
-    nativeEvent.clientY <= rect.bottom
-  )
-}
 
 const sortProxyOptions = (
   options: ProxyOption[],
@@ -235,179 +85,48 @@ const sortProxyOptions = (
     .map(({ option }) => option)
 }
 
-interface PersistentProxySelectProps {
-  label: string
-  groupName: string
-  value: string
-  selectedName: string
-  options: ProxyOption[]
-  open: boolean
-  disabled: boolean
-  keepOpenRef: React.RefObject<HTMLElement | null>
-  onOpen: () => void
-  onClose: () => void
-  onChange: (value: string) => void
-}
-
-const PersistentProxySelect = ({
-  label,
-  groupName,
-  value,
-  selectedName,
-  options,
-  open,
-  disabled,
-  keepOpenRef,
-  onOpen,
-  onClose,
-  onChange,
-}: PersistentProxySelectProps) => {
-  const anchorRef = useRef<HTMLDivElement>(null)
-  const listboxId = 'current-proxy-node-listbox'
-  const labelId = 'proxy-select-label'
-
-  useEffect(() => {
-    if (!open) return
-
-    const closeFromKeyboard = (event: KeyboardEvent) => {
-      if (event.key === 'Tab') {
-        onClose()
-      } else if (event.key === 'Escape') {
-        onClose()
-        anchorRef.current
-          ?.querySelector<HTMLElement>('[role="combobox"]')
-          ?.focus()
-      }
-    }
-    document.addEventListener('keydown', closeFromKeyboard)
-    return () => document.removeEventListener('keydown', closeFromKeyboard)
-  }, [onClose, open])
-
+/**
+ * Latency stays muted while healthy; only slow or failed nodes take colour,
+ * so the panel is grey unless something needs attention.
+ */
+export const DelayText = ({
+  delay,
+  timeout,
+}: {
+  delay: number
+  timeout?: number
+}) => {
+  const color = delayManager.formatDelayColor(delay, timeout)
+  const label = delayManager.formatDelay(delay, timeout)
+  const tone =
+    color === 'error.main'
+      ? 'error.main'
+      : color === 'warning.main'
+        ? 'warning.main'
+        : 'var(--md-text-muted)'
   return (
-    <ClickAwayListener
-      onClickAway={(event) => {
-        if (!open) return
-        const target = event.target
-        if (target instanceof Node && keepOpenRef.current?.contains(target)) {
-          return
-        }
-        onClose()
+    <Typography
+      component="span"
+      sx={{
+        fontSize: 12,
+        color: tone,
+        fontVariantNumeric: 'tabular-nums',
+        flexShrink: 0,
       }}
     >
-      <Box sx={{ minWidth: 0 }}>
-        {/* Windows-style field: a static label above the box, no notched outline. */}
-        <Typography
-          component="label"
-          id={labelId}
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', mb: 0.5, fontWeight: 600 }}
-        >
-          {label}
-        </Typography>
-        <FormControl ref={anchorRef} fullWidth variant="outlined" size="small">
-          <Select
-            labelId={labelId}
-            value={value}
-            open={false}
-            onOpen={onOpen}
-            disabled={disabled}
-            // The current node's delay is already shown in the card header.
-            renderValue={() => (
-              <Typography sx={{ fontSize: 13 }} noWrap>
-                {selectedName}
-              </Typography>
-            )}
-            SelectDisplayProps={{
-              'aria-controls': open ? listboxId : undefined,
-              'aria-expanded': open ? 'true' : 'false',
-            }}
-          >
-            <MenuItem value={value}>{selectedName}</MenuItem>
-          </Select>
-        </FormControl>
-
-        <Popper
-          open={open}
-          anchorEl={anchorRef.current}
-          placement="bottom-start"
-          sx={{
-            width: 320,
-            maxWidth: 'calc(100vw - 32px)',
-            zIndex: (theme) => theme.zIndex.modal,
-          }}
-        >
-          <Paper
-            elevation={8}
-            sx={{
-              ...compactMenuSx,
-              maxHeight: `min(${PROXY_MENU_MAX_HEIGHT}px, calc(100vh - 80px))`,
-            }}
-          >
-            <MenuList
-              id={listboxId}
-              role="listbox"
-              aria-labelledby={labelId}
-              autoFocusItem
-              variant="selectedMenu"
-            >
-              {options.map((option) => {
-                const selected = option.value === value
-                const delay = option.disabled
-                  ? -1
-                  : delayManager.getDelayFix(option.member, groupName)
-
-                return (
-                  <MenuItem
-                    key={option.value}
-                    role="option"
-                    aria-selected={selected}
-                    selected={selected}
-                    disabled={option.disabled}
-                    onClick={() => {
-                      if (!option.disabled) onChange(option.value)
-                    }}
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      width: '100%',
-                      pr: 1,
-                    }}
-                  >
-                    <Typography noWrap sx={{ flex: 1, mr: 1, fontSize: 13 }}>
-                      {option.name}
-                    </Typography>
-                    {!option.disabled && (
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        label={delayManager.formatDelay(delay)}
-                        color={convertDelayColor(delay)}
-                        sx={{
-                          border: 0,
-                          bgcolor: 'transparent',
-                          fontWeight: 500,
-                          fontVariantNumeric: 'tabular-nums',
-                          minWidth: '44px',
-                          fontSize: 12,
-                          height: '22px',
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                  </MenuItem>
-                )
-              })}
-            </MenuList>
-          </Paper>
-        </Popper>
-      </Box>
-    </ClickAwayListener>
+      {/^\d+$/.test(label) ? `${label} ms` : label}
+    </Typography>
   )
 }
 
-export const CurrentProxyCard = () => {
+interface Props {
+  /** Rendered to the right of the current exit (the connection toggles). */
+  aside?: ReactNode
+  /** Rendered between the current exit and the quick-switch list. */
+  children?: ReactNode
+}
+
+export const CurrentProxyCard = ({ aside, children }: Props) => {
   const text = useDesktopText()
   const pending = useProxySelectionStatus()
   const { t } = useTranslation()
@@ -485,14 +204,15 @@ export const CurrentProxyCard = () => {
   const isGlobalMode = mode === 'global'
   const isDirectMode = mode === 'direct'
 
-  const [sortType, setSortType] = useState<ProxySortType>(() => {
+  const [sortType] = useState<ProxySortType>(() => {
     const savedSortType = localStorage.getItem(STORAGE_KEY_SORT_TYPE)
     return savedSortType ? (Number(savedSortType) as ProxySortType) : 0
   })
 
   const [selectedGroupName, setSelectedGroupName] = useState('')
-  const [openSelect, setOpenSelect] = useState<OpenSelect>(null)
-  const delayButtonRef = useRef<HTMLButtonElement>(null)
+  const [groupMenuAnchor, setGroupMenuAnchor] = useState<HTMLElement | null>(
+    null,
+  )
   const delays = useGroupDelays(selectedGroupName || null)
 
   const autoCheckInProgressRef = useRef(false)
@@ -615,12 +335,12 @@ export const CurrentProxyCard = () => {
 
   latestProxyMemberRef.current = currentOption?.member ?? null
 
-  const handleGroupChange = useCallback(
-    (event: SelectChangeEvent<string>) => {
+  const handleGroupSelect = useCallback(
+    (groupName: string) => {
+      setGroupMenuAnchor(null)
       if (isGlobalMode || isDirectMode) return
-      const newGroupName = event.target.value
-      setSelectedGroupName(newGroupName)
-      writeProfileScopedItem(STORAGE_KEY_GROUP, newGroupName)
+      setSelectedGroupName(groupName)
+      writeProfileScopedItem(STORAGE_KEY_GROUP, groupName)
     },
     [isDirectMode, isGlobalMode, writeProfileScopedItem],
   )
@@ -648,27 +368,13 @@ export const CurrentProxyCard = () => {
     [handleSelectChange, isDirectMode, selectedGroup, unsortedProxyOptions],
   )
 
-  const goToProxies = useCallback(() => {
-    navigate('/proxies')
-  }, [navigate])
-
   const currentMember = currentOption?.member
-  const currentProxy = currentMember ? memberDetails(currentMember) : undefined
   const selectedProxyName = currentMember?.ref.name ?? ''
 
   const currentDelay =
     currentMember && selectedGroupName
       ? delayManager.getDelayFix(currentMember, selectedGroupName)
       : -1
-
-  const signalInfo =
-    currentProxy && selectedGroupName
-      ? getSignalIcon(currentDelay, t)
-      : {
-          icon: <SignalNone />,
-          text: t('home.components.currentProxy.status.uninitialized'),
-          color: 'text.secondary',
-        }
 
   const checkCurrentProxyDelay = useCallback(async () => {
     if (autoCheckInProgressRef.current) return
@@ -743,17 +449,10 @@ export const CurrentProxyCard = () => {
     autoDelayEnabled,
   ])
 
-  const handleSortTypeChange = useCallback(() => {
-    const newSortType = ((sortType + 1) % 3) as ProxySortType
-    setSortType(newSortType)
-    localStorage.setItem(STORAGE_KEY_SORT_TYPE, newSortType.toString())
-  }, [sortType])
-
+  const [testing, setTesting] = useState(false)
   const handleCheckDelay = useLockFn(async () => {
     const groupName = selectedGroupName
     if (!groupName || isDirectMode) return
-
-    debugLog(`[CurrentProxyCard] 开始测试所有延迟，组: ${groupName}`)
 
     const timeout = verge?.default_latency_timeout || 10000
 
@@ -763,37 +462,21 @@ export const CurrentProxyCard = () => {
       .filter(({ ref }) => ref.name !== 'DIRECT' && ref.name !== 'REJECT')
 
     if (interactable.length > 0) {
-      const url = delayManager.getUrl(groupName)
-      debugLog(`[CurrentProxyCard] 测试URL: ${url}, 超时: ${timeout}ms`)
-
+      setTesting(true)
       try {
         await delayManager.checkListDelay(interactable, groupName, timeout)
-        debugLog(`[CurrentProxyCard] 延迟测试完成，组: ${groupName}`)
       } catch (error) {
         console.error(
           `[CurrentProxyCard] 延迟测试出错，组: ${groupName}`,
           error,
         )
+      } finally {
+        setTesting(false)
       }
     }
 
     refreshProxy()
   })
-
-  const handleGroupMenuClose = useCallback<NonNullable<MenuProps['onClose']>>(
-    (event, reason) => {
-      if (
-        reason === 'backdropClick' &&
-        eventHitsElement(event, delayButtonRef.current)
-      ) {
-        void handleCheckDelay()
-        return
-      }
-
-      setOpenSelect(null)
-    },
-    [handleCheckDelay],
-  )
 
   const proxyOptions = useMemo(
     () =>
@@ -814,55 +497,6 @@ export const CurrentProxyCard = () => {
     ],
   )
 
-  const getSortIcon = (): React.ReactElement => {
-    switch (sortType) {
-      case 1:
-        return <AccessTimeRounded fontSize="small" />
-      case 2:
-        return <SortByAlphaRounded fontSize="small" />
-      default:
-        return <SortRounded fontSize="small" />
-    }
-  }
-
-  const getSortTooltip = (): string => {
-    switch (sortType) {
-      case 0:
-        return t('proxies.page.tooltips.sortDefault')
-      case 1:
-        return t('proxies.page.tooltips.sortDelay')
-      case 2:
-        return t('proxies.page.tooltips.sortName')
-      default:
-        return ''
-    }
-  }
-
-  const secondaryAiGroup = useMemo(() => {
-    if (isDirectMode || isGlobalMode || !proxyView) return null
-    const aiCandidate = selectableGroups.find(
-      (g) =>
-        g.name !== selectedGroupName && /ai-proxy-only|\bai\b/i.test(g.name),
-    )
-    if (!aiCandidate) return null
-    const occurrence = findCurrentGroupMember(proxyView, aiCandidate)
-    const member = occurrence?.member
-    const delay = member
-      ? delayManager.getDelayFix(member, aiCandidate.name)
-      : -1
-    return {
-      name: aiCandidate.name,
-      now: member?.ref.name ?? aiCandidate.now ?? '',
-      delay,
-    }
-  }, [
-    isDirectMode,
-    isGlobalMode,
-    proxyView,
-    selectableGroups,
-    selectedGroupName,
-  ])
-
   const quickSwitchOptions = useMemo(() => {
     if (isDirectMode) return []
     return proxyOptions
@@ -870,367 +504,201 @@ export const CurrentProxyCard = () => {
         (opt) =>
           !opt.disabled && opt.name !== 'DIRECT' && opt.name !== 'REJECT',
       )
-      .slice(0, 4)
+      .slice(0, QUICK_SWITCH_LIMIT)
   }, [isDirectMode, proxyOptions])
 
   const selectedValue = currentOption
     ? optionValue(currentOption.memberIndex, currentOption.member)
     : ''
 
+  const canPickGroup =
+    !isGlobalMode && !isDirectMode && selectableGroups.length > 1
+
+  const caption = isDirectMode
+    ? text('当前出口 · 直连', 'Current exit · Direct')
+    : `${text('当前出口', 'Current exit')} · ${selectedGroupName || '-'}`
+
+  const linkSx = {
+    fontSize: 12,
+    color: 'var(--md-text-muted)',
+    borderRadius: 'var(--radius-xs)',
+    px: 0.5,
+    '&:hover': { color: 'text.primary' },
+  } as const
+
   return (
-    <EnhancedCard
-      title={text('当前出口', 'Current exit')}
-      icon={
-        <Tooltip
-          title={
-            currentProxy
-              ? `${signalInfo.text}: ${delayManager.formatDelay(currentDelay)}`
-              : t('home.components.currentProxy.status.noProxyNode')
-          }
-        >
-          <Box sx={{ color: signalInfo.color }}>
-            {currentProxy ? signalInfo.icon : <SignalNone color="disabled" />}
-          </Box>
-        </Tooltip>
-      }
-      iconColor={currentProxy ? 'primary' : undefined}
-      action={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-          <Tooltip
-            title={t('home.components.currentProxy.actions.refreshDelay')}
-          >
-            <span>
-              <IconButton
-                ref={delayButtonRef}
-                size="small"
-                color="inherit"
-                onClick={handleCheckDelay}
-                disabled={isDirectMode || unsortedProxyOptions.length === 0}
-                aria-label={t(
-                  'home.components.currentProxy.actions.refreshDelay',
-                )}
-              >
-                <NetworkCheckRounded />
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={getSortTooltip()}>
-            <IconButton
-              size="small"
-              color="inherit"
-              onClick={handleSortTypeChange}
-            >
-              {getSortIcon()}
-            </IconButton>
-          </Tooltip>
-          <Button
-            variant="text"
-            size="small"
-            onClick={goToProxies}
-            sx={{ borderRadius: '999px', minWidth: 24, px: 1 }}
-            endIcon={<ChevronRight fontSize="small" />}
-          >
-            {text('管理', 'Manage')}
-          </Button>
-        </Box>
-      }
-    >
-      {pending && (
-        <Box
-          role="status"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            mb: 1.5,
-            fontSize: 12,
-          }}
-        >
-          <CircularProgress size={14} />
-          {text('正在切换至', 'Switching to')} {pending.proxyName}
-        </Box>
-      )}
-      {isCoreDataPending ? (
-        <Box sx={{ py: 4, height: 24 }} />
-      ) : currentProxy || (!isDirectMode && selectedGroup) ? (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Box
+    <Box className="home-exit">
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 3,
+        }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <ButtonBase
+            disabled={!canPickGroup}
+            onClick={(event) => setGroupMenuAnchor(event.currentTarget)}
+            aria-haspopup="menu"
             sx={{
-              display: 'grid',
-              gridTemplateColumns: secondaryAiGroup
-                ? 'repeat(2, minmax(0, 1fr))'
-                : '1fr',
-              gap: 1,
+              ...linkSx,
+              ml: -0.5,
+              mb: 0.5,
+              gap: 0.25,
+              '&.Mui-disabled': { color: 'var(--md-text-muted)' },
             }}
           >
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 1,
-                px: 1.5,
-                py: 1,
-                borderRadius: '14px',
-                bgcolor: 'var(--md-surface-subtle)',
-                minWidth: 0,
-              }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography
-                  variant="caption"
-                  noWrap
-                  sx={{
-                    display: 'block',
-                    color: 'text.secondary',
-                    fontSize: 11,
-                  }}
-                >
-                  {selectedGroupName}
-                </Typography>
-                <Typography noWrap sx={{ fontWeight: 600, fontSize: 13 }}>
-                  {currentProxy?.name ??
-                    t('home.components.currentProxy.labels.noActiveNode')}
-                </Typography>
-              </Box>
-              {currentProxy && !isDirectMode && (
-                <Chip
-                  size="small"
-                  label={delayManager.formatDelay(currentDelay)}
-                  color={convertDelayColor(currentDelay)}
-                  sx={{
-                    height: 22,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    fontVariantNumeric: 'tabular-nums',
-                    flexShrink: 0,
-                  }}
-                />
-              )}
-            </Box>
-
-            {secondaryAiGroup && (
-              <Box
-                component="button"
-                type="button"
-                onClick={() => {
-                  setSelectedGroupName(secondaryAiGroup.name)
-                  writeProfileScopedItem(
-                    STORAGE_KEY_GROUP,
-                    secondaryAiGroup.name,
-                  )
-                }}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                  px: 1.5,
-                  py: 1,
-                  borderRadius: '14px',
-                  border: 'none',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  bgcolor: 'var(--md-surface-subtle)',
-                  color: 'inherit',
-                  font: 'inherit',
-                  minWidth: 0,
-                  transition: 'background-color var(--md-motion)',
-                  '&:hover': { bgcolor: 'var(--md-hover)' },
-                }}
+            {caption}
+            {canPickGroup && <ExpandMoreRounded sx={{ fontSize: 16 }} />}
+          </ButtonBase>
+          <Typography
+            noWrap
+            sx={{
+              fontSize: 24,
+              fontWeight: 600,
+              lineHeight: 1.25,
+              letterSpacing: '-0.3px',
+              color: isCoreDataPending ? 'var(--md-text-muted)' : undefined,
+            }}
+          >
+            {isCoreDataPending
+              ? '—'
+              : selectedProxyName ||
+                t('home.components.currentProxy.labels.noActiveNode')}
+          </Typography>
+          <Box sx={{ mt: 0.25, minHeight: 18 }}>
+            {pending ? (
+              <Typography
+                role="status"
+                sx={{ fontSize: 12, color: 'var(--md-text-muted)' }}
               >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography
-                    variant="caption"
-                    noWrap
-                    sx={{
-                      display: 'block',
-                      color: 'text.secondary',
-                      fontSize: 11,
-                    }}
-                  >
-                    {secondaryAiGroup.name}
-                  </Typography>
-                  <Typography noWrap sx={{ fontWeight: 600, fontSize: 13 }}>
-                    {secondaryAiGroup.now || '-'}
-                  </Typography>
-                </Box>
-                <Chip
-                  size="small"
-                  label={delayManager.formatDelay(secondaryAiGroup.delay)}
-                  color={convertDelayColor(secondaryAiGroup.delay)}
-                  sx={{
-                    height: 22,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    fontVariantNumeric: 'tabular-nums',
-                    flexShrink: 0,
-                  }}
+                {text('正在切换至', 'Switching to')} {pending.proxyName}
+              </Typography>
+            ) : (
+              currentMember &&
+              !isDirectMode && (
+                <DelayText
+                  delay={currentDelay}
+                  timeout={defaultLatencyTimeout}
                 />
-              </Box>
+              )
             )}
           </Box>
-
+        </Box>
+        {aside && (
           <Box
-            className="home-proxy-selectors"
             sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              display: 'flex',
+              flexDirection: 'column',
               gap: 1.25,
-              maxWidth: 560,
-              '& .MuiOutlinedInput-root': {
-                height: 36,
-                fontSize: 13,
-                borderRadius: '12px',
-              },
-              '& .MuiSelect-select': { py: 0.75 },
-              '& label': { fontSize: 12, fontWeight: 500 },
+              flexShrink: 0,
             }}
           >
-            <FormControl
-              fullWidth
-              variant="outlined"
-              size="small"
-              sx={{ minWidth: 0 }}
-            >
-              <Typography
-                component="label"
-                id="proxy-group-select-label"
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: 'block', mb: 0.5, fontWeight: 600 }}
-              >
-                {t('home.components.currentProxy.labels.group')}
-              </Typography>
-              <Select
-                labelId="proxy-group-select-label"
-                value={selectedGroupName}
-                onChange={handleGroupChange}
-                open={openSelect === 'group'}
-                onOpen={() => setOpenSelect('group')}
-                disabled={isGlobalMode || isDirectMode}
-                autoWidth
-                MenuProps={{
-                  onClose: handleGroupMenuClose,
-                  slotProps: { paper: { sx: compactMenuSx } },
-                }}
-              >
-                {/* Global mode pins the GLOBAL group, which is not a selectable
-                    group; list it so the disabled field shows a valid value. */}
-                {(isGlobalMode
-                  ? [selectedGroupName].filter(Boolean)
-                  : selectableGroups.map((group) => group.name)
-                ).map((name) => (
-                  <MenuItem key={name} value={name}>
-                    {name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            <PersistentProxySelect
-              label={t('home.components.currentProxy.labels.proxy')}
-              groupName={selectedGroupName}
-              value={selectedValue}
-              selectedName={selectedProxyName}
-              options={isDirectMode ? [] : proxyOptions}
-              open={openSelect === 'proxy'}
-              disabled={isDirectMode}
-              keepOpenRef={delayButtonRef}
-              onOpen={() => setOpenSelect('proxy')}
-              onClose={() => setOpenSelect(null)}
-              onChange={handleProxyChange}
-            />
+            {aside}
           </Box>
+        )}
+      </Box>
 
-          {quickSwitchOptions.length > 0 && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: 1,
-              }}
+      {children}
+
+      {quickSwitchOptions.length > 0 && (
+        <Box component="section" aria-label={text('快速切换', 'Quick switch')}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              mb: 0.5,
+            }}
+          >
+            <Typography sx={{ fontSize: 12, color: 'var(--md-text-muted)' }}>
+              {text('快速切换', 'Quick switch')}
+            </Typography>
+            <Box sx={{ flex: 1 }} />
+            <ButtonBase
+              sx={linkSx}
+              onClick={handleCheckDelay}
+              disabled={testing}
             >
-              {quickSwitchOptions.map((option) => {
-                const isSelected = option.value === selectedValue
-                const optDelay = delayManager.getDelayFix(
-                  option.member,
-                  selectedGroupName,
-                )
-                return (
-                  <Box
-                    key={option.value}
-                    component="button"
-                    type="button"
-                    onClick={() => handleProxyChange(option.value)}
+              {testing ? text('测速中…', 'Testing…') : text('测速', 'Test')}
+            </ButtonBase>
+            <ButtonBase sx={linkSx} onClick={() => navigate('/proxies')}>
+              {text('全部节点', 'All nodes')} →
+            </ButtonBase>
+          </Box>
+          <Box sx={{ mx: -1.25 }}>
+            {quickSwitchOptions.map((option) => {
+              const isSelected = option.value === selectedValue
+              return (
+                <ButtonBase
+                  key={option.value}
+                  onClick={() => handleProxyChange(option.value)}
+                  aria-pressed={isSelected}
+                  sx={{
+                    display: 'flex',
+                    width: '100%',
+                    alignItems: 'center',
+                    gap: 1.25,
+                    px: 1.25,
+                    height: 34,
+                    borderRadius: 'var(--radius-control)',
+                    justifyContent: 'flex-start',
+                    textAlign: 'left',
+                    bgcolor: isSelected ? 'var(--md-hover)' : 'transparent',
+                    transition: 'background-color var(--md-motion-fast)',
+                    '&:hover': { bgcolor: 'var(--md-hover)' },
+                  }}
+                >
+                  <Typography
+                    noWrap
                     sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 1,
-                      px: 1.5,
-                      py: 0.9,
-                      borderRadius: '14px',
-                      border: isSelected
-                        ? '1px solid var(--md-primary)'
-                        : '1px solid var(--md-outline-soft)',
-                      bgcolor: isSelected
-                        ? 'var(--md-primary-container)'
-                        : 'transparent',
-                      color: isSelected
-                        ? 'var(--md-on-primary-container)'
-                        : 'var(--md-text-primary)',
-                      font: 'inherit',
-                      fontSize: 12,
-                      fontWeight: isSelected ? 600 : 500,
-                      cursor: 'pointer',
+                      flex: 1,
                       minWidth: 0,
-                      textAlign: 'left',
-                      transition:
-                        'background-color var(--md-motion), border-color var(--md-motion)',
-                      '&:hover': {
-                        bgcolor: isSelected
-                          ? 'var(--md-primary-container)'
-                          : 'var(--md-hover)',
-                      },
+                      fontSize: 13,
+                      fontWeight: isSelected ? 500 : 400,
+                      color: isSelected ? 'text.primary' : 'text.secondary',
                     }}
                   >
-                    <Typography
-                      noWrap
-                      sx={{ fontSize: 12, fontWeight: 'inherit', minWidth: 0 }}
-                    >
-                      {option.name}
-                    </Typography>
-                    <Typography
-                      component="span"
-                      sx={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        fontVariantNumeric: 'tabular-nums',
-                        color: 'text.secondary',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {delayManager.formatDelay(optDelay)}
-                    </Typography>
+                    {option.name}
+                  </Typography>
+                  {isSelected && (
+                    <CheckRounded
+                      sx={{ fontSize: 15, color: 'text.primary' }}
+                    />
+                  )}
+                  <Box sx={{ width: 64, textAlign: 'right' }}>
+                    <DelayText
+                      delay={delayManager.getDelayFix(
+                        option.member,
+                        selectedGroupName,
+                      )}
+                      timeout={defaultLatencyTimeout}
+                    />
                   </Box>
-                )
-              })}
-            </Box>
-          )}
-        </Box>
-      ) : (
-        <Box sx={{ textAlign: 'center', py: 4 }}>
-          <Typography
-            sx={{ height: 24 }}
-            variant="body1"
-            color="text.secondary"
-          >
-            {t('home.components.currentProxy.labels.noActiveNode')}
-          </Typography>
+                </ButtonBase>
+              )
+            })}
+          </Box>
+          <RouteInspector />
         </Box>
       )}
-      <RouteInspector />
-    </EnhancedCard>
+
+      <Menu
+        anchorEl={groupMenuAnchor}
+        open={Boolean(groupMenuAnchor)}
+        onClose={() => setGroupMenuAnchor(null)}
+      >
+        {selectableGroups.map((group) => (
+          <MenuItem
+            key={group.name}
+            selected={group.name === selectedGroupName}
+            onClick={() => handleGroupSelect(group.name)}
+          >
+            {group.name}
+          </MenuItem>
+        ))}
+      </Menu>
+    </Box>
   )
 }

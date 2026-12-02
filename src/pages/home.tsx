@@ -1,57 +1,76 @@
+import { HistoryEduOutlined } from '@mui/icons-material'
 import {
-  ExpandMoreRounded,
-  HistoryEduOutlined,
-  SpeedOutlined,
-} from '@mui/icons-material'
-import { Box, Button, Grid, IconButton, Skeleton, Tooltip } from '@mui/material'
-import { AnimatePresence, m } from 'motion/react'
+  Box,
+  ButtonBase,
+  Grid,
+  IconButton,
+  Skeleton,
+  Tooltip,
+} from '@mui/material'
 import { Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BasePage } from '@/components/base'
-import { Reveal } from '@/components/base/reveal'
 import { ClashModeCard } from '@/components/home/clash-mode-card'
 import { CurrentProxyCard } from '@/components/home/current-proxy-card'
-import { EnhancedCard } from '@/components/home/enhanced-card'
-import { EnhancedTrafficStats } from '@/components/home/enhanced-traffic-stats'
 import {
   DEFAULT_HOME_CARDS,
   type HomeCardsSettings,
 } from '@/components/home/home-card-settings'
 import { HomeProfileCard } from '@/components/home/home-profile-card'
-import { ProxyTunCard } from '@/components/home/proxy-tun-card'
+import { HomeReadouts } from '@/components/home/home-readouts'
+import ProxyControlSwitches from '@/components/shared/proxy-control-switches'
+import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
 import { entry_lightweight_mode } from '@/services/cmds'
+import { showNotice } from '@/services/notice-service'
 
-const preloadTestCard = () =>
+const LazyTestCard = lazy(() =>
   import('@/components/home/test-card').then((module) => ({
     default: module.TestCard,
-  }))
-const preloadIpInfoCard = () =>
+  })),
+)
+const LazyIpInfoCard = lazy(() =>
   import('@/components/home/ip-info-card').then((module) => ({
     default: module.IpInfoCard,
-  }))
-const preloadClashInfoCard = () =>
+  })),
+)
+const LazyClashInfoCard = lazy(() =>
   import('@/components/home/clash-info-card').then((module) => ({
     default: module.ClashInfoCard,
-  }))
-const preloadSystemInfoCard = () =>
+  })),
+)
+const LazySystemInfoCard = lazy(() =>
   import('@/components/home/system-info-card').then((module) => ({
     default: module.SystemInfoCard,
-  }))
+  })),
+)
 
-const LazyTestCard = lazy(preloadTestCard)
-const LazyIpInfoCard = lazy(preloadIpInfoCard)
-const LazyClashInfoCard = lazy(preloadClashInfoCard)
-const LazySystemInfoCard = lazy(preloadSystemInfoCard)
+// System proxy and TUN sit together, right-aligned beside the current exit.
+const ConnectionToggles = () => {
+  const { t } = useTranslation()
+  return (
+    <>
+      <ProxyControlSwitches
+        variant="compact"
+        onError={(error) => showNotice.error(error)}
+      />
+      <ProxyControlSwitches
+        variant="compact"
+        label={t('settings.sections.system.toggles.tunMode')}
+        onError={(error) => showNotice.error(error)}
+      />
+    </>
+  )
+}
 
 const HomePage = () => {
   const { t } = useTranslation()
+  const text = useDesktopText()
   const { verge } = useVerge()
   const { current, mutateProfiles } = useProfiles()
 
-  // 卡片显示状态
   const homeCards =
     (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
 
@@ -62,149 +81,123 @@ const HomePage = () => {
     homeCards.clashinfo ||
     homeCards.systeminfo
 
-  const showTrafficCard = homeCards.traffic && (verge?.traffic_graph ?? true)
-  const showTrafficSummaryOnly = homeCards.traffic && !showTrafficCard
+  const toggles = homeCards.network ? <ConnectionToggles /> : null
+  const readouts = homeCards.traffic ? (
+    <Box sx={{ my: 4 }}>
+      <HomeReadouts />
+    </Box>
+  ) : (
+    <Box sx={{ height: 24 }} />
+  )
 
   return (
     <BasePage
       title={t('home.page.title')}
       header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {homeCards.mode && <ClashModeCard compact />}
-          <Tooltip title={t('home.page.tooltips.lightweightMode')} arrow>
+          <Tooltip title={t('home.page.tooltips.lightweightMode')}>
             <IconButton
               onClick={async () => await entry_lightweight_mode()}
               size="small"
-              color="inherit"
+              sx={{ color: 'var(--md-text-muted)' }}
             >
-              <HistoryEduOutlined />
+              <HistoryEduOutlined fontSize="small" />
             </IconButton>
           </Tooltip>
         </Box>
       }
     >
-      {homeCards.network && (
-        <Reveal index={0}>
-          <section className="workspace-control-deck">
-            <ProxyTunCard />
-          </section>
-        </Reveal>
-      )}
-      {showTrafficSummaryOnly && (
-        <Reveal index={1}>
-          <section className="home-metrics">
-            <EnhancedTrafficStats view="summary" />
-          </section>
-        </Reveal>
-      )}
-      <Reveal index={2}>
-        <Box
-          className="workspace-home-workspace"
-          sx={
-            !(showTrafficCard && homeCards.proxy)
-              ? { gridTemplateColumns: '1fr !important' }
-              : undefined
-          }
-        >
-          {showTrafficCard && (
-            <section className="home-traffic">
-              <EnhancedCard
-                title={t('home.page.cards.trafficStats')}
-                icon={<SpeedOutlined />}
+      <Box className="home-overview" sx={{ maxWidth: 760, pt: 1 }}>
+        {homeCards.proxy ? (
+          <CurrentProxyCard aside={toggles}>{readouts}</CurrentProxyCard>
+        ) : (
+          <>
+            {toggles && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
+                  gap: 1.25,
+                }}
               >
-                <EnhancedTrafficStats view="full" />
-              </EnhancedCard>
-            </section>
-          )}
-          {homeCards.proxy && (
-            <section className="home-node">
-              <CurrentProxyCard />
-            </section>
-          )}
-        </Box>
-      </Reveal>
-      {homeCards.profile && (
-        <Reveal index={3}>
-          <section className="home-subscription">
+                {toggles}
+              </Box>
+            )}
+            {readouts}
+          </>
+        )}
+
+        {homeCards.profile && (
+          <Box sx={{ mt: 4 }}>
             <HomeProfileCard
               current={current}
               onProfileUpdated={mutateProfiles}
             />
-          </section>
-        </Reveal>
-      )}
-      {hasDiagnostics && (
-        <section className="home-diagnostics">
-          <Button
-            className="diagnostics-toggle"
-            fullWidth
-            aria-expanded={diagnosticsOpen}
-            aria-controls="home-diagnostics-panel"
-            onClick={() => setDiagnosticsOpen(!diagnosticsOpen)}
-            endIcon={
-              <ExpandMoreRounded
-                sx={{
-                  transform: diagnosticsOpen ? 'rotate(180deg)' : 'none',
-                  transition: 'transform var(--md-motion)',
-                }}
-              />
-            }
-          >
-            {t('home.components.tests.title')} ·{' '}
-            {t('home.components.ipInfo.title')} ·{' '}
-            {t('home.components.systemInfo.title')}
-          </Button>
-          {/* Height eases open and closed instead of popping. */}
-          <AnimatePresence initial={false}>
+          </Box>
+        )}
+
+        {hasDiagnostics && (
+          <Box sx={{ mt: 1 }}>
+            <ButtonBase
+              aria-expanded={diagnosticsOpen}
+              aria-controls="home-diagnostics-panel"
+              onClick={() => setDiagnosticsOpen(!diagnosticsOpen)}
+              sx={{
+                fontSize: 12,
+                color: 'var(--md-text-muted)',
+                borderRadius: 'var(--radius-xs)',
+                px: 0.5,
+                ml: -0.5,
+                '&:hover': { color: 'text.primary' },
+              }}
+            >
+              {diagnosticsOpen
+                ? text('收起诊断', 'Hide diagnostics')
+                : text('诊断信息', 'Diagnostics')}
+            </ButtonBase>
             {diagnosticsOpen && (
-              <m.div
-                key="diagnostics"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                style={{ overflow: 'hidden' }}
+              <Grid
+                id="home-diagnostics-panel"
+                container
+                spacing={2}
+                columns={12}
+                sx={{ mt: 1.5 }}
               >
-                <Grid
-                  id="home-diagnostics-panel"
-                  container
-                  spacing={2}
-                  columns={12}
-                  className="workspace-home-grid"
-                >
-                  {homeCards.test && (
-                    <Grid size={{ xs: 12, md: 6 }}>
-                      <Suspense fallback={<Skeleton height={160} />}>
-                        <LazyTestCard />
-                      </Suspense>
-                    </Grid>
-                  )}
-                  {homeCards.ip && (
-                    <Grid size={{ xs: 12, md: 6 }}>
-                      <Suspense fallback={<Skeleton height={160} />}>
-                        <LazyIpInfoCard />
-                      </Suspense>
-                    </Grid>
-                  )}
-                  {homeCards.clashinfo && (
-                    <Grid size={{ xs: 12, md: 6 }}>
-                      <Suspense fallback={<Skeleton height={160} />}>
-                        <LazyClashInfoCard />
-                      </Suspense>
-                    </Grid>
-                  )}
-                  {homeCards.systeminfo && (
-                    <Grid size={{ xs: 12, md: 6 }}>
-                      <Suspense fallback={<Skeleton height={160} />}>
-                        <LazySystemInfoCard />
-                      </Suspense>
-                    </Grid>
-                  )}
-                </Grid>
-              </m.div>
+                {homeCards.test && (
+                  <Grid size={{ xs: 12, md: 6 }}>
+                    <Suspense fallback={<Skeleton height={160} />}>
+                      <LazyTestCard />
+                    </Suspense>
+                  </Grid>
+                )}
+                {homeCards.ip && (
+                  <Grid size={{ xs: 12, md: 6 }}>
+                    <Suspense fallback={<Skeleton height={160} />}>
+                      <LazyIpInfoCard />
+                    </Suspense>
+                  </Grid>
+                )}
+                {homeCards.clashinfo && (
+                  <Grid size={{ xs: 12, md: 6 }}>
+                    <Suspense fallback={<Skeleton height={160} />}>
+                      <LazyClashInfoCard />
+                    </Suspense>
+                  </Grid>
+                )}
+                {homeCards.systeminfo && (
+                  <Grid size={{ xs: 12, md: 6 }}>
+                    <Suspense fallback={<Skeleton height={160} />}>
+                      <LazySystemInfoCard />
+                    </Suspense>
+                  </Grid>
+                )}
+              </Grid>
             )}
-          </AnimatePresence>
-        </section>
-      )}
+          </Box>
+        )}
+      </Box>
     </BasePage>
   )
 }

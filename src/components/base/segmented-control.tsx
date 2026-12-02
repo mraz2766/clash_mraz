@@ -1,8 +1,5 @@
 import { ToggleButton, ToggleButtonGroup, type SxProps } from '@mui/material'
-import { m } from 'motion/react'
-import { type ReactNode, useId } from 'react'
-
-import { springs } from '@/lib/motion'
+import type { ReactNode } from 'react'
 
 interface SegmentedOption<T extends string> {
   value: T
@@ -18,8 +15,8 @@ interface Props<T extends string> {
   sx?: SxProps
 }
 
-// Windows-style segmented control: a single surface "thumb" glides to the
-// selected option, so switching modes reads as one continuous motion.
+// Quiet text tabs: the selected option is simply darker and heavier, with no
+// surface, border or moving thumb competing for attention.
 export const SegmentedControl = <T extends string>({
   value,
   options,
@@ -27,34 +24,23 @@ export const SegmentedControl = <T extends string>({
   ariaLabel,
   disabled = false,
   sx,
-}: Props<T>) => {
-  const thumbId = useId()
-  return (
-    <ToggleButtonGroup
-      className="workspace-segmented"
-      exclusive
-      size="small"
-      value={value ?? null}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      sx={sx}
-      onChange={(_, next: T | null) => {
-        if (next) onChange(next)
-      }}
-    >
-      {options.map((option) => (
-        <ToggleButton key={option.value} value={option.value}>
-          {option.value === value && (
-            <m.span
-              layoutId={thumbId}
-              className="segmented-thumb"
-              transition={springs.snappy}
-              aria-hidden="true"
-            />
-          )}
-          <span className="segmented-label">{option.label}</span>
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
-  )
-}
+}: Props<T>) => (
+  <ToggleButtonGroup
+    className="workspace-segmented"
+    exclusive
+    size="small"
+    value={value ?? null}
+    disabled={disabled}
+    aria-label={ariaLabel}
+    sx={sx}
+    onChange={(_, next: T | null) => {
+      if (next) onChange(next)
+    }}
+  >
+    {options.map((option) => (
+      <ToggleButton key={option.value} value={option.value}>
+        {option.label}
+      </ToggleButton>
+    ))}
+  </ToggleButtonGroup>
+)

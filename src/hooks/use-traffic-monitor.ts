@@ -465,17 +465,3 @@ export const useTrafficMonitorEnhanced = (options?: {
     referenceCount: refCounter.getCount(),
   }
 }
-
-/**
- * 图表数据Hook
- */
-export const useTrafficGraphDataEnhanced = () => {
-  const { graphData, samplerStats, referenceCount } =
-    useTrafficMonitorEnhanced()
-
-  return {
-    ...graphData,
-    samplerStats,
-    referenceCount,
-  }
-}

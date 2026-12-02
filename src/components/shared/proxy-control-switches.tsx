@@ -27,7 +27,7 @@ interface ProxySwitchProps {
   label?: string
   onError?: (err: Error) => void
   noRightPadding?: boolean
-  variant?: 'row' | 'card'
+  variant?: 'row' | 'card' | 'compact'
 }
 
 interface SwitchRowProps {
@@ -43,7 +43,9 @@ interface SwitchRowProps {
   onToggle: (value: boolean) => Promise<boolean | void>
   onError?: (err: Error) => void
   highlight?: boolean
-  variant?: 'row' | 'card'
+  /** Compact variant: render the subtitle as a warning. */
+  warn?: boolean
+  variant?: 'row' | 'card' | 'compact'
 }
 
 /**
@@ -62,6 +64,7 @@ const SwitchRow = ({
   onToggle,
   onError,
   highlight,
+  warn,
   variant = 'row',
 }: SwitchRowProps) => {
   const [checked, setChecked] = useState(active)
@@ -87,6 +90,62 @@ const SwitchRow = ({
       .finally(() => {
         pendingRef.current = false
       })
+  }
+
+  if (variant === 'compact') {
+    // Right-aligned label over a muted status line; the label opens settings.
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: 1.25,
+          opacity: disabled ? 0.6 : 1,
+        }}
+      >
+        <Box
+          component="button"
+          type="button"
+          title={infoTitle}
+          onClick={onInfoClick}
+          sx={{
+            all: 'unset',
+            cursor: 'pointer',
+            textAlign: 'right',
+            minWidth: 0,
+            '&:hover .switch-label': { color: 'text.primary' },
+            '&:focus-visible': {
+              outline: '2px solid var(--md-primary)',
+              outlineOffset: 2,
+              borderRadius: 'var(--radius-xs)',
+            },
+          }}
+        >
+          <Typography
+            className="switch-label"
+            noWrap
+            sx={{ fontSize: 13, lineHeight: 1.35, color: 'text.secondary' }}
+          >
+            {label}
+          </Typography>
+          {subtitle && (
+            <Typography
+              noWrap
+              sx={{
+                fontSize: 11,
+                lineHeight: 1.35,
+                color: warn ? 'warning.main' : 'var(--md-text-muted)',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {subtitle}
+            </Typography>
+          )}
+        </Box>
+        <Switch disabled={disabled} checked={checked} onChange={handleChange} />
+      </Box>
+    )
   }
 
   if (variant === 'card') {
@@ -297,19 +356,32 @@ const ProxyControlSwitches = ({
       ? '日常代理未开启'
       : 'Standby'
 
-  const tunSubtitle = tunActive
-    ? isZh
-      ? 'Wintun mixed · 接管全系统'
-      : 'Wintun mixed · Active'
-    : isZh
-      ? '未开启 · 适合高兼容流量'
-      : 'Standby'
+  const tunSubtitle =
+    variant === 'compact'
+      ? !isTunModeAvailable
+        ? isZh
+          ? '需要安装服务'
+          : 'Service required'
+        : tunActive
+          ? isZh
+            ? '已接管全部流量'
+            : 'Capturing all traffic'
+          : isZh
+            ? '接管全部流量'
+            : 'Capture all traffic'
+      : tunActive
+        ? isZh
+          ? 'Wintun mixed · 接管全系统'
+          : 'Wintun mixed · Active'
+        : isZh
+          ? '未开启 · 适合高兼容流量'
+          : 'Standby'
 
   return (
     <Box
       sx={{
         width: '100%',
-        pr: variant === 'card' || noRightPadding ? 0 : 2,
+        pr: variant !== 'row' || noRightPadding ? 0 : 2,
       }}
     >
       {isSystemProxyMode && (
@@ -338,6 +410,7 @@ const ProxyControlSwitches = ({
           onToggle={handleTunToggle}
           onError={onError}
           highlight={tunActive}
+          warn={!isTunModeAvailable}
           variant={variant}
           extraIcons={
             <>

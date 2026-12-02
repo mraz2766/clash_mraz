@@ -1,4 +1,3 @@
-import { SearchRounded } from '@mui/icons-material'
 import {
   Box,
   Button,
@@ -34,9 +33,16 @@ export const RouteInspector = () => {
     <>
       <Button
         size="small"
-        startIcon={<SearchRounded />}
         onClick={() => setOpen(true)}
-        sx={{ mt: 1.5 }}
+        sx={{
+          mt: 1,
+          ml: -1,
+          minHeight: 26,
+          fontSize: 12,
+          fontWeight: 400,
+          color: 'var(--md-text-muted)',
+          '&:hover': { bgcolor: 'transparent', color: 'text.primary' },
+        }}
       >
         {text('检查网站出口', 'Inspect website route')}
       </Button>

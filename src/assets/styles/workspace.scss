@@ -170,16 +170,16 @@
   .settings-empty { text-align: center; padding: 40px 16px; }
 }
 .workspace-segmented.MuiToggleButtonGroup-root {
-  background: var(--md-surface-container); border-radius: var(--radius-md); padding: 3px; gap: 2px;
-  .MuiToggleButton-root { border: 0; border-radius: var(--radius-sm) !important; min-width: 58px; padding: 5px 14px; font-size: 13px; text-transform: none; color: var(--md-text-secondary); transition: background-color var(--md-motion), color var(--md-motion), box-shadow var(--md-motion); }
-  .MuiToggleButton-root { position: relative; }
-  .MuiToggleButton-root:hover { background: var(--md-hover); }
-  .MuiToggleButton-root.Mui-selected { background: var(--md-surface); color: var(--md-text-primary); font-weight: 500; box-shadow: 0 0 0 1px var(--md-outline); }
-  .MuiToggleButton-root.Mui-selected:hover { background: var(--md-surface); }
-  // With a gliding thumb the button itself stays transparent; the thumb carries the surface.
-  .MuiToggleButton-root:has(> .segmented-thumb), .MuiToggleButton-root:has(> .segmented-thumb):hover { background: transparent; box-shadow: none; }
-  .segmented-thumb { position: absolute; inset: 0; border-radius: var(--radius-sm); background: var(--surface-card-bg); box-shadow: 0 0 0 1px var(--md-outline); }
-  .segmented-label { position: relative; }
+  background: transparent; border-radius: 0; padding: 0; gap: 2px;
+  .MuiToggleButton-root {
+    border: 0; border-radius: var(--radius-sm) !important; min-width: 0; padding: 3px 8px;
+    font-size: 13px; font-weight: 400; text-transform: none; color: var(--md-text-muted);
+    background: transparent; transition: color var(--md-motion-fast);
+  }
+  .MuiToggleButton-root:hover { background: transparent; color: var(--md-text-secondary); }
+  .MuiToggleButton-root.Mui-selected, .MuiToggleButton-root.Mui-selected:hover {
+    background: transparent; color: var(--md-text-primary); font-weight: 500;
+  }
 }
 @container workspace-page (max-width: 740px) {
   .desktop-workspace.layout .workspace-home-workspace { grid-template-columns: minmax(0, 1fr); }
