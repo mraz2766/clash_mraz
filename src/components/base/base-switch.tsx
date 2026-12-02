@@ -1,7 +1,8 @@
 import { styled } from '@mui/material/styles'
 import { default as MuiSwitch, SwitchProps } from '@mui/material/Switch'
 
-// Plush rounded pill toggle switch matching the Porcelain-Tactile surface tokens.
+// Compact toggle on the quiet neutral palette; the checked thumb takes the
+// primary contrast colour so it stays visible on the light dark-mode track.
 export const Switch = styled((props: SwitchProps) => (
   <MuiSwitch
     focusVisibleClassName="Mui-focusVisible"
@@ -9,8 +10,8 @@ export const Switch = styled((props: SwitchProps) => (
     {...props}
   />
 ))(({ theme }) => ({
-  width: 44,
-  height: 24,
+  width: 34,
+  height: 20,
   padding: 0,
   marginRight: 1,
   overflow: 'visible',
@@ -20,10 +21,9 @@ export const Switch = styled((props: SwitchProps) => (
     color: '#FFFFFF',
     transitionDuration: '180ms',
     '&:hover': { backgroundColor: 'transparent' },
-    '&:hover .MuiSwitch-thumb': { transform: 'scale(1.06)' },
     '&.Mui-checked': {
-      transform: 'translateX(20px)',
-      color: '#FFFFFF',
+      transform: 'translateX(14px)',
+      color: theme.palette.primary.contrastText,
       '& + .MuiSwitch-track': {
         backgroundColor: theme.palette.primary.main,
         opacity: 1,
@@ -45,13 +45,13 @@ export const Switch = styled((props: SwitchProps) => (
   },
   '& .MuiSwitch-thumb': {
     boxSizing: 'border-box',
-    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.22)',
-    width: 18,
-    height: 18,
+    boxShadow: '0 0 0 0.5px rgba(0, 0, 0, 0.08)',
+    width: 14,
+    height: 14,
     transition: 'transform var(--md-motion)',
   },
   '& .MuiSwitch-track': {
-    borderRadius: 12,
+    borderRadius: 10,
     border: 'none',
     boxSizing: 'border-box',
     backgroundColor: 'var(--md-surface-container)',

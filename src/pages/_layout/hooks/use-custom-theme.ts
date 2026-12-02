@@ -209,7 +209,7 @@ export const useCustomTheme = () => {
     }
 
     muiTheme = createTheme(muiTheme, {
-      shape: { borderRadius: 4 },
+      shape: { borderRadius: 6 },
       transitions: {
         duration: {
           shortest: desktopMotion.fast,
@@ -228,10 +228,10 @@ export const useCustomTheme = () => {
         h4: { fontSize: 20, fontWeight: 600 },
         h5: { fontSize: 20, fontWeight: 600 },
         h6: { fontSize: 14, fontWeight: 600 },
-        subtitle1: { fontSize: 14, fontWeight: 600 },
-        subtitle2: { fontSize: 13, fontWeight: 600 },
+        subtitle1: { fontSize: 14, fontWeight: 500 },
+        subtitle2: { fontSize: 13, fontWeight: 500 },
         body1: { fontSize: 14, fontWeight: 400 },
-        body2: { fontSize: 14, fontWeight: 400 },
+        body2: { fontSize: 13, fontWeight: 400 },
         caption: { fontSize: 12, fontWeight: 400 },
         button: { fontSize: 13, fontWeight: 500 },
       },

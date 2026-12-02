@@ -53,9 +53,9 @@ export const materialComponents: Components<Theme> = {
       root: {
         borderRadius: 'var(--radius-card)',
         backgroundColor: 'var(--surface-card-bg)',
-        backgroundImage: 'var(--surface-card-highlight)',
+        backgroundImage: 'none',
         borderColor: 'var(--surface-card-border)',
-        boxShadow: 'var(--surface-card-shadow)',
+        boxShadow: 'none',
       },
     },
   },
@@ -71,8 +71,8 @@ export const materialComponents: Components<Theme> = {
   MuiChip: {
     styleOverrides: {
       root: {
-        height: 24,
-        borderRadius: 'var(--radius-pill, 999px)',
+        height: 22,
+        borderRadius: 'var(--radius-sm)',
         fontSize: 12,
         fontWeight: 500,
       },
@@ -88,13 +88,14 @@ export const materialComponents: Components<Theme> = {
       paper: {
         borderRadius: 'var(--radius-card)',
         backgroundColor: 'var(--md-surface)',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.16)',
+        border: '1px solid var(--md-outline)',
+        boxShadow: 'var(--shadow-floating)',
       },
     },
   },
   MuiDialogTitle: {
     styleOverrides: {
-      root: { fontSize: 20, fontWeight: 600, padding: '24px 24px 16px' },
+      root: { fontSize: 16, fontWeight: 600, padding: '20px 24px 12px' },
     },
   },
   MuiDialogActions: {
@@ -107,13 +108,22 @@ export const materialComponents: Components<Theme> = {
     },
     styleOverrides: {
       paper: {
-        borderRadius: 'var(--radius-card)',
+        borderRadius: 'var(--radius-md)',
         border: '1px solid var(--md-outline)',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+        boxShadow: 'var(--shadow-floating)',
       },
     },
   },
-  MuiMenuItem: { styleOverrides: { root: { fontSize: 14, minHeight: 36 } } },
+  MuiMenuItem: {
+    styleOverrides: {
+      root: {
+        fontSize: 13,
+        minHeight: 30,
+        margin: '0 4px',
+        borderRadius: 'var(--radius-sm)',
+      },
+    },
+  },
   MuiSnackbar: {
     defaultProps: {
       anchorOrigin: { vertical: 'bottom', horizontal: 'right' },
@@ -122,13 +132,21 @@ export const materialComponents: Components<Theme> = {
   },
   MuiSnackbarContent: {
     styleOverrides: {
-      root: { borderRadius: 'var(--radius-card)', fontSize: 14 },
+      root: {
+        borderRadius: 'var(--radius-md)',
+        fontSize: 13,
+        boxShadow: 'var(--shadow-floating)',
+      },
     },
   },
   MuiTableCell: {
     styleOverrides: {
       root: { fontSize: 13, borderColor: 'var(--md-outline)' },
-      head: { backgroundColor: 'var(--md-surface-container)', fontWeight: 500 },
+      head: {
+        backgroundColor: 'transparent',
+        color: 'var(--md-text-secondary)',
+        fontWeight: 500,
+      },
     },
   },
   MuiTabs: {
@@ -146,7 +164,7 @@ export const materialComponents: Components<Theme> = {
     styleOverrides: {
       root: {
         borderRadius: 'var(--radius-control)',
-        transition: 'background-color 180ms cubic-bezier(0.2,0,0,1)',
+        transition: 'background-color var(--md-motion-fast)',
         '&:hover': { backgroundColor: 'var(--md-hover)' },
         '&:active': { backgroundColor: 'var(--md-pressed)' },
         '&.Mui-selected, &.Mui-selected:hover': {
