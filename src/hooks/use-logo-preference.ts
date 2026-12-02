@@ -8,9 +8,9 @@ const STORAGE_KEY = 'clash.ui.show-logo'
 const listeners = new Set<() => void>()
 const readPreference = () => {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === 'true'
+    return window.localStorage.getItem(STORAGE_KEY) !== 'false'
   } catch {
-    return false
+    return true
   }
 }
 

@@ -23,9 +23,9 @@ export const Switch = styled((props: SwitchProps) => (
     '&:hover': { backgroundColor: 'transparent' },
     '&.Mui-checked': {
       transform: 'translateX(14px)',
-      color: theme.palette.primary.contrastText,
+      color: '#FFFFFF',
       '& + .MuiSwitch-track': {
-        backgroundColor: theme.palette.primary.main,
+        backgroundColor: 'var(--accent-blue)',
         opacity: 1,
       },
       '&.Mui-disabled + .MuiSwitch-track': {

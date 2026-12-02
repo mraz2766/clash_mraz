@@ -5,9 +5,10 @@ import {
   IconButton,
   Skeleton,
   Tooltip,
+  Typography,
 } from '@mui/material'
-import { Feather } from 'lucide-react'
-import { Suspense, lazy, useState } from 'react'
+import { Feather, Zap } from 'lucide-react'
+import { Suspense, lazy, useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BasePage } from '@/components/base'
@@ -20,12 +21,16 @@ import {
 import { HomeProfileCard } from '@/components/home/home-profile-card'
 import { HomeReadouts } from '@/components/home/home-readouts'
 import { HomeStatusStrip } from '@/components/home/home-status-strip'
+import { RouteInspector } from '@/components/home/route-inspector'
 import ProxyControlSwitches from '@/components/shared/proxy-control-switches'
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useProfiles } from '@/hooks/use-profiles'
+import { useSystemProxyState } from '@/hooks/use-system-proxy-state'
+import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
 import { entry_lightweight_mode } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
+import { usePrivacyProbeStore } from '@/services/privacy-probe-store'
 
 const LazyTestCard = lazy(() =>
   import('@/components/home/test-card').then((module) => ({
@@ -48,18 +53,18 @@ const LazySystemInfoCard = lazy(() =>
   })),
 )
 
-// System proxy and TUN sit together, right-aligned beside the current exit.
+// System proxy and TUN sit together horizontally beside the current exit.
 const ConnectionToggles = () => {
   const { t } = useTranslation()
   return (
     <>
       <ProxyControlSwitches
         variant="compact"
+        label={t('settings.sections.system.toggles.tunMode')}
         onError={(error) => showNotice.error(error)}
       />
       <ProxyControlSwitches
         variant="compact"
-        label={t('settings.sections.system.toggles.tunMode')}
         onError={(error) => showNotice.error(error)}
       />
     </>
@@ -71,6 +76,17 @@ const HomePage = () => {
   const text = useDesktopText()
   const { verge } = useVerge()
   const { current, mutateProfiles } = useProfiles()
+  const { indicator: sysProxyActive } = useSystemProxyState()
+  const { isTunModeAvailable } = useSystemState()
+  const { status: privacyStatus } = usePrivacyProbeStore()
+
+  const speedTestRef = useRef<(() => void) | null>(null)
+  const [speedTesting, setSpeedTesting] = useState(false)
+  const [routeInspectorOpen, setRouteInspectorOpen] = useState(false)
+
+  const handleRegisterSpeedTest = useCallback((fn: (() => void) | null) => {
+    speedTestRef.current = fn
+  }, [])
 
   const homeCards =
     (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
@@ -82,8 +98,37 @@ const HomePage = () => {
     homeCards.clashinfo ||
     homeCards.systeminfo
 
+  const tunActive = Boolean(verge?.enable_tun_mode && isTunModeAvailable)
+  const mixedPort = verge?.verge_mixed_port ?? 6789
+  const modeSummary = tunActive
+    ? privacyStatus?.fakeIpEnabled && privacyStatus?.strictTunDns
+      ? text('TUN · DoH 0 泄露', 'TUN · Strict DoH')
+      : text('TUN 全机接管', 'TUN active')
+    : sysProxyActive
+      ? text(
+          `系统代理 127.0.0.1:${mixedPort}`,
+          `Sysproxy 127.0.0.1:${mixedPort}`,
+        )
+      : text('入口未开启', 'No proxy entry')
+
+  const modeTrailing = (
+    <Typography
+      component="span"
+      sx={{
+        display: { xs: 'none', sm: 'inline' },
+        fontSize: 12,
+        color: 'var(--md-text-muted)',
+        fontVariantNumeric: 'tabular-nums',
+      }}
+    >
+      {modeSummary}
+    </Typography>
+  )
+
   const toggles = homeCards.network ? <ConnectionToggles /> : null
-  const modeBar = homeCards.mode ? <ClashModeCard variant="underline" /> : null
+  const modeBar = homeCards.mode ? (
+    <ClashModeCard variant="underline" trailing={modeTrailing} />
+  ) : null
   const readouts = homeCards.traffic ? <HomeReadouts /> : null
   const profileCard = homeCards.profile ? (
     <HomeProfileCard current={current} onProfileUpdated={mutateProfiles} />
@@ -94,25 +139,86 @@ const HomePage = () => {
       title={t('home.page.title')}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <ButtonBase
+            onClick={() => setRouteInspectorOpen(true)}
+            sx={{
+              display: { xs: 'none', sm: 'inline-flex' },
+              alignItems: 'center',
+              height: 30,
+              px: 1.25,
+              borderRadius: '8px',
+              border: '1px solid var(--md-outline)',
+              bgcolor: 'var(--md-surface)',
+              color: 'text.secondary',
+              fontSize: 12,
+              fontWeight: 500,
+              transition: 'background-color var(--md-motion-fast)',
+              '&:hover': { bgcolor: 'var(--md-hover)', color: 'text.primary' },
+            }}
+          >
+            {text('查出口', 'Route check')}
+          </ButtonBase>
           <Tooltip title={t('home.page.tooltips.lightweightMode')}>
             <IconButton
               onClick={async () => await entry_lightweight_mode()}
               size="small"
-              sx={{ color: 'var(--md-text-muted)' }}
+              aria-label={t('home.page.tooltips.lightweightMode')}
+              sx={{
+                color: 'var(--md-text-muted)',
+                borderRadius: '8px',
+                border: '1px solid var(--md-outline)',
+                height: 30,
+                width: 30,
+              }}
             >
-              <Feather size={16} strokeWidth={1.8} />
+              <Feather size={14} strokeWidth={1.8} />
             </IconButton>
           </Tooltip>
+          {homeCards.proxy && (
+            <ButtonBase
+              onClick={() => speedTestRef.current?.()}
+              disabled={speedTesting}
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.75,
+                height: 30,
+                px: 1.5,
+                borderRadius: '8px',
+                bgcolor: 'var(--md-primary)',
+                color: 'var(--md-on-primary)',
+                fontSize: 12,
+                fontWeight: 500,
+                transition: 'opacity var(--md-motion-fast)',
+                '&:hover': { opacity: 0.9 },
+                '&:disabled': { opacity: 0.6 },
+              }}
+            >
+              <Zap size={13} strokeWidth={2} />
+              <span>
+                {speedTesting
+                  ? text('测速中…', 'Testing…')
+                  : text('测速', 'Speed test')}
+              </span>
+            </ButtonBase>
+          )}
         </Box>
       }
     >
-      <Box className="home-overview" sx={{ maxWidth: 880, pt: 0.5 }}>
+      <RouteInspector
+        open={routeInspectorOpen}
+        onOpenChange={setRouteInspectorOpen}
+        hideTrigger
+      />
+      <Box className="home-overview" sx={{ maxWidth: 920, pt: 0.5 }}>
         {homeCards.proxy ? (
           <CurrentProxyCard
             aside={toggles}
             modeBar={modeBar}
             statusStrip={<HomeStatusStrip />}
             profileCard={profileCard}
+            onRegisterSpeedTest={handleRegisterSpeedTest}
+            onTestingChange={setSpeedTesting}
           >
             {readouts}
           </CurrentProxyCard>

@@ -268,67 +268,17 @@ pub async fn get_privacy_guard_status() -> CmdResult<PrivacyGuardStatus> {
     })
 }
 
-#[tauri::command]
-pub async fn probe_dns_leak() -> CmdResult<DnsProbeResult> {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(1_u128, |d| d.as_nanos());
-    let token = format!("cv{:x}", nanos);
-    let url = format!("https://{token}.ipleak.net/json/");
+async fn fetch_probe_json(client: &reqwest::Client, url: &str) -> Result<serde_json::Value, String> {
+    let resp = client.get(url).send().await.map_err(|e| format!("探测请求失败: {e}"))?;
+    let body = resp.text().await.map_err(|e| format!("读取响应失败: {e}"))?;
+    serde_json::from_str(&body).map_err(|e| format!("解析响应失败: {e}"))
+}
 
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(6))
-        .build()
-        .stringify_err()?;
-
-    let resp = match client.get(&url).send().await {
-        Ok(r) => r,
-        Err(err) => {
-            return Ok(DnsProbeResult {
-                ok: false,
-                ip: None,
-                country: None,
-                country_code: None,
-                isp: None,
-                is_mainland_cn: false,
-                detail: format!("探测请求失败: {err}"),
-            });
-        }
-    };
-
-    let body = match resp.text().await {
-        Ok(t) => t,
-        Err(err) => {
-            return Ok(DnsProbeResult {
-                ok: false,
-                ip: None,
-                country: None,
-                country_code: None,
-                isp: None,
-                is_mainland_cn: false,
-                detail: format!("读取响应失败: {err}"),
-            });
-        }
-    };
-
-    let parsed: serde_json::Value = match serde_json::from_str(&body) {
-        Ok(v) => v,
-        Err(err) => {
-            return Ok(DnsProbeResult {
-                ok: false,
-                ip: None,
-                country: None,
-                country_code: None,
-                isp: None,
-                is_mainland_cn: false,
-                detail: format!("解析响应失败: {err}"),
-            });
-        }
-    };
-
+fn build_probe_result(parsed: &serde_json::Value, is_fallback: bool) -> DnsProbeResult {
     let ip = parsed.get("ip").and_then(serde_json::Value::as_str).map(str::to_owned);
     let country = parsed
         .get("country_name")
+        .or_else(|| parsed.get("country"))
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned);
     let country_code = parsed
@@ -337,6 +287,8 @@ pub async fn probe_dns_leak() -> CmdResult<DnsProbeResult> {
         .map(str::to_owned);
     let isp = parsed
         .get("isp_name")
+        .or_else(|| parsed.get("isp"))
+        .or_else(|| parsed.get("organization"))
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned);
     let is_mainland_cn = country_code
@@ -350,11 +302,13 @@ pub async fn probe_dns_leak() -> CmdResult<DnsProbeResult> {
         .unwrap_or("未知地区");
     let detail = if is_mainland_cn {
         format!("检测到境内出口 ({summary_loc})")
+    } else if is_fallback {
+        format!("出口 IP · {summary_loc} (备用源)")
     } else {
         format!("实测 0 泄露 · {summary_loc}")
     };
 
-    Ok(DnsProbeResult {
+    DnsProbeResult {
         ok: ip.is_some(),
         ip,
         country,
@@ -362,5 +316,46 @@ pub async fn probe_dns_leak() -> CmdResult<DnsProbeResult> {
         isp,
         is_mainland_cn,
         detail,
-    })
+    }
+}
+
+#[tauri::command]
+pub async fn probe_dns_leak() -> CmdResult<DnsProbeResult> {
+    let verge = Config::verge().await.latest_arc();
+    let tun_capable = crate::core::runstate::RUN_STATE.state().tun_capable();
+    let tun_active = verge.enable_tun_mode == Some(true) && tun_capable;
+    let sysproxy_active = verge.enable_system_proxy == Some(true);
+
+    let mut builder = reqwest::Client::builder()
+        .use_rustls_tls()
+        .timeout(std::time::Duration::from_secs(6));
+    if !tun_active && sysproxy_active {
+        let port = crate::config::MixedPort::effective().await;
+        if let Ok(proxy) = reqwest::Proxy::all(format!("http://127.0.0.1:{port}")) {
+            builder = builder.proxy(proxy);
+        }
+    }
+    let client = builder.build().stringify_err()?;
+
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(1_u128, |d| d.as_nanos());
+    let token = format!("cv{:x}", nanos);
+    let primary_url = format!("https://{token}.ipleak.net/json/");
+
+    match fetch_probe_json(&client, &primary_url).await {
+        Ok(parsed) => Ok(build_probe_result(&parsed, false)),
+        Err(primary_err) => match fetch_probe_json(&client, "https://api.ip.sb/geoip").await {
+            Ok(parsed) => Ok(build_probe_result(&parsed, true)),
+            Err(_) => Ok(DnsProbeResult {
+                ok: false,
+                ip: None,
+                country: None,
+                country_code: None,
+                isp: None,
+                is_mainland_cn: false,
+                detail: primary_err,
+            }),
+        },
+    }
 }

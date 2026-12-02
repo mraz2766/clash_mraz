@@ -221,13 +221,9 @@
     }
 
     .layout-content__left .the-logo {
-      flex: 1 0 58px;
-      margin-top: 10px;
-      margin-left: 10px;
-      padding-top: 5px;
-      padding-left: 10px;
-      padding-right: 20px;
-      padding-bottom: 16px;
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 0;
     }
 
     .layout-content__right .the-content {

@@ -1,115 +1,12 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { Gauge, Layers, ShieldCheck, Video } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useVerge } from '@/hooks/use-verge'
 import { useClashConfigData } from '@/providers/app-data-context'
-import {
-  getPrivacyGuardStatus,
-  probeDnsLeak,
-  type PrivacyGuardStatus,
-} from '@/services/cmds'
-
-interface ProbeState {
-  pending: boolean
-  label: string | null
-  tone: 'success' | 'warning' | 'error' | null
-}
-
-const isPrivateIpv4 = (ip: string) =>
-  /^10\./.test(ip) ||
-  /^192\.168\./.test(ip) ||
-  /^169\.254\./.test(ip) ||
-  /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
-
-const runWebRtcIceProbe = (timeoutMs = 3000): Promise<ProbeState> =>
-  new Promise((resolve) => {
-    if (typeof RTCPeerConnection === 'undefined') {
-      resolve({
-        pending: false,
-        label: 'WebRTC 不可用',
-        tone: 'warning',
-      })
-      return
-    }
-
-    let settled = false
-    const hosts = new Set<string>()
-    const srflx = new Set<string>()
-    const pc = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
-    })
-
-    const finish = () => {
-      if (settled) return
-      settled = true
-      try {
-        pc.close()
-      } catch {}
-
-      const leakedLocal = [...hosts].filter((ip) => isPrivateIpv4(ip))
-      if (leakedLocal.length > 0) {
-        resolve({
-          pending: false,
-          label: `发现内网候选 ${leakedLocal[0]}`,
-          tone: 'warning',
-        })
-        return
-      }
-      if (srflx.size > 0) {
-        resolve({
-          pending: false,
-          label: `实测无内网泄露 · ${[...srflx][0]}`,
-          tone: 'success',
-        })
-        return
-      }
-      resolve({
-        pending: false,
-        label: 'UDP 已阻断 · 无泄露',
-        tone: 'success',
-      })
-    }
-
-    const timer = window.setTimeout(finish, timeoutMs)
-    pc.onicecandidate = (event) => {
-      if (!event.candidate) {
-        window.clearTimeout(timer)
-        finish()
-        return
-      }
-      const line = event.candidate.candidate || ''
-      const match =
-        /candidate:\S+\s+\d+\s+\S+\s+\d+\s+([^\s]+)\s+\d+\s+typ\s+(host|srflx|relay)/i.exec(
-          line,
-        )
-      if (match) {
-        const addr = match[1]
-        const typ = match[2].toLowerCase()
-        if (typ === 'host' && /^\d+\.\d+\.\d+\.\d+$/.test(addr)) {
-          hosts.add(addr)
-        } else if (typ === 'srflx') {
-          srflx.add(addr)
-        }
-      }
-    }
-
-    try {
-      pc.createDataChannel('probe')
-      void pc
-        .createOffer()
-        .then((offer) => pc.setLocalDescription(offer))
-        .catch(() => {
-          window.clearTimeout(timer)
-          finish()
-        })
-    } catch {
-      window.clearTimeout(timer)
-      finish()
-    }
-  })
+import { usePrivacyProbeStore } from '@/services/privacy-probe-store'
 
 const toneColors = (
   tone: 'blue' | 'green' | 'amber' | 'red' | 'violet' | 'muted',
@@ -135,26 +32,15 @@ export const HomeStatusStrip = () => {
   const navigate = useNavigate()
   const { verge } = useVerge()
   const { clashConfig } = useClashConfigData()
-  const mountedRef = useRef(true)
 
-  const [status, setStatus] = useState<PrivacyGuardStatus | null>(null)
-  const [dnsProbe, setDnsProbe] = useState<ProbeState>({
-    pending: false,
-    label: null,
-    tone: null,
-  })
-  const [webrtcProbe, setWebrtcProbe] = useState<ProbeState>({
-    pending: false,
-    label: null,
-    tone: null,
-  })
-
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
+  const {
+    status,
+    dnsProbe,
+    webrtcProbe,
+    refreshPrivacyStatus,
+    runDnsAndExitIpProbe,
+    runWebRtcProbe,
+  } = usePrivacyProbeStore()
 
   const tunFlag = verge?.enable_tun_mode
   const sysproxyFlag = verge?.enable_system_proxy
@@ -162,61 +48,8 @@ export const HomeStatusStrip = () => {
   const mode = clashConfig?.mode?.toLowerCase() || 'rule'
 
   useEffect(() => {
-    let active = true
-    getPrivacyGuardStatus()
-      .then((res) => {
-        if (!active || !mountedRef.current) return
-        setStatus(res)
-        setDnsProbe({ pending: false, label: null, tone: null })
-        setWebrtcProbe({ pending: false, label: null, tone: null })
-      })
-      .catch((error) => {
-        console.warn(
-          '[HomeStatusStrip] failed to inspect privacy status:',
-          error,
-        )
-      })
-    return () => {
-      active = false
-    }
-  }, [tunFlag, sysproxyFlag, dnsFlag, mode])
-
-  const handleProbeDns = useCallback(async () => {
-    if (dnsProbe.pending) return
-    setDnsProbe({
-      pending: true,
-      label: text('正在探测…', 'Probing…'),
-      tone: null,
-    })
-    try {
-      const res = await probeDnsLeak()
-      if (!mountedRef.current) return
-      setDnsProbe({
-        pending: false,
-        label: res.detail,
-        tone: !res.ok || res.isMainlandCn ? 'error' : 'success',
-      })
-    } catch {
-      if (!mountedRef.current) return
-      setDnsProbe({
-        pending: false,
-        label: text('探测超时', 'Probe timed out'),
-        tone: 'warning',
-      })
-    }
-  }, [dnsProbe.pending, text])
-
-  const handleProbeWebRtc = useCallback(async () => {
-    if (webrtcProbe.pending) return
-    setWebrtcProbe({
-      pending: true,
-      label: text('正在探测…', 'Probing…'),
-      tone: null,
-    })
-    const res = await runWebRtcIceProbe()
-    if (!mountedRef.current) return
-    setWebrtcProbe(res)
-  }, [text, webrtcProbe.pending])
+    void refreshPrivacyStatus()
+  }, [tunFlag, sysproxyFlag, dnsFlag, mode, refreshPrivacyStatus])
 
   const dnsReady =
     Boolean(status?.tunActive) &&
@@ -224,25 +57,37 @@ export const HomeStatusStrip = () => {
     Boolean(status?.proxyNameserversOnly) &&
     Boolean(status?.strictTunDns)
 
+  const dnsToneState = dnsProbe.pending
+    ? null
+    : dnsProbe.result
+      ? !dnsProbe.result.ok || dnsProbe.result.isMainlandCn
+        ? 'error'
+        : 'success'
+      : dnsProbe.error
+        ? 'warning'
+        : null
+
   const dnsToneKey =
-    dnsProbe.tone === 'success'
+    dnsToneState === 'success'
       ? 'green'
-      : dnsProbe.tone === 'error'
+      : dnsToneState === 'error'
         ? 'red'
-        : dnsProbe.tone === 'warning'
+        : dnsToneState === 'warning'
           ? 'amber'
           : dnsReady
             ? 'blue'
             : 'amber'
-  const dnsSub =
-    dnsProbe.label ??
-    (status == null
-      ? text('读取配置中…', 'Checking…')
-      : dnsReady
-        ? text('配置就绪 · 点此实测', 'Ready · Click to probe')
-        : !status.tunActive
-          ? text('非 TUN 存在风险', 'Non-TUN risk')
-          : text('需检查 DNS 配置', 'Check DNS config'))
+  const dnsSub = dnsProbe.pending
+    ? text('正在探测…', 'Probing…')
+    : (dnsProbe.result?.detail ??
+      dnsProbe.error ??
+      (status == null
+        ? text('读取配置中…', 'Checking…')
+        : dnsReady
+          ? text('配置就绪 · 点此实测', 'Ready · Click to probe')
+          : !status.tunActive
+            ? text('非 TUN 存在风险', 'Non-TUN risk')
+            : text('需检查 DNS 配置', 'Check DNS config')))
 
   const rtcToneKey =
     webrtcProbe.tone === 'success'
@@ -252,15 +97,16 @@ export const HomeStatusStrip = () => {
         : status?.webrtcPolicyAligned
           ? 'violet'
           : 'amber'
-  const rtcSub =
-    webrtcProbe.label ??
-    (status == null
-      ? text('读取策略中…', 'Checking…')
-      : status.webrtcPolicyAligned
-        ? text('策略已同步 · 点此实测', 'Policy synced · Click to probe')
-        : status.webrtcGuardEnabled
-          ? text('浏览器策略未对齐', 'Browser policy drift')
-          : text('WebRTC 保护未启用', 'Guard disabled'))
+  const rtcSub = webrtcProbe.pending
+    ? text('正在探测…', 'Probing…')
+    : (webrtcProbe.label ??
+      (status == null
+        ? text('读取策略中…', 'Checking…')
+        : status.webrtcPolicyAligned
+          ? text('策略已同步 · 点此实测', 'Policy synced · Click to probe')
+          : status.webrtcGuardEnabled
+            ? text('浏览器策略未对齐', 'Browser policy drift')
+            : text('WebRTC 保护未启用', 'Guard disabled')))
 
   const directEnabled = Boolean(status?.directDohEnabled) && mode !== 'global'
   const cnToneKey =
@@ -290,12 +136,12 @@ export const HomeStatusStrip = () => {
       icon: ShieldCheck,
       tone: toneColors(dnsToneKey),
       subColor:
-        dnsProbe.tone === 'success'
+        dnsToneState === 'success'
           ? 'var(--accent-green)'
-          : dnsProbe.tone === 'error'
+          : dnsToneState === 'error'
             ? 'var(--accent-red)'
             : 'var(--md-text-muted)',
-      onClick: () => void handleProbeDns(),
+      onClick: () => void runDnsAndExitIpProbe(),
     },
     {
       key: 'webrtc',
@@ -307,7 +153,7 @@ export const HomeStatusStrip = () => {
         webrtcProbe.tone === 'success'
           ? 'var(--accent-green)'
           : 'var(--md-text-muted)',
-      onClick: () => void handleProbeWebRtc(),
+      onClick: () => void runWebRtcProbe(),
     },
     {
       key: 'direct',

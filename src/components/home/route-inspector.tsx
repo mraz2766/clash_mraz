@@ -15,9 +15,26 @@ import { useDesktopText } from '@/hooks/use-desktop-text'
 
 import { normalizeHost, matchesHost } from './route-inspector-model'
 
-export const RouteInspector = () => {
+interface RouteInspectorProps {
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  hideTrigger?: boolean
+}
+
+export const RouteInspector = ({
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+}: RouteInspectorProps = {}) => {
   const text = useDesktopText()
-  const [open, setOpen] = useState(false)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = controlledOpen ?? internalOpen
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) {
+      setInternalOpen(next)
+    }
+    onOpenChange?.(next)
+  }
   const [input, setInput] = useState('')
   const [host, setHost] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
@@ -31,21 +48,23 @@ export const RouteInspector = () => {
     : []
   return (
     <>
-      <Button
-        size="small"
-        onClick={() => setOpen(true)}
-        sx={{
-          mt: 1,
-          ml: -1,
-          minHeight: 26,
-          fontSize: 12,
-          fontWeight: 400,
-          color: 'var(--md-text-muted)',
-          '&:hover': { bgcolor: 'transparent', color: 'text.primary' },
-        }}
-      >
-        {text('检查网站出口', 'Inspect website route')}
-      </Button>
+      {!hideTrigger && (
+        <Button
+          size="small"
+          onClick={() => setOpen(true)}
+          sx={{
+            mt: 1,
+            ml: -1,
+            minHeight: 26,
+            fontSize: 12,
+            fontWeight: 400,
+            color: 'var(--md-text-muted)',
+            '&:hover': { bgcolor: 'transparent', color: 'text.primary' },
+          }}
+        >
+          {text('检查网站出口', 'Inspect website route')}
+        </Button>
+      )}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

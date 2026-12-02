@@ -1,12 +1,12 @@
-import {
-  CheckRounded,
-  DnsOutlined,
-  LanguageRounded,
-  PowerSettingsNewRounded,
-  SearchRounded,
-  TuneRounded,
-} from '@mui/icons-material'
 import { Box, InputBase, Modal, Typography } from '@mui/material'
+import {
+  Check,
+  FileStack,
+  Globe,
+  Power,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { m } from 'motion/react'
 import {
   type KeyboardEvent,
@@ -162,7 +162,7 @@ export default function CommandPalette({ onClose }: Props) {
       id: `mode:${mode}`,
       section: text('代理模式', 'Proxy mode'),
       label: t(`proxies.page.modes.${mode}`),
-      icon: <TuneRounded />,
+      icon: <SlidersHorizontal size={15} strokeWidth={1.8} />,
       current: currentMode === mode,
       run: async () => {
         try {
@@ -190,7 +190,7 @@ export default function CommandPalette({ onClose }: Props) {
           section: text('节点', 'Nodes'),
           label: member.name,
           detail: group.name,
-          icon: <LanguageRounded />,
+          icon: <Globe size={15} strokeWidth={1.8} />,
           current: group.now === member.name,
           run: () =>
             changeProxy(group.name, member.name, group.now, group.fixed),
@@ -208,7 +208,7 @@ export default function CommandPalette({ onClose }: Props) {
         label: systemProxyOn
           ? text(`关闭${systemProxyLabel}`, `Turn off ${systemProxyLabel}`)
           : text(`开启${systemProxyLabel}`, `Turn on ${systemProxyLabel}`),
-        icon: <PowerSettingsNewRounded />,
+        icon: <Power size={15} strokeWidth={1.8} />,
         run: () => actionsRef.current.toggleSystemProxy(),
       },
       {
@@ -217,7 +217,7 @@ export default function CommandPalette({ onClose }: Props) {
         label: tunOn
           ? text(`关闭${tunLabel}`, `Turn off ${tunLabel}`)
           : text(`开启${tunLabel}`, `Turn on ${tunLabel}`),
-        icon: <PowerSettingsNewRounded />,
+        icon: <Power size={15} strokeWidth={1.8} />,
         run: () => actionsRef.current.toggleTun(),
       },
     ]
@@ -228,7 +228,7 @@ export default function CommandPalette({ onClose }: Props) {
         id: `profile:${item.uid}`,
         section: text('订阅', 'Subscriptions'),
         label: item.name || item.uid,
-        icon: <DnsOutlined />,
+        icon: <FileStack size={15} strokeWidth={1.8} />,
         current: profiles?.current === item.uid,
         run: () => actionsRef.current.switchProfile(item.uid),
       }))
@@ -315,7 +315,11 @@ export default function CommandPalette({ onClose }: Props) {
           onClick={(event) => event.stopPropagation()}
         >
           <Box className="command-palette-search">
-            <SearchRounded sx={{ color: 'text.secondary' }} />
+            <Search
+              size={16}
+              strokeWidth={2}
+              style={{ color: 'var(--md-text-muted)' }}
+            />
             <InputBase
               autoFocus
               inputRef={inputRef}
@@ -386,7 +390,11 @@ export default function CommandPalette({ onClose }: Props) {
                     </span>
                   )}
                   {command.current && (
-                    <CheckRounded className="command-palette-check" />
+                    <Check
+                      size={15}
+                      strokeWidth={2.2}
+                      className="command-palette-check"
+                    />
                   )}
                 </div>
               </div>

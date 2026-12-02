@@ -34,17 +34,25 @@ import { LayoutItem } from '@/components/layout/layout-item'
 import { LayoutTraffic } from '@/components/layout/layout-traffic'
 import { NoticeManager } from '@/components/layout/notice-manager'
 import { ServiceMigrationDialog } from '@/components/layout/service-migration-dialog'
+import { SidebarQuotaCard } from '@/components/layout/sidebar-quota-card'
 import { SysproxyPrivilegeDialog } from '@/components/layout/sysproxy-privilege-dialog'
 import { UpdateButton } from '@/components/layout/update-button'
 import {
   WindowControls,
   WindowResizeHandles,
 } from '@/components/layout/window-controller'
+import { WorkspaceChromeContext } from '@/components/layout/workspace-chrome-context'
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useI18n } from '@/hooks/use-i18n'
 import { useLogoPreference } from '@/hooks/use-logo-preference'
+import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
+import { useCoreDataStatus, useProxiesData } from '@/providers/app-data-context'
+import {
+  ensureStartupPrivacyProbes,
+  usePrivacyProbeStore,
+} from '@/services/privacy-probe-store'
 import { useThemeMode } from '@/services/states'
 import getSystem from '@/utils/get-system'
 
@@ -107,6 +115,10 @@ const Layout = () => {
   const { t } = useTranslation()
   const { theme } = useCustomTheme()
   const { verge, mutateVerge, patchVerge } = useVerge()
+  const { proxyView } = useProxiesData()
+  const { isCoreDataPending } = useCoreDataStatus()
+  const { profiles } = useProfiles()
+  const { status: privacyStatus } = usePrivacyProbeStore()
   const { language } = verge ?? {}
   const navCollapsed = verge?.collapse_navbar ?? false
   const { showLogo } = useLogoPreference()
@@ -114,6 +126,11 @@ const Layout = () => {
   const text = useDesktopText()
   const navigate = useNavigate()
   const themeReady = useMemo(() => Boolean(theme), [theme])
+  const openCommandPalette = useCallback(() => setPaletteOpen(true), [])
+  const chromeValue = useMemo(
+    () => ({ openCommandPalette }),
+    [openCommandPalette],
+  )
 
   const [menuUnlocked, setMenuUnlocked] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -256,6 +273,11 @@ const Layout = () => {
   useLayoutEvents(handleNotice)
   usePendingFailures()
 
+  useEffect(() => {
+    if (isCoreDataPending || !proxyView) return
+    ensureStartupPrivacyProbes()
+  }, [isCoreDataPending, proxyView])
+
   // Warm the lazy page chunks once startup work has settled.
   useEffect(() => {
     const preload = () => {
@@ -278,6 +300,20 @@ const Layout = () => {
     }
   }, [language, switchLanguage])
 
+  const navBadges = useMemo<Record<string, number | undefined>>(() => {
+    const proxyCount = proxyView
+      ? Object.keys(proxyView.records).length
+      : undefined
+    const profileCount = (profiles?.items ?? []).filter(
+      (item) => item?.type === 'remote' || item?.type === 'local',
+    ).length
+    return {
+      '/proxies': proxyCount || undefined,
+      '/profile': profileCount || undefined,
+      '/rules': privacyStatus?.ruleCount || undefined,
+    }
+  }, [proxyView, profiles?.items, privacyStatus?.ruleCount])
+
   if (!themeReady) {
     return (
       <div
@@ -295,8 +331,7 @@ const Layout = () => {
     )
   }
 
-  // Navigation menu items
-  const navMenuItems = menuOrder.map((path, index) => {
+  const renderNavItem = (path: string, index: number) => {
     const item = navItemMap.get(path)
     if (!item) return null
 
@@ -308,13 +343,39 @@ const Layout = () => {
         disabled={!menuUnlocked}
       >
         {(sortable) => (
-          <LayoutItem to={item.path} icon={item.icon} sortable={sortable}>
+          <LayoutItem
+            to={item.path}
+            icon={item.icon}
+            badge={navBadges[item.path]}
+            sortable={sortable}
+          >
             {t(item.label)}
           </LayoutItem>
         )}
       </SortableItem>
     )
-  })
+  }
+
+  // Navigation menu items (grouped by OVERVIEW / NETWORK / SYSTEM in default expanded layout)
+  const navMenuItems =
+    !navCollapsed && !menuUnlocked && isDefaultOrder
+      ? (['OVERVIEW', 'NETWORK', 'SYSTEM'] as const).map((groupName) => {
+          const indices = menuOrder
+            .map((path, index) => ({
+              path,
+              index,
+              item: navItemMap.get(path),
+            }))
+            .filter(({ item }) => item?.group === groupName)
+          if (indices.length === 0) return null
+          return (
+            <div key={groupName} className="sidebar-nav-section">
+              <div className="sidebar-nav-heading">{groupName}</div>
+              {indices.map(({ path, index }) => renderNavItem(path, index))}
+            </div>
+          )
+        })
+      : menuOrder.map((path, index) => renderNavItem(path, index))
 
   return (
     <ThemeProvider theme={theme}>
@@ -367,64 +428,47 @@ const Layout = () => {
 
           <div className="layout-content">
             <div className="layout-content__left">
-              {(!navCollapsed || showLogo) && (
-                <div
-                  className="the-logo"
-                  data-show-logo={showLogo}
-                  data-tauri-drag-region="false"
-                >
-                  <div
-                    data-tauri-drag-region="true"
-                    style={{
-                      height: '30px',
-                      alignItems: 'center',
-                      gap: '8px',
-                      display: 'flex',
-                      justifyContent: 'flex-start',
-                    }}
-                  >
-                    {showLogo && <BrandSealMark />}
-                    <UpdateButton className="the-newbtn" />
-                  </div>
-                </div>
-              )}
-
               <div
-                className="workspace-window-toolbar"
-                data-tauri-drag-region="true"
+                className="sidebar-header"
+                data-tauri-drag-region={!navCollapsed}
               >
-                {!navCollapsed && (
-                  <button
-                    type="button"
-                    className="sidebar-search-pill"
-                    onClick={() => setPaletteOpen(true)}
-                    aria-label={text('搜索', 'Search')}
+                {(!navCollapsed || showLogo) && (
+                  <div
+                    className="the-logo"
+                    data-show-logo={showLogo}
+                    data-tauri-drag-region="false"
                   >
-                    <Search size={15} strokeWidth={1.8} />
-                    <span className="sidebar-search-label">
-                      {text('搜索命令与节点', 'Search commands')}
-                    </span>
-                    <kbd className="sidebar-search-kbd">
-                      {OS === 'macos' ? '⌘K' : 'Ctrl K'}
-                    </kbd>
-                  </button>
+                    <div
+                      className="the-logo-inner"
+                      data-tauri-drag-region="true"
+                    >
+                      {showLogo && <BrandSealMark />}
+                      {!navCollapsed && <UpdateButton className="the-newbtn" />}
+                    </div>
+                  </div>
                 )}
-                <Tooltip
-                  title={`${t(navCollapsed ? 'layout.components.navigation.menu.expandNavBar' : 'layout.components.navigation.menu.collapseNavBar')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}B)`}
+
+                <div
+                  className="workspace-window-toolbar"
+                  data-tauri-drag-region={!navCollapsed}
                 >
-                  <IconButton
-                    size="small"
-                    className="sidebar-toggle"
-                    onClick={handleToggleNavCollapsed}
-                    aria-label={t(
-                      navCollapsed
-                        ? 'layout.components.navigation.menu.expandNavBar'
-                        : 'layout.components.navigation.menu.collapseNavBar',
-                    )}
+                  <Tooltip
+                    title={`${t(navCollapsed ? 'layout.components.navigation.menu.expandNavBar' : 'layout.components.navigation.menu.collapseNavBar')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}B)`}
                   >
-                    <PanelLeft size={16} strokeWidth={1.6} />
-                  </IconButton>
-                </Tooltip>
+                    <IconButton
+                      size="small"
+                      className="sidebar-toggle"
+                      onClick={handleToggleNavCollapsed}
+                      aria-label={t(
+                        navCollapsed
+                          ? 'layout.components.navigation.menu.expandNavBar'
+                          : 'layout.components.navigation.menu.collapseNavBar',
+                      )}
+                    >
+                      <PanelLeft size={16} strokeWidth={1.6} />
+                    </IconButton>
+                  </Tooltip>
+                </div>
               </div>
 
               {menuUnlocked && (
@@ -536,16 +580,19 @@ const Layout = () => {
               <div className="the-traffic">
                 <LayoutTraffic />
               </div>
+              {!navCollapsed && <SidebarQuotaCard />}
             </div>
 
             <div className="layout-content__right">
               <div className="the-bar"></div>
               <div className="the-content">
-                <BaseErrorBoundary>
-                  <Suspense fallback={null}>
-                    <Outlet />
-                  </Suspense>
-                </BaseErrorBoundary>
+                <WorkspaceChromeContext value={chromeValue}>
+                  <BaseErrorBoundary>
+                    <Suspense fallback={null}>
+                      <Outlet />
+                    </Suspense>
+                  </BaseErrorBoundary>
+                </WorkspaceChromeContext>
               </div>
             </div>
           </div>

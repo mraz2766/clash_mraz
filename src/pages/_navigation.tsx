@@ -28,12 +28,13 @@ import {
   SettingPage,
   UnlockPage,
 } from './_lazy-pages'
-import { navigationItems } from './_navigation-meta'
+import { type NavGroup, navigationItems } from './_navigation-meta'
 import HomePage from './home'
 
 type NavigationItem = {
   label: (typeof navigationItems)[keyof typeof navigationItems]['label']
   path: string
+  group: NavGroup
   icon: ReactNode[]
   Component: ComponentType
 }

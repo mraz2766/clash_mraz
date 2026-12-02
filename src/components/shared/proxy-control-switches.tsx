@@ -1,12 +1,12 @@
-import {
-  DeleteForeverRounded,
-  PauseCircleOutlineRounded,
-  PlayCircleOutlineRounded,
-  SettingsRounded,
-  WarningRounded,
-} from '@mui/icons-material'
 import { Box, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
+import {
+  AlertTriangle,
+  PauseCircle,
+  PlayCircle,
+  Settings,
+  Trash2,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -89,14 +89,18 @@ const SwitchRow = ({
   }
 
   if (variant === 'compact') {
-    // Right-aligned label over a muted status line; the label opens settings.
+    // Prototype Option B horizontal bordered pill toggle card.
     return (
       <Box
+        className="surface-card"
         sx={{
-          display: 'flex',
+          display: 'inline-flex',
           alignItems: 'center',
-          justifyContent: 'flex-end',
-          gap: 1.25,
+          justifyContent: 'space-between',
+          gap: 1.5,
+          px: 1.5,
+          py: 0.85,
+          borderRadius: '12px',
           opacity: disabled ? 0.6 : 1,
         }}
       >
@@ -108,11 +112,11 @@ const SwitchRow = ({
           sx={{
             all: 'unset',
             cursor: 'pointer',
-            textAlign: 'right',
+            textAlign: 'left',
             minWidth: 0,
             '&:hover .switch-label': { color: 'text.primary' },
             '&:focus-visible': {
-              outline: '2px solid var(--md-primary)',
+              outline: '2px solid var(--accent-blue)',
               outlineOffset: 2,
               borderRadius: 'var(--radius-xs)',
             },
@@ -121,7 +125,12 @@ const SwitchRow = ({
           <Typography
             className="switch-label"
             noWrap
-            sx={{ fontSize: 13, lineHeight: 1.35, color: 'text.secondary' }}
+            sx={{
+              fontSize: 12.5,
+              fontWeight: 500,
+              lineHeight: 1.3,
+              color: 'text.primary',
+            }}
           >
             {label}
           </Typography>
@@ -130,7 +139,7 @@ const SwitchRow = ({
               noWrap
               sx={{
                 fontSize: 11,
-                lineHeight: 1.35,
+                lineHeight: 1.3,
                 color: warn ? 'warning.main' : 'var(--md-text-muted)',
                 fontVariantNumeric: 'tabular-nums',
               }}
@@ -160,9 +169,17 @@ const SwitchRow = ({
     >
       <Box sx={{ display: 'flex', alignItems: 'center' }}>
         {active ? (
-          <PlayCircleOutlineRounded sx={{ color: 'success.main', mr: 1 }} />
+          <PlayCircle
+            size={18}
+            strokeWidth={1.9}
+            style={{ color: 'var(--accent-green)', marginRight: 8 }}
+          />
         ) : (
-          <PauseCircleOutlineRounded sx={{ color: 'text.disabled', mr: 1 }} />
+          <PauseCircle
+            size={18}
+            strokeWidth={1.9}
+            style={{ color: 'var(--md-text-muted)', marginRight: 8 }}
+          />
         )}
         <Typography
           variant="subtitle1"
@@ -172,7 +189,7 @@ const SwitchRow = ({
         </Typography>
         <TooltipIcon
           title={infoTitle}
-          icon={SettingsRounded}
+          icon={Settings}
           onClick={onInfoClick}
           sx={{ ml: 1 }}
         />
@@ -277,7 +294,7 @@ const ProxyControlSwitches = ({
   return (
     <Box
       sx={{
-        width: '100%',
+        width: variant === 'compact' ? 'auto' : '100%',
         pr: variant !== 'row' || noRightPadding ? 0 : 2,
       }}
     >
@@ -314,7 +331,7 @@ const ProxyControlSwitches = ({
                   title={t(
                     'settings.sections.proxyControl.tooltips.tunUnavailable',
                   )}
-                  icon={WarningRounded}
+                  icon={AlertTriangle}
                   sx={{ color: 'warning.main', ml: 0.5 }}
                 />
               )}
@@ -323,7 +340,7 @@ const ProxyControlSwitches = ({
                   title={t(
                     'settings.sections.proxyControl.actions.uninstallService',
                   )}
-                  icon={DeleteForeverRounded}
+                  icon={Trash2}
                   color="secondary"
                   onClick={onUninstallService}
                   sx={{ ml: 1 }}

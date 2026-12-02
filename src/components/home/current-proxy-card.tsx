@@ -1,9 +1,17 @@
 /* eslint-disable @eslint-react/set-state-in-effect */
-import { Box, ButtonBase, Menu, MenuItem, Typography } from '@mui/material'
+import {
+  Box,
+  ButtonBase,
+  Menu,
+  MenuItem,
+  Tooltip,
+  Typography,
+} from '@mui/material'
 import { useLockFn } from 'ahooks'
 import {
   Check,
   ChevronDown,
+  Copy,
   Globe,
   RefreshCw,
   SlidersHorizontal,
@@ -34,6 +42,14 @@ import {
   useProxiesData,
 } from '@/providers/app-data-context'
 import delayManager from '@/services/delay'
+import {
+  getLastExitKey,
+  hasRunStartupSpeedTest,
+  markStartupSpeedTestDone,
+  runDnsAndExitIpProbe,
+  setLastExitKey,
+  usePrivacyProbeStore,
+} from '@/services/privacy-probe-store'
 import {
   findCurrentGroupMember,
   getRecord,
@@ -169,19 +185,185 @@ interface Props {
   aside?: ReactNode
   /** Rendered directly below the exit header (Option B underline mode bar). */
   modeBar?: ReactNode
+  /** Rendered on the right side of the underline mode bar. */
+  modeTrailing?: ReactNode
   /** Rendered between KPI readouts and the 2-up analytics row. */
   statusStrip?: ReactNode
   /** Rendered in the left column of the 2-up analytics row. */
   profileCard?: ReactNode
+  /** Registers the batch speed-test trigger for the unified top bar. */
+  onRegisterSpeedTest?: (fn: (() => void) | null) => void
+  /** Notifies parent when batch speed testing starts/finishes. */
+  onTestingChange?: (testing: boolean) => void
   /** Rendered between the exit+mode header and the status strip. */
   children?: ReactNode
+}
+
+const ExitIpPill = ({ isDirectMode }: { isDirectMode: boolean }) => {
+  const text = useDesktopText()
+  const { dnsProbe, runDnsAndExitIpProbe } = usePrivacyProbeStore()
+  const [copied, setCopied] = useState(false)
+
+  const ip = dnsProbe.result?.ip
+  const countryCode = dnsProbe.result?.countryCode
+  const country = dnsProbe.result?.country
+  const isp = dnsProbe.result?.isp
+  const isMainlandCn = Boolean(dnsProbe.result?.isMainlandCn)
+
+  const warnCn = isMainlandCn && !isDirectMode
+  const pillBg = warnCn
+    ? 'var(--accent-amber-soft)'
+    : 'var(--md-surface-subtle)'
+  const pillColor = warnCn ? 'var(--accent-amber)' : 'text.secondary'
+
+  const handleCopy = () => {
+    if (!ip) return
+    void navigator.clipboard?.writeText(ip).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1400)
+    })
+  }
+
+  if (dnsProbe.pending && !ip) {
+    return (
+      <Box
+        component="span"
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.6,
+          px: 1,
+          py: 0.25,
+          borderRadius: '999px',
+          fontSize: 11.5,
+          border: '1px solid var(--md-outline)',
+          bgcolor: 'var(--md-surface)',
+          color: 'var(--md-text-muted)',
+          flexShrink: 0,
+        }}
+      >
+        <Globe size={11} strokeWidth={1.9} />
+        <span>{text('探测出口 IP…', 'Detecting IP…')}</span>
+      </Box>
+    )
+  }
+
+  if (!ip) {
+    return (
+      <ButtonBase
+        onClick={() => void runDnsAndExitIpProbe()}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.6,
+          px: 1,
+          py: 0.25,
+          borderRadius: '999px',
+          fontSize: 11.5,
+          border: '1px solid var(--md-outline)',
+          bgcolor: 'var(--md-surface)',
+          color: 'var(--md-text-muted)',
+          flexShrink: 0,
+          '&:hover': { color: 'text.primary', bgcolor: 'var(--md-hover)' },
+        }}
+      >
+        <Globe size={11} strokeWidth={1.9} />
+        <span>
+          {text('出口 IP 未获取 · 重试', 'Exit IP unavailable · Retry')}
+        </span>
+      </ButtonBase>
+    )
+  }
+
+  const tooltipTitle = [country, isp].filter(Boolean).join(' · ') || ip
+
+  return (
+    <Box
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        borderRadius: '999px',
+        border: '1px solid var(--md-outline)',
+        bgcolor: pillBg,
+        color: pillColor,
+        fontSize: 11.5,
+        fontWeight: 500,
+        fontVariantNumeric: 'tabular-nums',
+        flexShrink: 0,
+        overflow: 'hidden',
+      }}
+    >
+      <Tooltip
+        title={
+          copied
+            ? text('已复制出口 IP', 'Copied')
+            : `${tooltipTitle} (${text('点击复制', 'Click to copy')})`
+        }
+      >
+        <ButtonBase
+          onClick={handleCopy}
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.6,
+            pl: 1,
+            pr: 0.65,
+            py: 0.25,
+            fontSize: 11.5,
+            fontWeight: 500,
+            color: 'inherit',
+            '&:hover': { bgcolor: 'var(--md-hover)' },
+          }}
+        >
+          <Globe size={11} strokeWidth={1.9} />
+          <span>
+            {copied
+              ? text('已复制', 'Copied')
+              : countryCode
+                ? `${countryCode} · ${ip}`
+                : ip}
+          </span>
+          {!copied && (
+            <Copy size={10} strokeWidth={1.8} style={{ opacity: 0.6 }} />
+          )}
+        </ButtonBase>
+      </Tooltip>
+      <Tooltip title={text('刷新出口 IP', 'Refresh exit IP')}>
+        <ButtonBase
+          onClick={() => void runDnsAndExitIpProbe()}
+          disabled={dnsProbe.pending}
+          aria-label={text('刷新出口 IP', 'Refresh exit IP')}
+          sx={{
+            px: 0.65,
+            py: 0.25,
+            color: 'var(--md-text-muted)',
+            borderLeft: '1px solid var(--md-outline-soft)',
+            '&:hover': { color: 'text.primary', bgcolor: 'var(--md-hover)' },
+          }}
+        >
+          <RefreshCw
+            size={10.5}
+            strokeWidth={2}
+            style={
+              dnsProbe.pending
+                ? { animation: 'workspace-spin 1s linear infinite' }
+                : undefined
+            }
+          />
+        </ButtonBase>
+      </Tooltip>
+    </Box>
+  )
 }
 
 export const CurrentProxyCard = ({
   aside,
   modeBar,
+  modeTrailing,
   statusStrip,
   profileCard,
+  onRegisterSpeedTest,
+  onTestingChange,
   children,
 }: Props) => {
   const text = useDesktopText()
@@ -507,6 +689,10 @@ export const CurrentProxyCard = ({
   ])
 
   const [testing, setTesting] = useState(false)
+  useEffect(() => {
+    onTestingChange?.(testing)
+  }, [testing, onTestingChange])
+
   const handleCheckDelay = useLockFn(async () => {
     const groupName = selectedGroupName
     if (!groupName || isDirectMode) return
@@ -536,6 +722,54 @@ export const CurrentProxyCard = ({
 
     refreshProxy()
   })
+
+  useEffect(() => {
+    onRegisterSpeedTest?.(() => {
+      void handleCheckDelay()
+    })
+    return () => onRegisterSpeedTest?.(null)
+  }, [handleCheckDelay, onRegisterSpeedTest])
+
+  // Auto-run batch latency test once on initial launch when proxies finish loading.
+  useEffect(() => {
+    if (
+      isDirectMode ||
+      !selectedGroupName ||
+      unsortedProxyOptions.length === 0
+    ) {
+      return
+    }
+    if (hasRunStartupSpeedTest()) return
+    const hasTestable = unsortedProxyOptions.some(
+      ({ member }) =>
+        isInteractableMember(member) &&
+        member.ref.name !== 'DIRECT' &&
+        member.ref.name !== 'REJECT',
+    )
+    if (!hasTestable) return
+    markStartupSpeedTestDone()
+    void handleCheckDelay()
+  }, [handleCheckDelay, isDirectMode, selectedGroupName, unsortedProxyOptions])
+
+  // Refresh Exit IP when the active exit node or mode actually changes after launch.
+  const exitKey =
+    proxyView && selectedGroupName
+      ? `${mode}:${selectedGroupName}:${isDirectMode ? 'DIRECT' : selectedProxyName}`
+      : ''
+  useEffect(() => {
+    if (!exitKey) return
+    const prevKey = getLastExitKey()
+    if (!prevKey) {
+      setLastExitKey(exitKey)
+      return
+    }
+    if (prevKey === exitKey) return
+    setLastExitKey(exitKey)
+    const timer = window.setTimeout(() => {
+      void runDnsAndExitIpProbe()
+    }, 450)
+    return () => window.clearTimeout(timer)
+  }, [exitKey])
 
   const proxyOptions = useMemo(
     () =>
@@ -684,6 +918,7 @@ export const CurrentProxyCard = ({
               sx={{
                 display: 'flex',
                 alignItems: 'center',
+                flexWrap: 'wrap',
                 gap: 1,
                 minWidth: 0,
               }}
@@ -705,24 +940,6 @@ export const CurrentProxyCard = ({
                   : selectedProxyName ||
                     t('home.components.currentProxy.labels.noActiveNode')}
               </Typography>
-              {!isCoreDataPending && selectedProxyName && (
-                <Box
-                  component="span"
-                  sx={{
-                    width: 18,
-                    height: 18,
-                    borderRadius: '999px',
-                    bgcolor: 'var(--accent-blue)',
-                    color: '#FFFFFF',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Check size={11} strokeWidth={3} />
-                </Box>
-              )}
               {pending ? (
                 <Typography
                   role="status"
@@ -731,13 +948,15 @@ export const CurrentProxyCard = ({
                   {text('正在切换至', 'Switching to')} {pending.proxyName}
                 </Typography>
               ) : (
-                currentMember &&
-                !isDirectMode && (
-                  <DelayPill
-                    delay={currentDelay}
-                    timeout={defaultLatencyTimeout}
-                  />
-                )
+                <>
+                  {currentMember && !isDirectMode && (
+                    <DelayPill
+                      delay={currentDelay}
+                      timeout={defaultLatencyTimeout}
+                    />
+                  )}
+                  <ExitIpPill isDirectMode={isDirectMode} />
+                </>
               )}
             </Box>
           </Box>
@@ -746,8 +965,10 @@ export const CurrentProxyCard = ({
             <Box
               sx={{
                 display: 'flex',
-                flexDirection: { xs: 'row', sm: 'column' },
+                flexDirection: 'row',
                 flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: { xs: 'flex-start', sm: 'flex-end' },
                 gap: 1,
                 flexShrink: 0,
               }}
@@ -758,6 +979,11 @@ export const CurrentProxyCard = ({
         </Box>
 
         {modeBar}
+        {!modeBar && modeTrailing && (
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            {modeTrailing}
+          </Box>
+        )}
       </Box>
 
       {children}
@@ -1115,13 +1341,6 @@ export const CurrentProxyCard = ({
               {text('快速切换', 'Quick switch')}
             </Typography>
             <Box sx={{ flex: 1 }} />
-            <ButtonBase
-              sx={linkSx}
-              onClick={handleCheckDelay}
-              disabled={testing}
-            >
-              {testing ? text('测速中…', 'Testing…') : text('测速', 'Test')}
-            </ButtonBase>
             <ButtonBase sx={linkSx} onClick={() => navigate('/proxies')}>
               {text('全部节点', 'All nodes')} →
             </ButtonBase>
