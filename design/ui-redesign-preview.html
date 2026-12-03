@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clash UI Redesign Prototype — Tessera Aesthetic</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .prototype-stage[data-theme="light"] {
+      --stage-bg: #E5E7EB;
+      --app-bg: #F8F9FB;
+      --sidebar-bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4F5F7;
+      --surface-hover: rgba(17, 24, 39, 0.04);
+      --border: #E5E7EB;
+      --border-soft: #F0F2F5;
+      --text-primary: #111827;
+      --text-secondary: #4B5563;
+      --text-muted: #6B7280;
+      --cta-bg: #18181B;
+      --cta-fg: #FFFFFF;
+      --accent-blue: #356CF4;
+      --accent-blue-soft: #EEF4FF;
+      --accent-green: #22A06B;
+      --accent-green-soft: #ECFDF5;
+      --accent-amber: #F2992E;
+      --accent-amber-soft: #FFF7EB;
+      --accent-red: #E05D54;
+      --accent-red-soft: #FEF2F1;
+      --accent-violet: #7C5CFC;
+      --accent-violet-soft: #F4F1FF;
+      --hatch-bg: repeating-linear-gradient(
+        -45deg,
+        transparent 0px,
+        transparent 5px,
+        rgba(17, 24, 39, 0.045) 5px,
+        rgba(17, 24, 39, 0.045) 6.5px
+      );
+      --aurora-wash: linear-gradient(
+        135deg,
+        rgba(252, 231, 243, 0.72) 0%,
+        rgba(224, 231, 255, 0.78) 44%,
+        rgba(219, 234, 254, 0.72) 72%,
+        rgba(254, 243, 199, 0.65) 100%
+      );
+      --aurora-bar: linear-gradient(90deg, #F472B6 0%, #8B5CF6 40%, #2563EB 74%, #F59E0B 100%);
+      --shadow-shell: 0 24px 60px -16px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(17, 24, 39, 0.06);
+      --shadow-pop: 0 16px 38px -10px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(17, 24, 39, 0.07);
+      --kbd-bg: #FFFFFF;
+      --kbd-border: #E5E7EB;
+    }
+
+    .prototype-stage[data-theme="dark"] {
+      --stage-bg: #07090D;
+      --app-bg: #0C0E12;
+      --sidebar-bg: #101319;
+      --surface: #151922;
+      --surface-subtle: #1B202C;
+      --surface-hover: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-soft: rgba(255, 255, 255, 0.05);
+      --text-primary: #F3F4F6;
+      --text-secondary: #9CA3AF;
+      --text-muted: #9CA3AF;
+      --cta-bg: #F3F4F6;
+      --cta-fg: #111827;
+      --accent-blue: #5B8CFF;
+      --accent-blue-soft: rgba(91, 140, 255, 0.16);
+      --accent-green: #34C386;
+      --accent-green-soft: rgba(52, 195, 134, 0.16);
+      --accent-amber: #F5AE4C;
+      --accent-amber-soft: rgba(245, 174, 76, 0.16);
+      --accent-red: #EE766E;
+      --accent-red-soft: rgba(238, 118, 110, 0.16);
+      --accent-violet: #A18BFF;
+      --accent-violet-soft: rgba(161, 139, 255, 0.16);
+      --hatch-bg: repeating-linear-gradient(
+        -45deg,
+        transparent 0px,
+        transparent 5px,
+        rgba(255, 255, 255, 0.055) 5px,
+        rgba(255, 255, 255, 0.055) 6.5px
+      );
+      --aurora-wash: linear-gradient(
+        135deg,
+        rgba(236, 72, 153, 0.18) 0%,
+        rgba(99, 102, 241, 0.22) 48%,
+        rgba(37, 99, 235, 0.18) 76%,
+        rgba(245, 158, 11, 0.14) 100%
+      );
+      --aurora-bar: linear-gradient(90deg, #EC4899 0%, #8B5CF6 40%, #3B82F6 74%, #FBBF24 100%);
+      --shadow-shell: 0 28px 70px -16px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-pop: 0 18px 44px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      --kbd-bg: #232938;
+      --kbd-border: rgba(255, 255, 255, 0.12);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .surface-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .kpi-tint-blue {
+      background-image: radial-gradient(circle at 96% 8%, var(--accent-blue-soft) 0%, transparent 48%);
+    }
+    .kpi-tint-amber {
+      background-image: radial-gradient(circle at 96% 8%, var(--accent-amber-soft) 0%, transparent 48%);
+    }
+    .kpi-tint-violet {
+      background-image: radial-gradient(circle at 96% 8%, var(--accent-violet-soft) 0%, transparent 48%);
+    }
+
+    .hatch-surface {
+      background-color: var(--surface-subtle);
+      background-image: var(--hatch-bg);
+    }
+
+    .switch-track {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--border);
+      transition: background-color 140ms ease;
+      flex-shrink: 0;
+    }
+    .switch-track[data-on="true"] {
+      background: var(--accent-blue);
+    }
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      transition: transform 140ms ease;
+    }
+    .switch-track[data-on="true"] .switch-thumb {
+      transform: translateX(16px);
+    }
+
+    .nav-scroll::-webkit-scrollbar,
+    .main-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .nav-scroll::-webkit-scrollbar-thumb,
+    .main-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="stage" class="prototype-stage min-h-screen px-3 py-4 sm:px-6 sm:py-6 transition-colors duration-150" style="background: var(--stage-bg); color: var(--text-primary);" data-theme="light">
+    <!-- Stage Controls -->
+    <div class="mx-auto max-w-[1140px] mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center p-1 rounded-lg border" style="background: var(--surface); border-color: var(--border);">
+          <button type="button" data-action="set-theme" data-value="light" class="theme-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">浅色 Tessera</button>
+          <button type="button" data-action="set-theme" data-value="dark" class="theme-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">深色 Obsidian</button>
+        </div>
+        <div class="inline-flex items-center p-1 rounded-lg border" style="background: var(--surface); border-color: var(--border);">
+          <button type="button" data-action="set-width" data-value="960" class="width-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">紧凑 960px</button>
+          <button type="button" data-action="set-width" data-value="1120" class="width-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">宽屏 1120px</button>
+        </div>
+        <div class="inline-flex items-center p-1 rounded-lg border" style="background: var(--surface); border-color: var(--border);">
+          <button type="button" data-action="set-exit-style" data-value="console" class="exit-style-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">方案 A：一体控制台</button>
+          <button type="button" data-action="set-exit-style" data-value="editorial" class="exit-style-btn px-3 py-1 rounded-md text-xs font-medium transition-colors">方案 B：轻盈页头栏</button>
+        </div>
+        <button type="button" data-action="toggle-sidebar" class="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors" style="background: var(--surface); border-color: var(--border); color: var(--text-secondary);">
+          侧栏展开 / 折叠 · Ctrl+B
+        </button>
+      </div>
+      <div class="text-xs px-3 py-1.5 rounded-full border" style="background: var(--surface); border-color: var(--border); color: var(--text-secondary);">
+        可交互：点击节点/延迟柱切换 · 测速 · 开关 TUN · 关闭连接 · Ctrl+K 命令面板
+      </div>
+    </div>
+
+    <!-- Desktop Window Shell -->
+    <div id="window-shell" class="mx-auto w-full rounded-2xl overflow-hidden transition-all duration-150 relative" style="max-width: 960px; background: var(--app-bg); box-shadow: var(--shadow-shell);">
+      <div class="flex min-h-[680px]">
+        <!-- Left Sidebar -->
+        <aside id="sidebar" class="shrink-0 flex flex-col border-r transition-all duration-150" style="width: 212px; background: var(--sidebar-bg); border-color: var(--border);">
+          <!-- Logo + Collapse (Expanded: Logo + Title + Toggle in one row; Collapsed: Logo on top, Toggle cleanly below) -->
+          <div id="sidebar-header" class="px-3 pt-3 pb-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <svg class="shrink-0" width="26" height="26" viewBox="0 0 256 256" role="img" aria-label="Clash">
+                <path d="M 220 104 V 180 A 40 40 0 0 1 180 220 H 76 A 40 40 0 0 1 36 180 V 76 A 40 40 0 0 1 76 36 H 152" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" />
+                <line x1="82" y1="164" x2="146" y2="92" stroke="currentColor" stroke-width="28" stroke-linecap="round" />
+                <circle cx="168" cy="160" r="20" fill="#C93B2B" />
+              </svg>
+              <span id="sidebar-brand-title" class="text-sm font-semibold tracking-tight truncate">Clash</span>
+            </div>
+            <button type="button" data-action="toggle-sidebar" title="折叠/展开侧栏 (Ctrl+B)" class="p-1.5 rounded-md transition-colors hover:opacity-80" style="color: var(--text-muted);" aria-label="切换侧栏">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                <rect x="2" y="3" width="12" height="10" rx="2" />
+                <path d="M6.5 3v10" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Navigation -->
+          <nav id="sidebar-nav" class="nav-scroll flex-1 overflow-y-auto px-2.5 py-1 space-y-3"></nav>
+
+          <!-- Bottom Subscription Quota Mini-Card (hidden when collapsed) -->
+          <div id="sidebar-quota-card" class="p-2.5 pt-1">
+            <div class="p-3 rounded-xl border" style="background: var(--surface-subtle); border-color: var(--border);">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold" style="color: var(--text-primary);">剩余 20 天</span>
+                <span class="text-xs px-1.5 py-0.5 rounded font-medium" style="background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary);">TUIC</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full overflow-hidden mb-2" style="background: var(--border);">
+                <div class="h-full rounded-full" style="width: 25%; background: var(--aurora-bar);"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="truncate" style="color: var(--text-muted);" id="sidebar-profile-name">tuic.yaml</span>
+                <button type="button" data-action="update-profile" class="font-medium shrink-0 hover:underline" style="color: var(--accent-blue);">更新</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Workspace Column -->
+        <div class="flex-1 min-w-0 flex flex-col">
+          <!-- Unified Top Bar -->
+          <header class="h-[52px] shrink-0 px-4 sm:px-5 border-b flex items-center justify-between gap-3" style="background: var(--sidebar-bg); border-color: var(--border);">
+            <div class="flex items-center gap-1.5 text-xs min-w-0 shrink-0">
+              <span style="color: var(--text-muted);">Clash</span>
+              <span style="color: var(--text-muted);">/</span>
+              <span id="topbar-breadcrumb" class="font-semibold truncate" style="color: var(--text-primary);">首页</span>
+            </div>
+
+            <button type="button" data-action="open-palette" class="flex-1 max-w-[300px] h-8 px-2.5 rounded-lg border flex items-center gap-2 text-xs transition-colors" style="background: var(--surface-subtle); border-color: var(--border); color: var(--text-muted);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+              <span class="flex-1 text-left truncate">搜索命令与节点…</span>
+              <kbd class="px-1.5 py-0.5 rounded text-xs font-medium border hidden sm:inline-block" style="background: var(--kbd-bg); border-color: var(--kbd-border); color: var(--text-secondary);">Ctrl K</kbd>
+            </button>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="topbar-secondary-btn" type="button" data-action="secondary-cta" class="h-8 px-2.5 rounded-lg border text-xs font-medium hidden sm:inline-flex items-center gap-1.5 transition-colors hover:bg-[var(--surface-hover)]" style="background: var(--surface); border-color: var(--border); color: var(--text-secondary);">
+                <span id="topbar-secondary-label">查出口</span>
+              </button>
+              <button id="topbar-cta" type="button" data-action="primary-cta" class="h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-opacity hover:opacity-90" style="background: var(--cta-bg); color: var(--cta-fg);">
+                <span id="topbar-cta-icon" class="inline-flex items-center"></span>
+                <span id="topbar-cta-label">测速</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Main Content -->
+          <main id="main-content" class="main-scroll flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></main>
+        </div>
+      </div>
+
+      <!-- Group Switcher Popover -->
+      <div id="group-menu" class="hidden absolute z-30 w-52 py-1 rounded-xl" style="background: var(--surface); box-shadow: var(--shadow-pop);"></div>
+
+      <!-- Command Palette Modal -->
+      <div id="palette-modal" class="hidden absolute inset-0 z-40 flex items-start justify-center pt-16 px-4" style="background: rgba(15, 23, 42, 0.35);">
+        <div class="w-full max-w-[480px] rounded-xl overflow-hidden" style="background: var(--surface); box-shadow: var(--shadow-pop);">
+          <div class="flex items-center gap-2.5 px-3.5 py-2.5 border-b" style="border-color: var(--border);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <input id="palette-input" type="text" placeholder="输入节点名、页面或动作…" class="flex-1 bg-transparent outline-none text-xs" style="color: var(--text-primary);" />
+            <button type="button" data-action="close-palette" class="text-xs px-1.5 py-0.5 rounded border" style="border-color: var(--border); color: var(--text-muted);">Esc</button>
+          </div>
+          <div id="palette-list" class="max-h-[300px] overflow-y-auto p-1.5 space-y-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-150 absolute bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-2" style="background: var(--cta-bg); color: var(--cta-fg); box-shadow: var(--shadow-pop);">
+        <span class="w-2 h-2 rounded-full" style="background: var(--accent-green);"></span>
+        <span id="toast-text">已切换</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      theme: 'light',
+      width: 960,
+      exitStyle: 'editorial',
+      sidebarCollapsed: false,
+      page: 'home',
+      homeTab: 'summary',
+      feedTab: 'quick',
+      connFilter: 'all',
+      connSearch: '',
+      ruleFilter: 'all',
+      mode: 'rule',
+      tunEnabled: true,
+      sysProxyEnabled: false,
+      dnsZeroLeak: true,
+      dnsProbeResult: null,
+      webrtcProbeResult: null,
+      selectedGroup: '节点选择',
+      testing: false,
+      groups: {
+        '节点选择': {
+          type: 'Selector',
+          icon: 'sliders',
+          now: '日　本3',
+          nodes: [
+            { name: '日　本3', region: 'JP · 东京', proto: 'TUIC', delay: 48 },
+            { name: '日　本1', region: 'JP · 东京', proto: 'TUIC', delay: 68 },
+            { name: '新加坡1', region: 'SG · 狮城', proto: 'TUIC', delay: 92 },
+            { name: '香　港1', region: 'HK · 香港', proto: 'TUIC', delay: 124 },
+            { name: '美　国1', region: 'US · 圣何塞', proto: 'TUIC', delay: 168 },
+            { name: '日　本2', region: 'JP · 大阪', proto: 'TUIC', delay: 71 },
+            { name: '新加坡2', region: 'SG · 狮城', proto: 'TUIC', delay: 118 },
+            { name: '韩　国1', region: 'KR · 首尔', proto: 'TUIC', delay: 88 }
+          ]
+        },
+        '自动选择': {
+          type: 'URLTest',
+          icon: 'refresh',
+          now: '日　本1',
+          nodes: [
+            { name: '日　本1', region: 'JP · 东京', proto: 'TUIC', delay: 52 },
+            { name: '日　本3', region: 'JP · 东京', proto: 'TUIC', delay: 48 },
+            { name: '新加坡1', region: 'SG · 狮城', proto: 'TUIC', delay: 84 },
+            { name: '香　港1', region: 'HK · 香港', proto: 'TUIC', delay: 54 }
+          ]
+        },
+        '国外媒体': {
+          type: 'Selector',
+          icon: 'globe',
+          now: '新加坡1',
+          nodes: [
+            { name: '新加坡1', region: 'SG · 狮城', proto: 'TUIC', delay: 84 },
+            { name: '日　本3', region: 'JP · 东京', proto: 'TUIC', delay: 48 },
+            { name: '美　国1', region: 'US · 圣何塞', proto: 'TUIC', delay: 168 }
+          ]
+        }
+      },
+      connections: [
+        { id: 'c1', host: 'api.anthropic.com:443', rule: 'DomainSuffix(anthropic.com)', out: '日　本3', kind: 'proxy', time: '刚刚', traffic: '1.8 MB' },
+        { id: 'c2', host: 'www.bilibili.com:443', rule: 'DomainSuffix(bilibili.com)', out: 'DIRECT', kind: 'direct', time: '12秒前', traffic: '14.2 MB' },
+        { id: 'c3', host: 'github.com:443', rule: 'DomainSuffix(github.com)', out: '日　本3', kind: 'proxy', time: '28秒前', traffic: '4.6 MB' },
+        { id: 'c4', host: 'www.zhihu.com:443', rule: 'DomainSuffix(zhihu.com)', out: 'DIRECT', kind: 'direct', time: '1分钟前', traffic: '920 KB' },
+        { id: 'c5', host: 'generativelanguage.googleapis.com:443', rule: 'DomainSuffix(googleapis.com)', out: '日　本3', kind: 'proxy', time: '2分钟前', traffic: '3.1 MB' },
+        { id: 'c6', host: 'browser-intake-us5.datadoghq.com:443', rule: 'Domain(datadoghq)', out: 'REJECT', kind: 'reject', time: '3分钟前', traffic: '0 B' }
+      ],
+      rules: [
+        { layer: 'Layer 1', type: 'GEOSITE', payload: 'private', target: 'DIRECT', kind: 'direct' },
+        { layer: 'Layer 2', type: 'DOMAIN', payload: 'browser-intake-us5.datadoghq.com', target: 'REJECT', kind: 'reject' },
+        { layer: 'Layer 3', type: 'DOMAIN-SUFFIX', payload: 'anthropic.com / openai.com / google.com', target: '节点选择', kind: 'proxy' },
+        { layer: 'Layer 4', type: 'DOMAIN-SUFFIX', payload: 'bilibili.com / taobao.com / zhihu.com', target: 'DIRECT', kind: 'direct' },
+        { layer: 'Layer 5', type: 'GEOSITE', payload: 'github / youtube / telegram', target: '节点选择', kind: 'proxy' },
+        { layer: 'Layer 6', type: 'GEOSITE', payload: 'cn', target: 'DIRECT', kind: 'direct' },
+        { layer: 'Layer 7', type: 'GEOIP / MATCH', payload: 'CN -> DIRECT · 其余 -> 节点选择', target: '节点选择', kind: 'proxy' }
+      ],
+      logs: [
+        { level: 'INFO', time: '18:16:04', msg: '[TCP] www.bilibili.com:443 match DomainSuffix(bilibili.com) using DIRECT (36ms)' },
+        { level: 'INFO', time: '18:16:09', msg: '[TCP] api.anthropic.com:443 match DomainSuffix(anthropic.com) using 节点选择[日　本3]' },
+        { level: 'INFO', time: '18:16:12', msg: '[DNS] direct-nameserver resolved www.baidu.com -> 36.152.44.132 via 223.5.5.5#DIRECT' },
+        { level: 'WARN', time: '18:16:18', msg: '[TCP] browser-intake-us5.datadoghq.com:443 match Domain() using REJECT' }
+      ]
+    };
+
+    const LUCIDE_PATHS = {
+      sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+      refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+      globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+      zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+      plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+      x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
+      chevronDown: '<path d="m6 9 6 6 6-6"/>',
+      shieldCheck: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+      gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+      layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+      activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+      video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+      arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'
+    };
+
+    function icon(name, size = 14, strokeWidth = 1.8) {
+      const paths = LUCIDE_PATHS[name] || '';
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true">${paths}</svg>`;
+    }
+
+    const PAGES = [
+      { id: 'home', label: '首页', group: 'OVERVIEW', badge: () => null },
+      { id: 'proxies', label: '代理', group: 'OVERVIEW', badge: () => String(Object.values(state.groups).reduce((n, g) => n + g.nodes.length, 0)) },
+      { id: 'profiles', label: '订阅', group: 'OVERVIEW', badge: () => '1' },
+      { id: 'connections', label: '连接', group: 'NETWORK', badge: () => String(state.connections.length) },
+      { id: 'rules', label: '规则', group: 'NETWORK', badge: () => '1962' },
+      { id: 'logs', label: '日志', group: 'NETWORK', badge: () => null },
+      { id: 'settings', label: '设置', group: 'SYSTEM', badge: () => null }
+    ];
+
+    const NAV_ICONS = {
+      home: '<path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5Z"/>',
+      proxies: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+      profiles: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h6"/>',
+      connections: '<path d="M7 17 17 7M7 7h10v10"/>',
+      rules: '<path d="M4 6h16M4 12h10M4 18h14"/>',
+      logs: '<path d="M5 5h14v14H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 1900);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function delayTone(ms) {
+      if (ms <= 65) return { color: 'var(--accent-green)', bg: 'var(--accent-green-soft)', bar: 'var(--accent-green)' };
+      if (ms <= 105) return { color: 'var(--accent-blue)', bg: 'var(--accent-blue-soft)', bar: 'var(--accent-blue)' };
+      if (ms <= 150) return { color: 'var(--accent-amber)', bg: 'var(--accent-amber-soft)', bar: 'var(--accent-amber)' };
+      return { color: 'var(--accent-red)', bg: 'var(--accent-red-soft)', bar: 'var(--accent-red)' };
+    }
+
+    function currentGroupObj() {
+      return state.groups[state.selectedGroup] || state.groups['节点选择'];
+    }
+
+    function selectNode(nodeName, groupName = state.selectedGroup) {
+      const grp = state.groups[groupName];
+      if (!grp) return;
+      grp.now = nodeName;
+      state.selectedGroup = groupName;
+      showToast(`已切换至 ${nodeName}`);
+      render();
+    }
+
+    function runSpeedTest() {
+      if (state.testing) return;
+      state.testing = true;
+      render();
+      setTimeout(() => {
+        Object.values(state.groups).forEach((g) => {
+          g.nodes.forEach((n) => {
+            const delta = Math.floor(Math.random() * 19) - 9;
+            n.delay = Math.max(28, Math.min(220, n.delay + delta));
+          });
+        });
+        state.testing = false;
+        showToast('已完成延迟测速');
+        render();
+      }, 450);
+    }
+
+    function renderStageControls() {
+      document.getElementById('stage').dataset.theme = state.theme;
+      document.getElementById('window-shell').style.maxWidth = `${state.width}px`;
+
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        const active = btn.dataset.value === state.theme;
+        btn.style.background = active ? 'var(--cta-bg)' : 'transparent';
+        btn.style.color = active ? 'var(--cta-fg)' : 'var(--text-secondary)';
+      });
+
+      document.querySelectorAll('.width-btn').forEach((btn) => {
+        const active = Number(btn.dataset.value) === state.width;
+        btn.style.background = active ? 'var(--cta-bg)' : 'transparent';
+        btn.style.color = active ? 'var(--cta-fg)' : 'var(--text-secondary)';
+      });
+
+      document.querySelectorAll('.exit-style-btn').forEach((btn) => {
+        const active = btn.dataset.value === state.exitStyle;
+        btn.style.background = active ? 'var(--cta-bg)' : 'transparent';
+        btn.style.color = active ? 'var(--cta-fg)' : 'var(--text-secondary)';
+      });
+    }
+
+    function renderSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const header = document.getElementById('sidebar-header');
+      const title = document.getElementById('sidebar-brand-title');
+      const quotaCard = document.getElementById('sidebar-quota-card');
+      const nav = document.getElementById('sidebar-nav');
+
+      sidebar.style.width = state.sidebarCollapsed ? '64px' : '212px';
+      title.classList.toggle('hidden', state.sidebarCollapsed);
+      quotaCard.classList.toggle('hidden', state.sidebarCollapsed);
+
+      if (state.sidebarCollapsed) {
+        header.className = 'pt-3 pb-1 flex flex-col items-center gap-1.5';
+      } else {
+        header.className = 'px-3.5 pt-3 pb-2 flex items-center justify-between gap-2';
+      }
+
+      let html = '';
+      if (state.sidebarCollapsed) {
+        html += `
+          <button type="button" data-action="open-palette" title="搜索命令与节点 (Ctrl+K)" class="w-10 h-10 mx-auto rounded-lg flex items-center justify-center transition-colors" style="color: var(--text-secondary);">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+          </button>
+        `;
+      }
+
+      const groups = ['OVERVIEW', 'NETWORK', 'SYSTEM'];
+      groups.forEach((grp) => {
+        const items = PAGES.filter((p) => p.group === grp);
+        if (!state.sidebarCollapsed) {
+          html += `<div class="px-2 pt-1.5 pb-1 text-xs font-semibold tracking-wider" style="color: var(--text-muted);">${grp}</div>`;
+        }
+        html += `<div class="space-y-0.5">`;
+        items.forEach((item) => {
+          const active = state.page === item.id;
+          const badge = item.badge();
+          if (state.sidebarCollapsed) {
+            html += `
+              <button type="button" data-action="nav" data-value="${item.id}" title="${item.label}" class="w-10 h-10 mx-auto rounded-lg flex items-center justify-center transition-colors" style="background: ${active ? 'var(--surface-subtle)' : 'transparent'}; color: ${active ? 'var(--text-primary)' : 'var(--text-secondary)'};">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[item.id]}</svg>
+              </button>
+            `;
+          } else {
+            html += `
+              <button type="button" data-action="nav" data-value="${item.id}" class="w-full h-8 px-2.5 rounded-lg flex items-center gap-2.5 text-xs transition-colors" style="background: ${active ? 'var(--surface-subtle)' : 'transparent'}; color: ${active ? 'var(--text-primary)' : 'var(--text-secondary)'}; font-weight: ${active ? '600' : '400'};">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: ${active ? 'var(--accent-blue)' : 'var(--text-muted)'};">${NAV_ICONS[item.id]}</svg>
+                <span class="flex-1 text-left truncate">${item.label}</span>
+                ${badge ? `<span class="tabular-nums text-xs px-1.5 py-0.5 rounded-md" style="background: ${active ? 'var(--surface)' : 'transparent'}; color: var(--text-muted);">${badge}</span>` : ''}
+              </button>
+            `;
+          }
+        });
+        html += `</div>`;
+      });
+
+      nav.innerHTML = html;
+    }
+
+    function renderTopbar() {
+      const pageObj = PAGES.find((p) => p.id === state.page) || PAGES[0];
+      document.getElementById('topbar-breadcrumb').textContent = pageObj.label;
+      const secondaryLabel = document.getElementById('topbar-secondary-label');
+      secondaryLabel.textContent = state.page === 'home' ? '查出口' : '刷新';
+      const ctaIcon = document.getElementById('topbar-cta-icon');
+      const ctaLabel = document.getElementById('topbar-cta-label');
+      if (state.page === 'connections') {
+        ctaIcon.innerHTML = icon('x', 13, 2);
+        ctaLabel.textContent = '关闭全部';
+      } else if (state.page === 'profiles') {
+        ctaIcon.innerHTML = icon('plus', 13, 2);
+        ctaLabel.textContent = '导入订阅';
+      } else {
+        ctaIcon.innerHTML = icon('zap', 13, 1.9);
+        ctaLabel.textContent = state.testing ? '测速中…' : '测速';
+      }
+    }
+
+    function renderHomePage() {
+      const group = currentGroupObj();
+      const currentNode = group.nodes.find((n) => n.name === group.now) || group.nodes[0];
+      const top5 = group.nodes.slice(0, 5);
+      const scaleMax = Math.max(200, Math.ceil(Math.max(...top5.map((n) => n.delay), 170) / 20) * 20);
+      const refBottomPx = Math.round((150 / scaleMax) * 100) + 4;
+      const modeLabel = state.mode === 'rule' ? '规则分流' : state.mode === 'global' ? '全局代理' : '全部直连';
+
+      const exitTitle = state.mode === 'direct' ? 'DIRECT' : currentNode.name;
+      const exitDelay = state.mode === 'direct' ? 18 : currentNode.delay;
+      const statusSubtitle = state.tunEnabled
+        ? 'TUIC v5 · 纯 TUN + DoH 0 泄露'
+        : state.sysProxyEnabled
+          ? 'TUIC v5 · 系统代理 127.0.0.1:6789'
+          : '代理入口未启用 · 请开启 TUN 或系统代理';
+
+      const feedRows = state.feedTab === 'quick'
+        ? group.nodes.slice(0, 4).map((n) => {
+            const isSel = n.name === group.now && state.mode !== 'direct';
+            const tone = delayTone(n.delay);
+            return `
+              <button type="button" data-action="select-node" data-value="${escapeHtml(n.name)}" class="w-full px-3.5 py-2.5 flex items-center gap-3 text-left transition-colors hover:bg-[var(--surface-hover)]" style="border-top: 1px solid var(--border-soft);">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background: ${isSel ? 'var(--accent-blue)' : tone.bar};"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold truncate" style="color: var(--text-primary);">${escapeHtml(n.name)}</span>
+                    <span class="text-xs px-1.5 py-0.5 rounded" style="background: var(--surface-subtle); color: var(--text-muted);">${n.proto}</span>
+                  </div>
+                  <div class="text-xs truncate" style="color: var(--text-muted);">${n.region}</div>
+                </div>
+                <span class="tabular-nums text-xs px-2 py-0.5 rounded-full font-medium" style="background: ${tone.bg}; color: ${tone.color};">${n.delay} ms</span>
+                ${isSel ? `<span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: var(--accent-blue-soft); color: var(--accent-blue);">• 当前出口</span>` : `<span class="text-xs" style="color: var(--text-muted);">切换</span>`}
+              </button>
+            `;
+          }).join('')
+        : state.connections.slice(0, 4).map((c) => {
+            const pillStyle = c.kind === 'direct'
+              ? 'background: var(--accent-green-soft); color: var(--accent-green);'
+              : c.kind === 'reject'
+                ? 'background: var(--accent-red-soft); color: var(--accent-red);'
+                : 'background: var(--accent-blue-soft); color: var(--accent-blue);';
+            return `
+              <div class="px-3.5 py-2.5 flex items-center gap-3" style="border-top: 1px solid var(--border-soft);">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-medium truncate" style="color: var(--text-primary);">${escapeHtml(c.host)}</div>
+                  <div class="text-xs truncate" style="color: var(--text-muted);">${escapeHtml(c.time)} · ${escapeHtml(c.rule)}</div>
+                </div>
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium shrink-0" style="${pillStyle}">• ${escapeHtml(c.out)}</span>
+              </div>
+            `;
+          }).join('');
+
+      const modeOptions = [
+        { id: 'rule', label: '规则', fullLabel: '规则分流', icon: '<path d="M4 6h16M4 12h10M4 18h14"/>' },
+        { id: 'global', label: '全局', fullLabel: '全局代理', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>' },
+        { id: 'direct', label: '直连', fullLabel: '全部直连', icon: '<path d="M5 12h14M13 5l7 7-7 7"/>' }
+      ];
+
+      const exitSection = state.exitStyle === 'console'
+        ? `
+        <!-- Option A: Unified Exit & Mode Console Card -->
+        <section class="surface-card overflow-hidden relative">
+          <div class="p-4 relative" style="background-image: var(--aurora-wash); background-repeat: no-repeat; background-position: right top; background-size: 56% 100%;">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <button id="group-switcher-btn" type="button" data-action="toggle-group-menu" class="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-xs font-medium transition-colors hover:bg-[var(--surface-hover)]" style="color: var(--text-secondary);">
+                    ${icon(state.mode === 'direct' ? 'arrowRight' : state.mode === 'global' ? 'globe' : group.icon || 'sliders', 13)}
+                    <span>当前出口 · ${escapeHtml(state.mode === 'direct' ? '直连' : state.mode === 'global' ? 'GLOBAL' : state.selectedGroup)}</span>
+                    ${state.mode === 'rule' ? icon('chevronDown', 13) : ''}
+                  </button>
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium" style="background: var(--accent-green-soft); color: var(--accent-green);">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent-green);"></span>
+                    Online
+                  </span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <h1 class="text-2xl font-semibold tracking-tight truncate" style="color: var(--text-primary);">${escapeHtml(exitTitle)}</h1>
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full shrink-0" style="background: var(--accent-blue); color: #fff;" title="已验证连通">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
+                  </span>
+                  <span class="tabular-nums text-xs px-2 py-0.5 rounded-full font-medium shrink-0" style="background: var(--surface); border: 1px solid var(--border); color: var(--text-primary);">${exitDelay} ms</span>
+                </div>
+                <p class="mt-1 text-xs" style="color: var(--text-secondary);">${statusSubtitle}</p>
+              </div>
+
+              <!-- Proxy Mode Segmented Control integrated right beside Exit Node -->
+              <div class="inline-flex items-center p-1 rounded-xl border self-start shrink-0" style="background: var(--surface); border-color: var(--border);">
+                ${modeOptions.map((m) => {
+                  const active = state.mode === m.id;
+                  return `
+                    <button type="button" data-action="set-mode" data-value="${m.id}" class="px-3 py-1 rounded-lg text-xs font-medium transition-colors" style="background: ${active ? 'var(--cta-bg)' : 'transparent'}; color: ${active ? 'var(--cta-fg)' : 'var(--text-secondary)'};">${m.label}</button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Integrated Lower Control Strip -->
+          <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3" style="background: var(--surface-subtle); border-top: 1px solid var(--border-soft);">
+            <div class="flex flex-wrap items-center gap-4">
+              <button type="button" data-action="toggle-tun" class="inline-flex items-center gap-2.5 text-left">
+                <span class="switch-track" data-on="${state.tunEnabled}"><span class="switch-thumb"></span></span>
+                <span class="text-xs font-medium" style="color: var(--text-primary);">虚拟网卡 (TUN)</span>
+                <span class="text-xs" style="color: ${state.tunEnabled ? 'var(--accent-blue)' : 'var(--text-muted)'};">${state.tunEnabled ? '全机已接管' : '未开启'}</span>
+              </button>
+
+              <span class="hidden sm:inline-block w-px h-4" style="background: var(--border);"></span>
+
+              <button type="button" data-action="toggle-sysproxy" class="inline-flex items-center gap-2.5 text-left">
+                <span class="switch-track" data-on="${state.sysProxyEnabled}"><span class="switch-thumb"></span></span>
+                <span class="text-xs font-medium" style="color: var(--text-primary);">系统代理</span>
+                <span class="text-xs" style="color: ${state.sysProxyEnabled ? 'var(--accent-green)' : 'var(--text-muted)'};">${state.sysProxyEnabled ? '127.0.0.1:6789' : '已关闭'}</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-3 text-xs">
+              <button type="button" data-action="speed-test" class="font-medium hover:underline" style="color: var(--text-secondary);">${state.testing ? '测速中…' : '测速'}</button>
+              <button type="button" data-action="update-profile" class="font-medium hover:underline" style="color: var(--text-secondary);">更新订阅</button>
+            </div>
+          </div>
+        </section>
+        `
+        : `
+        <!-- Option B: Light Editorial Header + Underline Mode Tab Bar -->
+        <section class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <button id="group-switcher-btn" type="button" data-action="toggle-group-menu" class="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-xs font-medium transition-colors hover:bg-[var(--surface-hover)]" style="color: var(--text-secondary);">
+                  ${icon(state.mode === 'direct' ? 'arrowRight' : state.mode === 'global' ? 'globe' : group.icon || 'sliders', 13)}
+                  <span>当前出口 · ${escapeHtml(state.mode === 'direct' ? '直连' : state.mode === 'global' ? 'GLOBAL' : state.selectedGroup)}</span>
+                  ${state.mode === 'rule' ? icon('chevronDown', 13) : ''}
+                </button>
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium" style="background: var(--accent-green-soft); color: var(--accent-green);">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent-green);"></span>
+                  Online
+                </span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <h1 class="text-2xl font-semibold tracking-tight truncate" style="color: var(--text-primary);">${escapeHtml(exitTitle)}</h1>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full shrink-0" style="background: var(--accent-blue); color: #fff;" title="已验证连通">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+                <span class="tabular-nums text-xs px-2 py-0.5 rounded-full font-medium shrink-0" style="background: var(--surface); border: 1px solid var(--border); color: var(--text-primary);">${exitDelay} ms</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" data-action="toggle-tun" class="px-3 py-1.5 rounded-xl border flex items-center gap-2.5" style="background: var(--surface); border-color: var(--border);">
+                <span class="text-xs font-medium" style="color: var(--text-primary);">TUN 虚拟网卡</span>
+                <span class="switch-track" data-on="${state.tunEnabled}"><span class="switch-thumb"></span></span>
+              </button>
+              <button type="button" data-action="toggle-sysproxy" class="px-3 py-1.5 rounded-xl border flex items-center gap-2.5" style="background: var(--surface); border-color: var(--border);">
+                <span class="text-xs font-medium" style="color: var(--text-primary);">系统代理</span>
+                <span class="switch-track" data-on="${state.sysProxyEnabled}"><span class="switch-thumb"></span></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Underline Mode Tab Bar directly tied to the Exit header -->
+          <div class="flex flex-wrap items-center justify-between gap-2" style="border-bottom: 1px solid var(--border);">
+            <div class="flex items-center gap-5">
+              ${modeOptions.map((m) => {
+                const active = state.mode === m.id;
+                return `
+                  <button type="button" data-action="set-mode" data-value="${m.id}" class="pb-2.5 -mb-px inline-flex items-center gap-1.5 text-xs transition-colors" style="border-bottom: 2px solid ${active ? 'var(--accent-blue)' : 'transparent'}; color: ${active ? 'var(--text-primary)' : 'var(--text-muted)'}; font-weight: ${active ? '600' : '400'};">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: ${active ? 'var(--accent-blue)' : 'var(--text-muted)'};">${m.icon}</svg>
+                    <span>${m.fullLabel}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="pb-2.5 flex items-center gap-3 text-xs">
+              <span class="hidden sm:inline" style="color: var(--text-muted);">${statusSubtitle}</span>
+              <button type="button" data-action="speed-test" class="font-medium hover:underline" style="color: var(--accent-blue);">${state.testing ? '测速中…' : '测速'}</button>
+            </div>
+          </div>
+        </section>
+        `;
+
+      return `
+        ${exitSection}
+
+        <!-- Overview 3-up KPI Cards -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold" style="color: var(--text-secondary);">实时概览</h2>
+            <span class="text-xs" style="color: var(--text-muted);">活跃连接 ${state.connections.length} · 内存 42 MB</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="surface-card kpi-tint-blue p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium" style="color: var(--text-secondary);">下载速率</span>
+                <span class="w-6 h-6 rounded-md flex items-center justify-center" style="background: var(--accent-blue-soft); color: var(--accent-blue);">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+                </span>
+              </div>
+              <div class="text-xl font-semibold tabular-nums" style="color: var(--text-primary);">1.42 <span class="text-xs font-normal" style="color: var(--text-muted);">MB/s</span></div>
+              <div class="mt-1 text-xs font-medium" style="color: var(--accent-green);">● 直连就近 CDN 加速中</div>
+            </div>
+
+            <div class="surface-card kpi-tint-amber p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium" style="color: var(--text-secondary);">上传速率</span>
+                <span class="w-6 h-6 rounded-md flex items-center justify-center" style="background: var(--accent-amber-soft); color: var(--accent-amber);">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </span>
+              </div>
+              <div class="text-xl font-semibold tabular-nums" style="color: var(--text-primary);">83.5 <span class="text-xs font-normal" style="color: var(--text-muted);">KB/s</span></div>
+              <div class="mt-1 text-xs" style="color: var(--text-muted);">WebRTC UDP 已受控</div>
+            </div>
+
+            <div class="surface-card kpi-tint-violet p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium" style="color: var(--text-secondary);">本次流量</span>
+                <span class="w-6 h-6 rounded-md flex items-center justify-center" style="background: var(--accent-violet-soft); color: var(--accent-violet);">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                </span>
+              </div>
+              <div class="text-xl font-semibold tabular-nums" style="color: var(--text-primary);">40.0 <span class="text-xs font-normal" style="color: var(--text-muted);">GB</span></div>
+              <div class="mt-1 text-xs font-medium" style="color: var(--accent-green);">● 套餐内 300 GB</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Workload-style 4-up Real-capability Status Strip -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          ${(() => {
+            const dnsSub = state.dnsProbeResult
+              ? state.dnsProbeResult
+              : state.tunEnabled
+                ? '配置就绪 · 点此实测'
+                : '非 TUN 存在风险';
+            const dnsTone = state.tunEnabled
+              ? 'background: var(--accent-blue-soft); color: var(--accent-blue);'
+              : 'background: var(--accent-amber-soft); color: var(--accent-amber);';
+            const rtcSub = state.webrtcProbeResult
+              ? state.webrtcProbeResult
+              : state.tunEnabled
+                ? '策略已同步 · 点此实测'
+                : state.sysProxyEnabled
+                  ? 'UDP 已禁用 · 点此实测'
+                  : '未受保护';
+            const rtcTone = state.tunEnabled
+              ? 'background: var(--accent-violet-soft); color: var(--accent-violet);'
+              : state.sysProxyEnabled
+                ? 'background: var(--accent-blue-soft); color: var(--accent-blue);'
+                : 'background: var(--accent-amber-soft); color: var(--accent-amber);';
+            const cnSub = state.mode === 'global' ? '全局模式已跳过' : '直连 DoH · 54ms';
+            const cnTone = state.mode === 'global'
+              ? 'background: var(--surface-subtle); color: var(--text-muted);'
+              : 'background: var(--accent-green-soft); color: var(--accent-green);';
+            return `
+          <button type="button" data-action="probe-dns" class="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:bg-[var(--surface-hover)] transition-colors">
+            <span class="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style="${dnsTone}">${icon('shieldCheck', 15)}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate" style="color: var(--text-primary);">DNS 防泄露</div>
+              <div class="text-xs truncate" style="color: ${state.dnsProbeResult && state.tunEnabled ? 'var(--accent-green)' : 'var(--text-muted)'};">${dnsSub}</div>
+            </div>
+          </button>
+
+          <button type="button" data-action="probe-webrtc" class="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:bg-[var(--surface-hover)] transition-colors">
+            <span class="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style="${rtcTone}">${icon('video', 15)}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate" style="color: var(--text-primary);">WebRTC 防泄露</div>
+              <div class="text-xs truncate" style="color: ${state.webrtcProbeResult && (state.tunEnabled || state.sysProxyEnabled) ? 'var(--accent-green)' : 'var(--text-muted)'};">${rtcSub}</div>
+            </div>
+          </button>
+
+          <button type="button" data-action="nav" data-value="rules" class="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:bg-[var(--surface-hover)] transition-colors">
+            <span class="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style="${cnTone}">${icon('gauge', 15)}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate" style="color: var(--text-primary);">国内直连加速</div>
+              <div class="text-xs truncate" style="color: var(--text-muted);">${cnSub}</div>
+            </div>
+          </button>
+
+          <button type="button" data-action="nav" data-value="rules" class="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:bg-[var(--surface-hover)] transition-colors">
+            <span class="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style="background: var(--accent-amber-soft); color: var(--accent-amber);">${icon('layers', 15)}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate" style="color: var(--text-primary);">分流引擎</div>
+              <div class="text-xs truncate" style="color: var(--text-muted);">${modeLabel} · 1962条</div>
+            </div>
+          </button>`;
+          })()}
+        </section>
+
+        <!-- 2-up Analytics Row: Quota Bar + Latency Bars -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Left: Subscription Quota (Cycle capacity style) -->
+          <div class="surface-card p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-semibold" style="color: var(--text-primary);">订阅流量配额</h3>
+                  <p class="text-xs" style="color: var(--text-muted);">tuic.yaml · 2026-12-22 到期</p>
+                </div>
+                <button type="button" data-action="update-profile" class="px-2.5 py-1 rounded-md border text-xs font-medium hover:bg-[var(--surface-hover)]" style="border-color: var(--border); color: var(--text-secondary);">同步配额</button>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-2xl font-semibold tabular-nums" style="color: var(--text-primary);">300 GB</span>
+                <span class="text-xs" style="color: var(--text-muted);">总配额</span>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <div class="grid grid-cols-12 text-xs tabular-nums mb-1.5" style="color: var(--text-secondary);">
+                <div class="col-span-3 pl-1.5" style="border-left: 1px solid var(--border);"><strong style="color: var(--text-primary);">21%</strong> <span style="color: var(--text-muted);">63G</span></div>
+                <div class="col-span-2 pl-1.5" style="border-left: 1px solid var(--border);"><strong style="color: var(--text-primary);">4%</strong> <span style="color: var(--text-muted);">12G</span></div>
+                <div class="col-span-7 pl-1.5" style="border-left: 1px solid var(--border);"><strong style="color: var(--text-primary);">75%</strong> <span style="color: var(--text-muted);">225G 剩余</span></div>
+              </div>
+              <div class="h-3.5 w-full rounded-md overflow-hidden flex gap-0.5">
+                <div class="h-full rounded-l-md" style="width: 21%; background: var(--accent-blue);"></div>
+                <div class="h-full" style="width: 4%; background: var(--accent-amber);"></div>
+                <div class="h-full flex-1 rounded-r-md hatch-surface border" style="border-color: var(--border);"></div>
+              </div>
+              <div class="mt-2.5 flex items-center gap-4 text-xs" style="color: var(--text-muted);">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: var(--accent-blue);"></span>下载已用</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: var(--accent-amber);"></span>上传已用</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: var(--border);"></span>剩余可用</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Node Latency Comparison (Option 2: Direct Proportional Vertical Bars) -->
+          <div class="surface-card p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-semibold" style="color: var(--text-primary);">节点延迟对比</h3>
+                <p class="text-xs" style="color: var(--text-muted);">柱高与延迟成正比 · 点击可切换出口</p>
+              </div>
+              <button type="button" data-action="speed-test" class="px-2.5 py-1 rounded-md border text-xs font-medium hover:bg-[var(--surface-hover)]" style="border-color: var(--border); color: var(--text-secondary);">${state.testing ? '测速中…' : '重新测速'}</button>
+            </div>
+
+            <div class="mt-4 pt-6">
+              <div class="relative">
+                <!-- Dashed 150ms Target Line aligned strictly to the 100px bar scale -->
+                <div class="pointer-events-none absolute left-0 right-0 z-10 flex items-center" style="bottom: ${refBottomPx}px;">
+                  <div class="flex-1 border-t border-dashed" style="border-color: var(--text-muted); opacity: 0.45;"></div>
+                  <span class="ml-1.5 px-1 rounded text-xs tabular-nums" style="background: var(--surface); color: var(--text-muted);">150ms</span>
+                </div>
+
+                <div class="grid grid-cols-5 gap-2.5 items-end">
+                  ${top5.map((n) => {
+                    const tone = delayTone(n.delay);
+                    const heightPx = Math.max(24, Math.min(100, Math.round((n.delay / scaleMax) * 100)));
+                    return `
+                      <button type="button" data-action="select-node" data-value="${escapeHtml(n.name)}" class="group relative w-full h-[108px] rounded-lg hatch-surface flex items-end justify-center p-1 border border-transparent transition-colors hover:border-[var(--border)] focus:outline-none">
+                        <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-6 z-20 px-1.5 py-0.5 rounded text-xs font-semibold tabular-nums whitespace-nowrap" style="background: var(--cta-bg); color: var(--cta-fg);">${n.delay}ms · 切换</span>
+                        <div class="w-full rounded-md flex items-end justify-center pb-1 transition-opacity duration-150 group-hover:opacity-90" style="height: ${heightPx}px; background: ${tone.bar};">
+                          <span class="text-xs font-semibold tabular-nums" style="color: #FFFFFF;">${n.delay}</span>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-5 gap-2.5 mt-1.5">
+                ${top5.map((n) => `
+                  <div class="text-center text-xs truncate" style="color: var(--text-secondary);">${escapeHtml(n.name)}</div>
+                `).join('')}
+              </div>
+
+              <div class="mt-2.5 flex flex-wrap items-center gap-3 text-xs" style="color: var(--text-muted);">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: var(--accent-green);"></span>≤65ms 极速</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: var(--accent-blue);"></span>≤105ms 流畅</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: var(--accent-amber);"></span>≤150ms 偏高</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: var(--accent-red);"></span>&gt;150ms 较慢</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Feed Card: Quick Switch / Recent Connections -->
+        <section class="surface-card overflow-hidden">
+          <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-xs font-semibold" style="color: var(--text-primary);">出口与近期活动</h3>
+              <div class="inline-flex p-0.5 rounded-lg border" style="background: var(--surface-subtle); border-color: var(--border);">
+                <button type="button" data-action="set-feed-tab" data-value="quick" class="px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors" style="background: ${state.feedTab === 'quick' ? 'var(--surface)' : 'transparent'}; color: ${state.feedTab === 'quick' ? 'var(--text-primary)' : 'var(--text-muted)'};">快速切换</button>
+                <button type="button" data-action="set-feed-tab" data-value="connections" class="px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors" style="background: ${state.feedTab === 'connections' ? 'var(--surface)' : 'transparent'}; color: ${state.feedTab === 'connections' ? 'var(--text-primary)' : 'var(--text-muted)'};">近期连接</button>
+              </div>
+            </div>
+            <button type="button" data-action="nav" data-value="${state.feedTab === 'quick' ? 'proxies' : 'connections'}" class="text-xs font-medium hover:underline" style="color: var(--text-secondary);">查看全部 →</button>
+          </div>
+          <div>${feedRows}</div>
+        </section>
+      `;
+    }
+
+    function renderProxiesPage() {
+      const groupNames = Object.keys(state.groups);
+      const group = currentGroupObj();
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex flex-wrap p-1 rounded-xl border gap-1" style="background: var(--surface); border-color: var(--border);">
+            ${groupNames.map((name) => {
+              const active = name === state.selectedGroup;
+              const g = state.groups[name];
+              return `
+                <button type="button" data-action="select-group" data-value="${escapeHtml(name)}" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-colors" style="background: ${active ? 'var(--surface-subtle)' : 'transparent'}; color: ${active ? 'var(--text-primary)' : 'var(--text-secondary)'};">
+                  <span style="color: ${active ? 'var(--accent-blue)' : 'var(--text-muted)'};">${icon(g.icon || 'sliders', 13)}</span>
+                  <span>${escapeHtml(name)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-xs tabular-nums" style="background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);">${g.nodes.length}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="text-xs" style="color: var(--text-muted);">当前选中：<strong style="color: var(--text-primary);">${escapeHtml(group.now)}</strong></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${group.nodes.map((n) => {
+            const isSel = n.name === group.now;
+            const tone = delayTone(n.delay);
+            return `
+              <button type="button" data-action="select-node" data-value="${escapeHtml(n.name)}" class="surface-card p-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]" style="border-color: ${isSel ? 'var(--accent-blue)' : 'var(--border)'}; box-shadow: ${isSel ? '0 0 0 1px var(--accent-blue)' : 'none'};">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold truncate" style="color: var(--text-primary);">${escapeHtml(n.name)}</div>
+                    <div class="mt-0.5 text-xs truncate" style="color: var(--text-muted);">${n.region}</div>
+                  </div>
+                  <span class="tabular-nums text-xs px-2 py-0.5 rounded-full font-medium shrink-0" style="background: ${tone.bg}; color: ${tone.color};">${n.delay} ms</span>
+                </div>
+                <div class="mt-3 flex items-center justify-between">
+                  <span class="text-xs px-1.5 py-0.5 rounded" style="background: var(--surface-subtle); color: var(--text-muted);">${n.proto}</span>
+                  <span class="text-xs font-medium" style="color: ${isSel ? 'var(--accent-blue)' : 'var(--text-muted)'};">${isSel ? '● 使用中' : '点击切换'}</span>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderProfilesPage() {
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="surface-card p-4" style="border-color: var(--accent-blue); box-shadow: 0 0 0 1px var(--accent-blue);">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-semibold" style="color: var(--text-primary);">tuic.yaml</h3>
+                  <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: var(--accent-green-soft); color: var(--accent-green);">● 正在使用</span>
+                </div>
+                <p class="mt-0.5 text-xs" style="color: var(--text-muted);">远程订阅 · 2026-12-22 到期</p>
+              </div>
+              <button type="button" data-action="update-profile" class="px-2.5 py-1 rounded-md border text-xs font-medium hover:bg-[var(--surface-hover)]" style="border-color: var(--border); color: var(--text-secondary);">更新</button>
+            </div>
+            <div class="mt-4">
+              <div class="flex justify-between text-xs mb-1.5 tabular-nums">
+                <span style="color: var(--text-secondary);">已用 75.0 GB</span>
+                <span style="color: var(--text-muted);">总计 300 GB</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full overflow-hidden flex gap-0.5">
+                <div class="h-full" style="width: 25%; background: var(--aurora-bar);"></div>
+                <div class="h-full flex-1 hatch-surface"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card p-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-semibold" style="color: var(--text-primary);">本地防泄露增强预设</h3>
+                  <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: var(--accent-blue-soft); color: var(--accent-blue);">已启用</span>
+                </div>
+                <p class="mt-0.5 text-xs" style="color: var(--text-muted);">presets/Script.js + dns_config.yaml</p>
+              </div>
+            </div>
+            <div class="mt-4 space-y-1.5 text-xs" style="color: var(--text-secondary);">
+              <div>• 7 层去重分流规则（AI / 海外 / 国内直连）</div>
+              <div>• 代理 DoH + 国内纯 IP DoH（兼顾防泄露与国内满速）</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConnectionsPage() {
+      const filtered = state.connections.filter((c) => {
+        if (state.connFilter !== 'all' && c.kind !== state.connFilter) return false;
+        if (state.connSearch && !`${c.host} ${c.rule} ${c.out}`.toLowerCase().includes(state.connSearch.toLowerCase())) return false;
+        return true;
+      });
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input id="conn-search-input" type="text" value="${escapeHtml(state.connSearch)}" placeholder="筛选域名、规则或出口…" class="h-8 px-3 rounded-lg border text-xs outline-none w-full sm:w-64" style="background: var(--surface); border-color: var(--border); color: var(--text-primary);" />
+          <div class="inline-flex p-0.5 rounded-lg border" style="background: var(--surface); border-color: var(--border);">
+            ${[['all', '全部'], ['proxy', '代理'], ['direct', '直连'], ['reject', '拦截']].map(([k, lbl]) => `
+              <button type="button" data-action="set-conn-filter" data-value="${k}" class="px-2.5 py-1 rounded-md text-xs font-medium" style="background: ${state.connFilter === k ? 'var(--surface-subtle)' : 'transparent'}; color: ${state.connFilter === k ? 'var(--text-primary)' : 'var(--text-muted)'};">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="surface-card overflow-hidden">
+          ${filtered.length === 0 ? `<div class="p-8 text-center text-xs" style="color: var(--text-muted);">暂无匹配的连接记录</div>` : filtered.map((c, idx) => {
+            const pillStyle = c.kind === 'direct'
+              ? 'background: var(--accent-green-soft); color: var(--accent-green);'
+              : c.kind === 'reject'
+                ? 'background: var(--accent-red-soft); color: var(--accent-red);'
+                : 'background: var(--accent-blue-soft); color: var(--accent-blue);';
+            return `
+              <div class="px-3.5 py-2.5 flex items-center gap-3" style="${idx > 0 ? 'border-top: 1px solid var(--border-soft);' : ''}">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-medium truncate" style="color: var(--text-primary);">${escapeHtml(c.host)}</div>
+                  <div class="text-xs truncate" style="color: var(--text-muted);">${escapeHtml(c.rule)} · ${c.time}</div>
+                </div>
+                <span class="tabular-nums text-xs hidden sm:inline" style="color: var(--text-muted);">${c.traffic}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium shrink-0" style="${pillStyle}">• ${escapeHtml(c.out)}</span>
+                <button type="button" data-action="close-conn" data-value="${c.id}" class="p-1.5 rounded hover:bg-[var(--surface-hover)] inline-flex items-center justify-center" style="color: var(--text-muted);" title="断开连接" aria-label="断开连接">${icon('x', 13)}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderRulesPage() {
+      const filtered = state.rules.filter((r) => state.ruleFilter === 'all' || r.kind === state.ruleFilter);
+      return `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs" style="color: var(--text-muted);">展示 7 层核心规则架构（完整共 1962 条）</span>
+          <div class="inline-flex p-0.5 rounded-lg border" style="background: var(--surface); border-color: var(--border);">
+            ${[['all', '全部'], ['proxy', '代理'], ['direct', '直连'], ['reject', '拦截']].map(([k, lbl]) => `
+              <button type="button" data-action="set-rule-filter" data-value="${k}" class="px-2.5 py-1 rounded-md text-xs font-medium" style="background: ${state.ruleFilter === k ? 'var(--surface-subtle)' : 'transparent'}; color: ${state.ruleFilter === k ? 'var(--text-primary)' : 'var(--text-muted)'};">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="surface-card overflow-hidden">
+          ${filtered.map((r, idx) => {
+            const pillStyle = r.kind === 'direct'
+              ? 'background: var(--accent-green-soft); color: var(--accent-green);'
+              : r.kind === 'reject'
+                ? 'background: var(--accent-red-soft); color: var(--accent-red);'
+                : 'background: var(--accent-blue-soft); color: var(--accent-blue);';
+            return `
+              <div class="px-3.5 py-2.5 flex items-center gap-3" style="${idx > 0 ? 'border-top: 1px solid var(--border-soft);' : ''}">
+                <span class="text-xs px-2 py-0.5 rounded font-medium shrink-0" style="background: var(--surface-subtle); color: var(--text-secondary);">${r.layer}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-medium truncate" style="color: var(--text-primary);">${escapeHtml(r.payload)}</div>
+                  <div class="text-xs" style="color: var(--text-muted);">${r.type}</div>
+                </div>
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium shrink-0" style="${pillStyle}">${escapeHtml(r.target)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderLogsPage() {
+      return `
+        <div class="surface-card overflow-hidden">
+          ${state.logs.map((l, idx) => {
+            const badge = l.level === 'WARN'
+              ? 'background: var(--accent-amber-soft); color: var(--accent-amber);'
+              : 'background: var(--accent-blue-soft); color: var(--accent-blue);';
+            return `
+              <div class="px-3.5 py-2.5 flex items-start gap-2.5 font-mono text-xs" style="${idx > 0 ? 'border-top: 1px solid var(--border-soft);' : ''}">
+                <span class="px-1.5 py-0.5 rounded font-sans font-medium shrink-0" style="${badge}">${l.level}</span>
+                <span class="tabular-nums shrink-0" style="color: var(--text-muted);">${l.time}</span>
+                <span class="break-all" style="color: var(--text-primary);">${escapeHtml(l.msg)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderSettingsPage() {
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="surface-card p-4 space-y-3">
+            <h3 class="text-xs font-semibold" style="color: var(--text-secondary);">外观与主题</h3>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-medium" style="color: var(--text-primary);">深色模式</div>
+                <div class="text-xs" style="color: var(--text-muted);">冷白 Tessera / 深空 Obsidian</div>
+              </div>
+              <button type="button" data-action="toggle-theme" class="switch-track" data-on="${state.theme === 'dark'}"><span class="switch-thumb"></span></button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2" style="border-top: 1px solid var(--border-soft);">
+              <div>
+                <div class="text-xs font-medium" style="color: var(--text-primary);">折叠导航栏</div>
+                <div class="text-xs" style="color: var(--text-muted);">Ctrl+B 快速切换</div>
+              </div>
+              <button type="button" data-action="toggle-sidebar" class="switch-track" data-on="${state.sidebarCollapsed}"><span class="switch-thumb"></span></button>
+            </div>
+          </div>
+
+          <div class="surface-card p-4 space-y-3">
+            <h3 class="text-xs font-semibold" style="color: var(--text-secondary);">网络与 DNS</h3>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-medium" style="color: var(--text-primary);">虚拟网卡模式 (TUN)</div>
+                <div class="text-xs" style="color: var(--text-muted);">接管全机流量与 53 端口</div>
+              </div>
+              <button type="button" data-action="toggle-tun" class="switch-track" data-on="${state.tunEnabled}"><span class="switch-thumb"></span></button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2" style="border-top: 1px solid var(--border-soft);">
+              <div>
+                <div class="text-xs font-medium" style="color: var(--text-primary);">双路 DoH 防泄露</div>
+                <div class="text-xs" style="color: var(--text-muted);">代理 1.1.1.1 + 国内直连 223.5.5.5</div>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded-full font-medium" style="background: var(--accent-green-soft); color: var(--accent-green);">已启用</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMain() {
+      const main = document.getElementById('main-content');
+      if (state.page === 'home') main.innerHTML = renderHomePage();
+      else if (state.page === 'proxies') main.innerHTML = renderProxiesPage();
+      else if (state.page === 'profiles') main.innerHTML = renderProfilesPage();
+      else if (state.page === 'connections') main.innerHTML = renderConnectionsPage();
+      else if (state.page === 'rules') main.innerHTML = renderRulesPage();
+      else if (state.page === 'logs') main.innerHTML = renderLogsPage();
+      else main.innerHTML = renderSettingsPage();
+
+      const searchInput = document.getElementById('conn-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.connSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          renderMain();
+          const next = document.getElementById('conn-search-input');
+          if (next) {
+            next.focus();
+            next.setSelectionRange(pos, pos);
+          }
+        });
+      }
+    }
+
+    function renderGroupMenu() {
+      const menu = document.getElementById('group-menu');
+      const btn = document.getElementById('group-switcher-btn');
+      if (!btn || menu.classList.contains('hidden')) return;
+      const shellRect = document.getElementById('window-shell').getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      menu.style.top = `${btnRect.bottom - shellRect.top + 4}px`;
+      menu.style.left = `${btnRect.left - shellRect.left}px`;
+      menu.innerHTML = Object.keys(state.groups).map((name) => {
+        const active = name === state.selectedGroup;
+        const g = state.groups[name];
+        return `<button type="button" data-action="select-group-close" data-value="${escapeHtml(name)}" class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[var(--surface-hover)]" style="color: ${active ? 'var(--accent-blue)' : 'var(--text-primary)'}; font-weight: ${active ? '600' : '400'};"><span class="inline-flex items-center gap-2">${icon(g.icon || 'sliders', 13)}<span>${escapeHtml(name)}</span></span>${active ? icon('check', 13, 2.2) : ''}</button>`;
+      }).join('');
+    }
+
+    function renderPalette(query = '') {
+      const list = document.getElementById('palette-list');
+      const q = query.trim().toLowerCase();
+      const items = [
+        ...currentGroupObj().nodes.map((n) => ({ label: `切换节点：${n.name}`, detail: `${n.delay} ms`, action: 'palette-node', value: n.name })),
+        ...PAGES.map((p) => ({ label: `跳转到：${p.label}`, detail: p.group, action: 'palette-page', value: p.id })),
+        { label: state.tunEnabled ? '关闭虚拟网卡 (TUN)' : '开启虚拟网卡 (TUN)', detail: '网络开关', action: 'palette-tun', value: '' },
+        { label: state.theme === 'light' ? '切换到深色 Obsidian' : '切换到浅色 Tessera', detail: '主题', action: 'palette-theme', value: '' }
+      ].filter((i) => !q || i.label.toLowerCase().includes(q) || i.detail.toLowerCase().includes(q));
+
+      list.innerHTML = items.length === 0
+        ? `<div class="p-4 text-center text-xs" style="color: var(--text-muted);">未找到匹配命令</div>`
+        : items.slice(0, 10).map((item) => `
+          <button type="button" data-action="${item.action}" data-value="${escapeHtml(item.value)}" class="w-full px-3 py-2 rounded-lg flex items-center justify-between text-xs hover:bg-[var(--surface-hover)]" style="color: var(--text-primary);">
+            <span>${escapeHtml(item.label)}</span>
+            <span style="color: var(--text-muted);">${escapeHtml(item.detail)}</span>
+          </button>
+        `).join('');
+    }
+
+    function openPalette() {
+      const modal = document.getElementById('palette-modal');
+      const input = document.getElementById('palette-input');
+      modal.classList.remove('hidden');
+      input.value = '';
+      renderPalette('');
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closePalette() {
+      document.getElementById('palette-modal').classList.add('hidden');
+    }
+
+    function render() {
+      renderStageControls();
+      renderSidebar();
+      renderTopbar();
+      renderMain();
+      renderGroupMenu();
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-action]');
+      const menu = document.getElementById('group-menu');
+      if (!target) {
+        if (!e.target.closest('#group-menu')) menu.classList.add('hidden');
+        if (e.target.id === 'palette-modal') closePalette();
+        return;
+      }
+
+      const action = target.dataset.action;
+      const val = target.dataset.value;
+
+      if (action === 'set-theme') { state.theme = val; render(); }
+      else if (action === 'toggle-theme') { state.theme = state.theme === 'light' ? 'dark' : 'light'; render(); }
+      else if (action === 'set-width') { state.width = Number(val); render(); }
+      else if (action === 'set-exit-style') { state.exitStyle = val; render(); }
+      else if (action === 'toggle-sidebar') { state.sidebarCollapsed = !state.sidebarCollapsed; render(); }
+      else if (action === 'nav') { state.page = val; menu.classList.add('hidden'); render(); }
+      else if (action === 'set-mode') { state.mode = val; showToast(`模式已切换为 ${val === 'rule' ? '规则' : val === 'global' ? '全局' : '直连'}`); render(); }
+      else if (action === 'toggle-tun') { state.tunEnabled = !state.tunEnabled; state.dnsProbeResult = null; state.webrtcProbeResult = null; showToast(state.tunEnabled ? 'TUN 虚拟网卡已开启' : 'TUN 虚拟网卡已关闭'); render(); }
+      else if (action === 'toggle-sysproxy') { state.sysProxyEnabled = !state.sysProxyEnabled; state.dnsProbeResult = null; state.webrtcProbeResult = null; showToast(state.sysProxyEnabled ? '系统代理已开启' : '系统代理已关闭'); render(); }
+      else if (action === 'probe-dns') {
+        state.dnsProbeResult = state.tunEnabled ? '实测 0 泄露 · CF JP' : '检测到直连 DNS 风险';
+        showToast(state.tunEnabled ? 'DNS 实测完成：出口 Cloudflare JP，0 泄露' : '当前未开 TUN，部分程序可能直连本地 DNS');
+        render();
+      }
+      else if (action === 'probe-webrtc') {
+        state.webrtcProbeResult = state.tunEnabled ? '实测无泄露 · 代理出口' : state.sysProxyEnabled ? 'UDP 已禁用 · 无内网泄露' : '未启用防护';
+        showToast(state.tunEnabled ? 'WebRTC 实测完成：UDP 已走代理出口' : state.sysProxyEnabled ? 'WebRTC 非代理 UDP 已禁用' : '未开启代理，WebRTC 可能暴露真实 IP');
+        render();
+      }
+      else if (action === 'select-node') { selectNode(val); }
+      else if (action === 'select-group') { state.selectedGroup = val; render(); }
+      else if (action === 'select-group-close') { state.selectedGroup = val; menu.classList.add('hidden'); render(); }
+      else if (action === 'toggle-group-menu') {
+        if (state.mode !== 'rule') return;
+        menu.classList.toggle('hidden');
+        renderGroupMenu();
+      }
+      else if (action === 'set-feed-tab') { state.feedTab = val; render(); }
+      else if (action === 'set-conn-filter') { state.connFilter = val; render(); }
+      else if (action === 'set-rule-filter') { state.ruleFilter = val; render(); }
+      else if (action === 'close-conn') {
+        state.connections = state.connections.filter((c) => c.id !== val);
+        showToast('已断开选中连接');
+        render();
+      }
+      else if (action === 'speed-test') { runSpeedTest(); }
+      else if (action === 'update-profile') { showToast('已刷新 tuic.yaml 订阅配额'); }
+      else if (action === 'secondary-cta') {
+        if (state.page === 'home') { state.page = 'connections'; render(); }
+        else { showToast('已刷新当前视图'); }
+      }
+      else if (action === 'primary-cta') {
+        if (state.page === 'connections') { state.connections = []; showToast('已关闭全部连接'); render(); }
+        else if (state.page === 'profiles') { showToast('已打开订阅导入弹窗（演示）'); }
+        else { runSpeedTest(); }
+      }
+      else if (action === 'open-palette') { openPalette(); }
+      else if (action === 'close-palette') { closePalette(); }
+      else if (action === 'palette-node') { closePalette(); selectNode(val); }
+      else if (action === 'palette-page') { closePalette(); state.page = val; render(); }
+      else if (action === 'palette-tun') { closePalette(); state.tunEnabled = !state.tunEnabled; showToast(state.tunEnabled ? 'TUN 已开启' : 'TUN 已关闭'); render(); }
+      else if (action === 'palette-theme') { closePalette(); state.theme = state.theme === 'light' ? 'dark' : 'light'; render(); }
+    });
+
+    document.getElementById('palette-input').addEventListener('input', (e) => {
+      renderPalette(e.target.value);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openPalette();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        render();
+      } else if (e.key === 'Escape') {
+        closePalette();
+        document.getElementById('group-menu').classList.add('hidden');
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
