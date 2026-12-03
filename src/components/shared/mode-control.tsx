@@ -1,10 +1,4 @@
-import {
-  Box,
-  ButtonBase,
-  ToggleButton,
-  ToggleButtonGroup,
-  type SxProps,
-} from '@mui/material'
+import { Box, ButtonBase } from '@mui/material'
 import { ArrowRight, Globe, ListFilter } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -122,5 +116,3 @@ export const ModeControl = ({
     />
   )
 }
-
-export type { ToggleButton, ToggleButtonGroup, SxProps }

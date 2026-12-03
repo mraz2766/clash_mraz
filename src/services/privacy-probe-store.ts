@@ -7,21 +7,21 @@ import {
   probeDnsLeak,
 } from '@/services/cmds'
 
-export type WebRtcTone = 'success' | 'warning' | 'error'
+type WebRtcTone = 'success' | 'warning' | 'error'
 
-export interface DnsProbeState {
+interface DnsProbeState {
   pending: boolean
   result: DnsProbeResult | null
   error: string | null
 }
 
-export interface WebRtcProbeState {
+interface WebRtcProbeState {
   pending: boolean
   label: string | null
   tone: WebRtcTone | null
 }
 
-export interface PrivacyProbeSnapshot {
+interface PrivacyProbeSnapshot {
   status: PrivacyGuardStatus | null
   dnsProbe: DnsProbeState
   webrtcProbe: WebRtcProbeState
@@ -138,7 +138,7 @@ const executeWebRtcIceProbe = (
     }
   })
 
-export const refreshPrivacyStatus = async () => {
+const refreshPrivacyStatus = async () => {
   if (statusInFlight) return statusInFlight
   statusInFlight = getPrivacyGuardStatus()
     .then((status) => {
@@ -199,7 +199,7 @@ export const runDnsAndExitIpProbe = async () => {
   return dnsInFlight
 }
 
-export const runWebRtcProbe = async () => {
+const runWebRtcProbe = async () => {
   if (webrtcInFlight) return webrtcInFlight
   snapshot = {
     ...snapshot,
