@@ -146,12 +146,43 @@ try {
   await page.locator('.diagnostics-toggle').click()
   // The panel collapses with a short height animation before unmounting.
   await page.locator('#home-diagnostics-panel').waitFor({ state: 'detached' })
+  // Old versions persisted the editor even if the user never connected a chain.
+  await page.evaluate(() =>
+    localStorage.setItem('proxy-chain-mode-enabled', 'true'),
+  )
   await navigate('/proxies')
+  const chain = page.getByRole('button', { name: '链式代理', exact: true })
+  assert.equal(await chain.getAttribute('aria-pressed'), 'false')
+  await chain.click()
+  await page.getByText('代理链配置', { exact: true }).waitFor()
+  await chain.click()
+  assert.equal(
+    await page.evaluate(() =>
+      window.__uiCalls.includes('update_proxy_chain_config_in_runtime'),
+    ),
+    false,
+  )
+  await chain.click()
+  await page.getByText('代理链配置', { exact: true }).waitFor()
+  await navigate('/proxies')
+  assert.equal(await chain.getAttribute('aria-pressed'), 'false')
   // Master-detail: the rail focuses one group and the list keeps it expanded.
   await page.getByRole('option', { name: /AI 服务/ }).click()
   await page.getByRole('group', { name: 'AI 服务', exact: true }).waitFor()
   await page.getByRole('option', { name: /节点选择/ }).click()
   await page.getByRole('group', { name: '节点选择', exact: true }).waitFor()
+  // The TCP nodes still work in this mixed group.
+  await page.evaluate(() => {
+    window.__uiTimeoutUdp = true
+  })
+  await page
+    .getByRole('button', { name: '延迟测试', exact: true })
+    .first()
+    .click()
+  await page.getByText(/2 个 UDP 节点.*重启光猫/).waitFor()
+  await page.evaluate(() => {
+    window.__uiTimeoutUdp = false
+  })
   const japan = page
     .locator('[aria-pressed]')
     .filter({ hasText: '日本 · 东京' })

@@ -19,6 +19,19 @@ export interface HeadState {
 type HeadStateStorage = Record<string, Record<string, HeadState>>
 
 const HEAD_STATE_KEY = 'proxy-head-state'
+
+// Home can start a batch before the proxy group's toolbar has ever mounted.
+export function readGroupTestUrl(profile: string, group: string) {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(HEAD_STATE_KEY) ?? '{}',
+    ) as HeadStateStorage
+    return saved[profile]?.[group]?.testUrl?.trim()
+  } catch {
+    return undefined
+  }
+}
+
 export const DEFAULT_STATE: HeadState = {
   open: false,
   showType: true,
