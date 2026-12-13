@@ -11,7 +11,11 @@ import {
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
 import { debugLog } from '@/utils/debug'
-import { classifyDelay, DEFAULT_DELAY_TIMEOUT } from '@/utils/delay'
+import {
+  classifyDelay,
+  DEFAULT_DELAY_TIMEOUT,
+  DEFAULT_DELAY_URL,
+} from '@/utils/delay'
 
 export type DelaySnapshot = {
   of: (member: ResolvedProxyMember) => number
@@ -26,10 +30,24 @@ export interface DelayUpdate {
 }
 
 const CACHE_TTL = 30 * 60 * 1000
+const MAX_BATCH_CONCURRENCY = 10
+
+// A node's UDP relay capability alone says nothing about the transport used
+// to reach the server for an HTTPS latency test.
+const UDP_TRANSPORTS = new Set(['tuic', 'hysteria', 'hysteria2', 'wireguard'])
+
+function usesUdpTransport(
+  member: InteractableProxyMember,
+): member is Extract<InteractableProxyMember, { kind: 'node' }> {
+  return (
+    member.kind === 'node' && UDP_TRANSPORTS.has(member.node.type.toLowerCase())
+  )
+}
 
 class DelayManager {
   private cache = new Map<string, DelayUpdate>()
   private urlMap = new Map<string, string>()
+  private inFlight = new Map<string, Promise<ProxyDelay>>()
 
   private listenerMap = new Map<string, (update: DelayUpdate) => void>()
 
@@ -161,7 +179,7 @@ class DelayManager {
     debugLog(
       `[DelayManager] 获取测试URL，组: ${group}, URL: ${url || '未设置'}`,
     )
-    return url || 'http://cp.cloudflare.com/generate_204'
+    return url || DEFAULT_DELAY_URL
   }
 
   setListener(
@@ -265,6 +283,27 @@ class DelayManager {
     return delayProxyByName(name, url, timeout)
   }
 
+  // Startup, group and individual tests can request the same core measurement.
+  private probe(name: string, url: string, timeout: number, provider?: string) {
+    const key = JSON.stringify([provider, name, url, timeout])
+    const existing = this.inFlight.get(key)
+    if (existing) return existing
+
+    let timer: ReturnType<typeof setTimeout>
+    const deadline = new Promise<ProxyDelay>((resolve) => {
+      timer = setTimeout(() => resolve({ delay: 0 }), timeout)
+    })
+    const pending = Promise.race([
+      this.unifiedDelayCheck(name, url, timeout, provider),
+      deadline,
+    ]).finally(() => {
+      clearTimeout(timer)
+      this.inFlight.delete(key)
+    })
+    this.inFlight.set(key, pending)
+    return pending
+  }
+
   /** A single test may notify immediately; a batch defers notification until it settles. */
   async checkDelay(
     member: InteractableProxyMember,
@@ -300,14 +339,7 @@ class DelayManager {
       const url = this.getUrl(group)
       debugLog(`[DelayManager] 调用API测试延迟，代理: ${name}, URL: ${url}`)
 
-      const timeoutPromise = new Promise<ProxyDelay>((resolve) => {
-        setTimeout(() => resolve({ delay: 0 }), timeout)
-      })
-
-      const result = await Promise.race([
-        this.unifiedDelayCheck(apiName, url, timeout, providerName),
-        timeoutPromise,
-      ])
+      const result = await this.probe(apiName, url, timeout, providerName)
 
       const elapsedTime = Date.now() - startTime
       if (elapsedTime < 500) {
@@ -333,7 +365,7 @@ class DelayManager {
     proxies: InteractableProxyMember[],
     group: string,
     timeout: number,
-    concurrency = 36,
+    concurrency = MAX_BATCH_CONCURRENCY,
   ) {
     debugLog(
       `[DelayManager] 批量测试延迟开始，组: ${group}, 数量: ${proxies.length}, 并发数: ${concurrency}`,
@@ -345,6 +377,10 @@ class DelayManager {
     })
 
     let index = 0
+    let measured = 0
+    const udpNodes = proxies.filter(usesUdpTransport)
+    const udpCount = new Set(udpNodes.map(({ node }) => node.recordId)).size
+    let udpTimeouts = 0
     const startTime = Date.now()
 
     const help = async (): Promise<void> => {
@@ -353,8 +389,6 @@ class DelayManager {
       const currName = currMember.ref.name
 
       try {
-        this.setDelay(currName, group, -2)
-
         // Stagger requests so a batch does not hit the core at once.
         if (index > 1) {
           await new Promise((resolve) =>
@@ -363,7 +397,10 @@ class DelayManager {
         }
 
         // Do not reorder a list around the pointer while batch results are arriving.
-        await this.measureDelay(currMember, group, timeout)
+        const { delay } = await this.measureDelay(currMember, group, timeout)
+        const state = classifyDelay(delay, timeout)
+        if (state === 'measured') measured++
+        if (state === 'timeout' && usesUdpTransport(currMember)) udpTimeouts++
       } catch (error) {
         console.error(
           `[DelayManager] 批量测试单个代理出错，代理: ${currName}`,
@@ -375,7 +412,11 @@ class DelayManager {
       return help()
     }
 
-    const actualConcurrency = Math.min(concurrency, names.length, 10)
+    const actualConcurrency = Math.min(
+      concurrency,
+      names.length,
+      MAX_BATCH_CONCURRENCY,
+    )
     debugLog(`[DelayManager] 实际并发数: ${actualConcurrency}`)
 
     const promiseList: Promise<void>[] = []
@@ -399,6 +440,18 @@ class DelayManager {
     debugLog(
       `[DelayManager] 批量测试延迟完成，组: ${group}, 总耗时: ${totalTime}ms`,
     )
+    return {
+      // One failing endpoint is insufficient evidence for a network-wide hint.
+      allUdpTimedOut: udpCount > 1 && udpTimeouts === udpNodes.length,
+      udpCount,
+      allTuicFailed:
+        measured === 0 &&
+        proxies.length > 1 &&
+        proxies.every(
+          (member) =>
+            member.kind === 'node' && member.node.type.toLowerCase() === 'tuic',
+        ),
+    }
   }
 
   formatDelay(delay: number, timeout = DEFAULT_DELAY_TIMEOUT) {

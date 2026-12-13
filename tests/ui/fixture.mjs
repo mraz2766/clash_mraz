@@ -259,8 +259,18 @@ mockIPC(
       if (group) group.now = args.node
       return null
     }
-    if (command.includes('delay_proxy') || command.includes('healthcheck_node'))
+    if (
+      command.includes('delay_proxy') ||
+      command.includes('healthcheck_node')
+    ) {
+      if (
+        window.__uiTimeoutUdp &&
+        ['Tuic', 'Hysteria2'].includes(records[args.proxyName]?.type)
+      ) {
+        return { delay: 0 }
+      }
       return { delay: 48 }
+    }
     if (command.startsWith('plugin:mihomo|ws_') && args.onMessage) {
       const id = nextSocket++
       const send = () => {

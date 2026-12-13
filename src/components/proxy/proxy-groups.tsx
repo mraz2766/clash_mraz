@@ -18,6 +18,7 @@ import {
   StickyVirtualList,
   type StickyVirtualListHandle,
 } from '@/components/base'
+import { useGroupDelayCheck } from '@/hooks/use-group-delay-check'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useProxySelection } from '@/hooks/use-proxy-selection'
 import { useVerge } from '@/hooks/use-verge'
@@ -95,6 +96,7 @@ function useProxyRenderState(
   )
 
   const timeout = resolveDelayTimeout(verge?.default_latency_timeout)
+  const checkGroupDelay = useGroupDelayCheck()
 
   const handleCheckAll = useStableCallback(
     useLockFn(async (groupName: string) => {
@@ -120,7 +122,7 @@ function useProxyRenderState(
       debugLog(`[ProxyGroups] 测试URL: ${url}, 超时: ${timeout}ms`)
 
       try {
-        await delayManager.checkListDelay(interactable, groupName, timeout)
+        await checkGroupDelay(interactable, groupName, timeout)
         debugLog(`[ProxyGroups] 延迟测试完成，组: ${groupName}`)
       } catch (error) {
         console.error(`[ProxyGroups] 延迟测试出错，组: ${groupName}`, error)

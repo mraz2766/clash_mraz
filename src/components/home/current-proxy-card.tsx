@@ -29,7 +29,9 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import type { ProxySortType } from '@/components/proxy/use-filter-sort'
+import { readGroupTestUrl } from '@/components/proxy/use-head-state'
 import { useDesktopText } from '@/hooks/use-desktop-text'
+import { useGroupDelayCheck } from '@/hooks/use-group-delay-check'
 import { useGroupDelays } from '@/hooks/use-group-delays'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useProxySelection } from '@/hooks/use-proxy-selection'
@@ -502,6 +504,25 @@ export const CurrentProxyCard = ({
     selectedGroupName,
   ])
 
+  const testUrl = selectedGroup?.testUrl
+  const defaultTestUrl = verge?.default_latency_test
+  useEffect(() => {
+    if (!selectedGroupName || isDirectMode) return
+    delayManager.setUrl(
+      selectedGroupName,
+      readGroupTestUrl(currentProfileId ?? '', selectedGroupName) ||
+        testUrl ||
+        defaultTestUrl?.trim() ||
+        '',
+    )
+  }, [
+    currentProfileId,
+    selectedGroupName,
+    isDirectMode,
+    testUrl,
+    defaultTestUrl,
+  ])
+
   const optionsForGroup = useCallback(
     (group: ProxyGroupView | null): ProxyOption[] =>
       proxyView && group
@@ -708,7 +729,8 @@ export const CurrentProxyCard = ({
     onTestingChange?.(testing)
   }, [testing, onTestingChange])
 
-  const handleCheckDelay = useLockFn(async () => {
+  const checkGroupDelay = useGroupDelayCheck()
+  const handleCheckDelay = useLockFn(async (startup = false) => {
     const groupName = selectedGroupName
     if (!groupName || isDirectMode) return
 
@@ -720,10 +742,12 @@ export const CurrentProxyCard = ({
     if (interactable.length > 0) {
       setTesting(true)
       try {
-        await delayManager.checkListDelay(
+        await checkGroupDelay(
           interactable,
           groupName,
           defaultLatencyTimeout,
+          // Leave room for startup DNS and exit probes.
+          startup ? 5 : undefined,
         )
       } catch (error) {
         console.error(
@@ -763,7 +787,7 @@ export const CurrentProxyCard = ({
     )
     if (!hasTestable) return
     markStartupSpeedTestDone()
-    void handleCheckDelay()
+    void handleCheckDelay(true)
   }, [handleCheckDelay, isDirectMode, selectedGroupName, unsortedProxyOptions])
 
   // Refresh Exit IP when the active exit node or mode actually changes after launch.
@@ -1059,7 +1083,7 @@ export const CurrentProxyCard = ({
                   </Typography>
                 </Box>
                 <ButtonBase
-                  onClick={handleCheckDelay}
+                  onClick={() => void handleCheckDelay()}
                   disabled={testing}
                   sx={{
                     px: 1,

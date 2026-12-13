@@ -14,7 +14,11 @@ import { useTranslation } from 'react-i18next'
 import { BaseDialog, DialogRef, Switch, TooltipIcon } from '@/components/base'
 import { useVerge } from '@/hooks/use-verge'
 import { showNotice } from '@/services/notice-service'
-import { DEFAULT_DELAY_TIMEOUT, resolveDelayTimeout } from '@/utils/delay'
+import {
+  DEFAULT_DELAY_TIMEOUT,
+  DEFAULT_DELAY_URL,
+  resolveDelayTimeout,
+} from '@/utils/delay'
 
 export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
   const { t } = useTranslation()
@@ -386,7 +390,7 @@ export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
             spellCheck="false"
             sx={{ width: 250, marginLeft: 'auto' }}
             value={values.defaultLatencyTest}
-            placeholder="http://cp.cloudflare.com/generate_204"
+            placeholder={DEFAULT_DELAY_URL}
             onChange={(e) =>
               setValues((v) => ({ ...v, defaultLatencyTest: e.target.value }))
             }

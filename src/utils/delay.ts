@@ -1,6 +1,7 @@
 /** Normalizes latency values and the core's non-measurement sentinels. */
 
 export const DEFAULT_DELAY_TIMEOUT = 10000
+export const DEFAULT_DELAY_URL = 'https://www.gstatic.com/generate_204'
 
 export const resolveDelayTimeout = (timeout?: number | null): number =>
   typeof timeout === 'number' && Number.isFinite(timeout) && timeout > 0

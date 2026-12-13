@@ -18,7 +18,6 @@ import {
   updateProxyChainConfigInRuntime,
 } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
-import { debugLog } from '@/utils/debug'
 
 const MODES = ['rule', 'global', 'direct'] as const
 type Mode = (typeof MODES)[number]
@@ -29,15 +28,8 @@ const isMode = (value: unknown): value is Mode =>
 const ProxyPage = () => {
   const { t } = useTranslation()
 
-  // 从 localStorage 恢复链式代理按钮状态
-  const [isChainMode, setIsChainMode] = useState(() => {
-    try {
-      const saved = localStorage.getItem('proxy-chain-mode-enabled')
-      return saved === 'true'
-    } catch {
-      return false
-    }
-  })
+  // Editing changes the meaning of a node click. Only enter it explicitly on this visit.
+  const [isChainMode, setIsChainMode] = useState(false)
 
   const [chainConfigData, dispatchChainConfigData] = useReducer(
     (_: string | null, action: string | null) => action,
@@ -66,22 +58,18 @@ const ProxyPage = () => {
   })
 
   const onToggleChainMode = useLockFn(async () => {
-    const newChainMode = !isChainMode
-
-    setIsChainMode(newChainMode)
-    // 保存链式代理按钮状态到 localStorage
-    localStorage.setItem('proxy-chain-mode-enabled', newChainMode.toString())
-
-    if (!newChainMode) {
-      // 退出链式代理模式时，清除链式代理配置
+    // Closing a draft must not rebuild the core or remove subscription dialers.
+    if (isChainMode && localStorage.getItem('proxy-chain-exit-node')) {
       try {
-        debugLog('Exiting chain mode, clearing chain configuration')
         await updateProxyChainConfigInRuntime(null)
-        debugLog('Chain configuration cleared successfully')
+        localStorage.removeItem('proxy-chain-group')
+        localStorage.removeItem('proxy-chain-exit-node')
       } catch (error) {
-        console.error('Failed to clear chain configuration:', error)
+        showNotice.error(error)
+        return
       }
     }
+    setIsChainMode(!isChainMode)
   })
 
   // 当开启链式代理模式时，获取配置数据
@@ -98,7 +86,6 @@ const ProxyPage = () => {
         const exitNode = localStorage.getItem('proxy-chain-exit-node')
 
         if (!exitNode) {
-          console.error('No proxy chain exit node found in localStorage')
           if (!cancelled) {
             updateChainConfigData('')
           }
@@ -162,6 +149,7 @@ const ProxyPage = () => {
           <Button
             size="small"
             variant={isChainMode ? 'contained' : 'outlined'}
+            aria-pressed={isChainMode}
             onClick={onToggleChainMode}
             sx={{ ml: 1 }}
             startIcon={
