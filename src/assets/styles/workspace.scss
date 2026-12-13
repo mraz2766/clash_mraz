@@ -171,8 +171,32 @@
   .settings-layout { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 28px; align-items: start; }
   .settings-nav { position: sticky; top: 0; padding-top: 4px; }
   .settings-nav .MuiOutlinedInput-root { height: 30px; font-size: 13px; background: transparent; }
-  .settings-results > .MuiList-root { margin-bottom: 20px; }
-  .settings-results > .MuiList-root:first-of-type .MuiListSubheader-root { padding-top: 0; }
+  .settings-results > .MuiList-root { margin-bottom: 0; }
+  // Each settings section reads as one grouped hairline panel; the section
+  // title sits just above it, rows are separated by soft hairlines.
+  .settings-results > .MuiList-root {
+    padding: 0;
+    background: var(--md-surface);
+    border: 1px solid var(--md-outline);
+    border-radius: var(--radius-card);
+    margin-top: 44px;
+    overflow: visible;
+    > .MuiListSubheader-root {
+      position: absolute;
+      transform: translateY(-26px);
+      height: 22px;
+      line-height: 22px;
+      padding: 0 2px !important;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--md-text-secondary);
+    }
+    > .MuiListItem-root { padding-left: 14px !important; padding-right: 14px !important; min-height: 44px; }
+    > .MuiListItem-root + .MuiListItem-root,
+    > .MuiListSubheader-root + .MuiListItem-root + .MuiListItem-root { border-top: 1px solid var(--md-outline-soft); }
+  }
+  .settings-results > .MuiList-root:first-of-type { margin-top: 26px; }
   .settings-results .MuiListItemText-root { min-width: 0; margin-right: 16px; }
   .settings-results:has(> .MuiList-root) > .settings-empty { display: none; }
   .settings-empty { text-align: center; padding: 40px 16px; }

@@ -1,9 +1,4 @@
-import {
-  DeleteForeverRounded,
-  TableChartRounded,
-  TableRowsRounded,
-  ViewColumnRounded,
-} from '@mui/icons-material'
+import { DeleteForeverRounded } from '@mui/icons-material'
 import {
   Box,
   Button,
@@ -14,6 +9,7 @@ import {
   Zoom,
 } from '@mui/material'
 import { useLockFn } from 'ahooks'
+import { Columns3, Rows3, Table2 } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { closeAllConnections } from 'tauri-plugin-mihomo-api'
@@ -205,8 +201,19 @@ const ConnectionsPage = () => {
             {t('shared.labels.uploaded')} {parseTraffic(traffic?.upTotal || 0)}
           </Box>
           <IconButton
-            color="inherit"
             size="small"
+            aria-label={
+              isTableLayout
+                ? t('shared.actions.listView')
+                : t('shared.actions.tableView')
+            }
+            sx={{
+              width: 30,
+              height: 30,
+              color: 'var(--md-text-muted)',
+              border: '1px solid var(--md-outline)',
+              '&:hover': { color: 'text.primary', bgcolor: 'var(--md-hover)' },
+            }}
             onClick={() =>
               setSetting((o) =>
                 o?.layout !== 'table'
@@ -216,9 +223,9 @@ const ConnectionsPage = () => {
             }
           >
             {isTableLayout ? (
-              <TableRowsRounded titleAccess={t('shared.actions.listView')} />
+              <Rows3 size={15} strokeWidth={1.8} />
             ) : (
-              <TableChartRounded titleAccess={t('shared.actions.tableView')} />
+              <Table2 size={15} strokeWidth={1.8} />
             )}
           </IconButton>
           <Button
@@ -296,7 +303,7 @@ const ConnectionsPage = () => {
               onClick={() => setIsColumnManagerOpen(true)}
               sx={{ flex: '0 0 auto' }}
             >
-              <ViewColumnRounded fontSize="small" />
+              <Columns3 size={15} strokeWidth={1.8} />
             </IconButton>
           </Tooltip>
         )}

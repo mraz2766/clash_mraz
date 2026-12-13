@@ -10,21 +10,45 @@ export const materialComponents: Components<Theme> = {
     styleOverrides: {
       root: {
         borderRadius: 'var(--radius-control)',
-        minHeight: 32,
-        paddingInline: 16,
+        minHeight: 30,
+        paddingInline: 12,
+        fontSize: 12.5,
         textTransform: 'none',
         fontWeight: 500,
         transition:
-          'background-color var(--md-motion-fast), color var(--md-motion-fast), border-color var(--md-motion-fast)',
+          'background-color var(--md-motion-fast), color var(--md-motion-fast), border-color var(--md-motion-fast), opacity var(--md-motion-fast)',
       },
+      // Secondary actions: one quiet bordered style everywhere, matching the
+      // home header buttons. Colour stays reserved for status.
       outlined: ({ ownerState }) =>
-        ownerState.color === 'primary'
+        ownerState.color === 'primary' || ownerState.color === 'inherit'
           ? {
-              backgroundColor: 'var(--md-primary-container)',
-              color: 'var(--md-on-primary-container)',
-              borderColor: 'transparent',
+              backgroundColor: 'var(--md-surface)',
+              color: 'var(--md-text-primary)',
+              borderColor: 'var(--md-outline)',
+              '&:hover': {
+                backgroundColor: 'var(--md-hover)',
+                borderColor: 'var(--md-outline)',
+              },
+              '&.Mui-disabled': {
+                color: 'var(--md-text-muted)',
+                borderColor: 'var(--md-outline-soft)',
+              },
             }
           : {},
+      contained: ({ ownerState }) =>
+        ownerState.color === 'primary'
+          ? {
+              '&:hover': { opacity: 0.9 },
+              '&.Mui-disabled': {
+                backgroundColor: 'var(--md-surface-container)',
+                color: 'var(--md-text-muted)',
+              },
+            }
+          : {},
+      text: {
+        '&:hover': { backgroundColor: 'var(--md-hover)' },
+      },
     },
   },
   MuiIconButton: {
