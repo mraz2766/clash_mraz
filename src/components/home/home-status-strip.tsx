@@ -177,13 +177,17 @@ export const HomeStatusStrip = () => {
 
   return (
     <Box
+      className="surface-card"
       sx={{
+        overflow: 'hidden',
         display: 'grid',
         gridTemplateColumns: {
           xs: 'repeat(2, minmax(0, 1fr))',
           sm: 'repeat(4, minmax(0, 1fr))',
         },
-        gap: 1.25,
+        '& > * + *': {
+          borderLeft: { xs: 0, sm: '1px solid var(--md-outline-soft)' },
+        },
       }}
     >
       {cards.map((card) => {
@@ -192,9 +196,8 @@ export const HomeStatusStrip = () => {
           <ButtonBase
             key={card.key}
             onClick={card.onClick}
-            className="surface-card"
             sx={{
-              px: 1.5,
+              px: 1.75,
               py: 1.25,
               display: 'flex',
               alignItems: 'center',
@@ -207,15 +210,24 @@ export const HomeStatusStrip = () => {
           >
             <Box
               sx={{
-                width: 28,
-                height: 28,
-                borderRadius: '999px',
+                position: 'relative',
+                width: 16,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
-                bgcolor: card.tone.bg,
-                color: card.tone.fg,
+                color: 'var(--md-text-muted)',
+                '&::after': {
+                  content: '""',
+                  position: 'absolute',
+                  right: -3,
+                  bottom: -2,
+                  width: 6,
+                  height: 6,
+                  borderRadius: '999px',
+                  bgcolor: card.tone.fg,
+                  boxShadow: '0 0 0 2px var(--md-surface)',
+                },
               }}
             >
               <IconComp size={15} strokeWidth={1.85} />
@@ -225,7 +237,7 @@ export const HomeStatusStrip = () => {
                 noWrap
                 sx={{
                   fontSize: 12,
-                  fontWeight: 600,
+                  fontWeight: 500,
                   lineHeight: 1.3,
                   color: 'text.primary',
                 }}

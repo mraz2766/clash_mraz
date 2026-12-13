@@ -162,20 +162,35 @@ const DelayPill = ({ delay, timeout }: { delay: number; timeout?: number }) => {
       component="span"
       sx={{
         display: 'inline-flex',
-        alignItems: 'center',
-        px: 1,
-        py: 0.25,
-        borderRadius: '999px',
-        fontSize: 12,
+        alignItems: 'baseline',
+        gap: 0.4,
+        minWidth: 48,
+        justifyContent: 'flex-end',
+        fontSize: 12.5,
         fontWeight: 500,
         lineHeight: 1.3,
         fontVariantNumeric: 'tabular-nums',
         flexShrink: 0,
-        bgcolor: colors.bg,
         color: colors.fg,
       }}
     >
-      {/^\d+$/.test(label) ? `${label} ms` : label}
+      {/^\d+$/.test(label) ? (
+        <>
+          {label}
+          <Box
+            component="span"
+            sx={{
+              fontSize: 11,
+              fontWeight: 400,
+              color: 'var(--md-text-muted)',
+            }}
+          >
+            ms
+          </Box>
+        </>
+      ) : (
+        label
+      )}
     </Box>
   )
 }
@@ -833,7 +848,9 @@ export const CurrentProxyCard = ({
     200,
     Math.ceil(Math.max(...validDelays, 170) / 20) * 20,
   )
-  const refBottomPx = Math.round((150 / scaleMax) * 100) + 4
+  // Bars share an 84px plot height so the 150ms guide lines up with them.
+  const plotPx = 84
+  const refBottomPx = Math.round((150 / scaleMax) * plotPx) + 1
 
   const linkSx = {
     fontSize: 12,
@@ -892,13 +909,8 @@ export const CurrentProxyCard = ({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 0.6,
-                  px: 1,
-                  py: 0.2,
-                  borderRadius: '999px',
-                  fontSize: 11,
-                  fontWeight: 500,
-                  bgcolor: 'var(--accent-green-soft)',
-                  color: 'var(--accent-green)',
+                  fontSize: 11.5,
+                  color: 'var(--md-text-muted)',
                 }}
               >
                 <Box
@@ -908,9 +920,11 @@ export const CurrentProxyCard = ({
                     height: 6,
                     borderRadius: '999px',
                     bgcolor: 'var(--accent-green)',
+                    boxShadow:
+                      '0 0 0 3px color-mix(in srgb, var(--accent-green) 18%, transparent)',
                   }}
                 />
-                Online
+                {text('在线', 'Online')}
               </Box>
             </Box>
 
@@ -926,10 +940,10 @@ export const CurrentProxyCard = ({
               <Typography
                 noWrap
                 sx={{
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: 600,
-                  lineHeight: 1.25,
-                  letterSpacing: '-0.3px',
+                  lineHeight: 1.2,
+                  letterSpacing: '-0.02em',
                   color: isCoreDataPending
                     ? 'var(--md-text-muted)'
                     : 'text.primary',
@@ -1119,16 +1133,16 @@ export const CurrentProxyCard = ({
                     {chartEntries.map(({ option, rawDelay, numericDelay }) => {
                       const tier = getLatencyTier(rawDelay)
                       const colors = TIER_COLORS[tier]
-                      const heightPx =
+                      const barPx =
                         numericDelay > 0
                           ? Math.max(
-                              24,
+                              4,
                               Math.min(
-                                100,
-                                Math.round((numericDelay / scaleMax) * 100),
+                                plotPx,
+                                Math.round((numericDelay / scaleMax) * plotPx),
                               ),
                             )
-                          : 18
+                          : 3
                       const label = delayManager.formatDelay(
                         rawDelay,
                         defaultLatencyTimeout,
@@ -1138,19 +1152,22 @@ export const CurrentProxyCard = ({
                       return (
                         <ButtonBase
                           key={option.value}
-                          className="hatch-surface latency-bar-col"
+                          className="latency-bar-col"
                           onClick={() => handleProxyChange(option.value)}
                           sx={{
                             position: 'relative',
                             width: '100%',
                             height: 108,
-                            borderRadius: '8px',
+                            borderRadius: '6px',
                             display: 'flex',
-                            alignItems: 'flex-end',
-                            justifyContent: 'center',
-                            p: '4px',
-                            border: '1px solid transparent',
-                            transition: 'border-color var(--md-motion-fast)',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'flex-end',
+                            gap: 0.5,
+                            borderBottom: '1px solid var(--md-outline)',
+                            transition:
+                              'background-color var(--md-motion-fast)',
+                            '&:hover': { bgcolor: 'var(--md-hover)' },
                           }}
                         >
                           <Box
@@ -1177,34 +1194,30 @@ export const CurrentProxyCard = ({
                             {/^\d+$/.test(label) ? `${label}ms` : label} ·{' '}
                             {text('切换', 'Use')}
                           </Box>
-                          <Box
+                          <Typography
+                            component="span"
                             sx={{
-                              width: '100%',
-                              height: `${heightPx}px`,
-                              borderRadius: '6px',
-                              bgcolor: colors.bar,
-                              display: 'flex',
-                              alignItems: 'flex-end',
-                              justifyContent: 'center',
-                              pb: 0.4,
+                              fontSize: 11.5,
+                              fontWeight: 500,
+                              lineHeight: 1.1,
+                              fontVariantNumeric: 'tabular-nums',
+                              color:
+                                tier === 'idle'
+                                  ? 'var(--md-text-muted)'
+                                  : 'text.primary',
                             }}
                           >
-                            <Typography
-                              component="span"
-                              sx={{
-                                fontSize: 11,
-                                fontWeight: 600,
-                                lineHeight: 1.1,
-                                fontVariantNumeric: 'tabular-nums',
-                                color:
-                                  tier === 'idle'
-                                    ? 'var(--md-text-muted)'
-                                    : '#FFFFFF',
-                              }}
-                            >
-                              {shortText}
-                            </Typography>
-                          </Box>
+                            {shortText}
+                          </Typography>
+                          <Box
+                            sx={{
+                              width: 'min(28px, 60%)',
+                              height: `${barPx}px`,
+                              borderRadius: '4px 4px 0 0',
+                              bgcolor: colors.bar,
+                              opacity: tier === 'idle' ? 1 : 0.9,
+                            }}
+                          />
                         </ButtonBase>
                       )
                     })}
@@ -1372,7 +1385,10 @@ export const CurrentProxyCard = ({
                     borderTop: '1px solid var(--md-outline-soft)',
                     justifyContent: 'flex-start',
                     textAlign: 'left',
-                    bgcolor: isSelected ? 'var(--md-hover)' : 'transparent',
+                    bgcolor: 'transparent',
+                    boxShadow: isSelected
+                      ? 'inset 2px 0 0 var(--accent-blue)'
+                      : 'none',
                     transition: 'background-color var(--md-motion-fast)',
                     '&:hover': { bgcolor: 'var(--md-hover)' },
                   }}
@@ -1405,13 +1421,8 @@ export const CurrentProxyCard = ({
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 0.4,
-                        px: 1,
-                        py: 0.2,
-                        borderRadius: '999px',
-                        fontSize: 11,
-                        fontWeight: 500,
-                        bgcolor: 'var(--accent-blue-soft)',
-                        color: 'var(--accent-blue)',
+                        fontSize: 11.5,
+                        color: 'var(--md-text-muted)',
                         flexShrink: 0,
                       }}
                     >

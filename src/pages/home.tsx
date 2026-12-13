@@ -99,19 +99,15 @@ const HomePage = () => {
     homeCards.systeminfo
 
   const tunActive = Boolean(verge?.enable_tun_mode && isTunModeAvailable)
-  const mixedPort = verge?.verge_mixed_port ?? 6789
   const modeSummary = tunActive
     ? privacyStatus?.fakeIpEnabled && privacyStatus?.strictTunDns
       ? text('TUN · DoH 0 泄露', 'TUN · Strict DoH')
       : text('TUN 全机接管', 'TUN active')
     : sysProxyActive
-      ? text(
-          `系统代理 127.0.0.1:${mixedPort}`,
-          `Sysproxy 127.0.0.1:${mixedPort}`,
-        )
+      ? null
       : text('入口未开启', 'No proxy entry')
 
-  const modeTrailing = (
+  const modeTrailing = modeSummary ? (
     <Typography
       component="span"
       sx={{
@@ -123,7 +119,7 @@ const HomePage = () => {
     >
       {modeSummary}
     </Typography>
-  )
+  ) : null
 
   const toggles = homeCards.network ? <ConnectionToggles /> : null
   const modeBar = homeCards.mode ? (

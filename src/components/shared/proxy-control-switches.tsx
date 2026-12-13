@@ -89,7 +89,7 @@ const SwitchRow = ({
   }
 
   if (variant === 'compact') {
-    // Prototype Option B horizontal bordered pill toggle card.
+    // Compact bordered toggle used side by side on the home header.
     return (
       <Box
         className="surface-card"
@@ -98,9 +98,10 @@ const SwitchRow = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1.5,
+          minWidth: 172,
           px: 1.5,
           py: 0.85,
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-card)',
           opacity: disabled ? 0.6 : 1,
         }}
       >

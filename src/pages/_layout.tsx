@@ -370,7 +370,13 @@ const Layout = () => {
           if (indices.length === 0) return null
           return (
             <div key={groupName} className="sidebar-nav-section">
-              <div className="sidebar-nav-heading">{groupName}</div>
+              <div className="sidebar-nav-heading">
+                {groupName === 'OVERVIEW'
+                  ? text('概览', 'Overview')
+                  : groupName === 'NETWORK'
+                    ? text('网络', 'Network')
+                    : text('系统', 'System')}
+              </div>
               {indices.map(({ path, index }) => renderNavItem(path, index))}
             </div>
           )

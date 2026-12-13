@@ -62,14 +62,14 @@ export const LayoutItem = (props: Props) => {
           },
           {
             '&.Mui-selected, &.Mui-selected:hover': {
-              bgcolor: 'var(--md-surface-subtle)',
+              bgcolor: 'var(--md-surface-container)',
             },
             '&.Mui-selected .MuiListItemText-primary': {
               color: 'text.primary',
-              fontWeight: 600,
+              fontWeight: 500,
             },
             '&.Mui-selected .MuiListItemIcon-root': {
-              color: 'var(--accent-blue)',
+              color: 'text.primary',
             },
             '& .MuiSvgIcon-root': { fontSize: 17 },
           },

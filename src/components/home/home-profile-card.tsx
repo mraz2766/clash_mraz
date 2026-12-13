@@ -30,7 +30,7 @@ interface HomeProfileCardProps {
   onProfileUpdated?: () => void
 }
 
-// Cycle-capacity style subscription quota card with segmented progress & hatched remainder.
+// Subscription quota: one slim segmented meter, remainder as a quiet track.
 export const HomeProfileCard = ({
   current,
   onProfileUpdated,
@@ -254,12 +254,13 @@ export const HomeProfileCard = ({
 
             <Box
               sx={{
-                height: 14,
+                height: 6,
                 width: '100%',
-                borderRadius: '6px',
+                borderRadius: '999px',
                 overflow: 'hidden',
                 display: 'flex',
                 gap: '2px',
+                bgcolor: 'var(--md-surface-subtle)',
               }}
             >
               {downPct > 0 && (
@@ -267,7 +268,6 @@ export const HomeProfileCard = ({
                   sx={{
                     width: `${downPct}%`,
                     bgcolor: 'var(--accent-blue)',
-                    borderRadius: '6px 0 0 6px',
                   }}
                 />
               )}
@@ -276,14 +276,7 @@ export const HomeProfileCard = ({
                   sx={{ width: `${upPct}%`, bgcolor: 'var(--accent-amber)' }}
                 />
               )}
-              <Box
-                className="hatch-surface"
-                sx={{
-                  flex: 1,
-                  border: '1px solid var(--md-outline)',
-                  borderRadius: downPct + upPct > 0 ? '0 6px 6px 0' : '6px',
-                }}
-              />
+              <Box sx={{ flex: 1, bgcolor: 'var(--md-surface-container)' }} />
             </Box>
 
             <Box
@@ -330,7 +323,7 @@ export const HomeProfileCard = ({
                     width: 7,
                     height: 7,
                     borderRadius: '999px',
-                    bgcolor: 'var(--md-outline)',
+                    bgcolor: 'var(--md-surface-container)',
                   }}
                 />
                 <span>{text('剩余可用', 'Remaining')}</span>
@@ -339,12 +332,11 @@ export const HomeProfileCard = ({
           </>
         ) : (
           <Box
-            className="hatch-surface"
             sx={{
-              height: 14,
+              height: 6,
               width: '100%',
-              borderRadius: '6px',
-              border: '1px solid var(--md-outline)',
+              borderRadius: '999px',
+              bgcolor: 'var(--md-surface-container)',
             }}
           />
         )}

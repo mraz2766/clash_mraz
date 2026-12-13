@@ -87,8 +87,8 @@ export const SidebarQuotaCard = () => {
       <Box
         sx={{
           p: 1.25,
-          borderRadius: '12px',
-          border: '1px solid var(--md-outline)',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid var(--md-outline-soft)',
           bgcolor: 'var(--md-surface-subtle)',
         }}
       >
@@ -133,11 +133,11 @@ export const SidebarQuotaCard = () => {
 
         <Box
           sx={{
-            height: 6,
+            height: 4,
             width: '100%',
             borderRadius: '999px',
             overflow: 'hidden',
-            bgcolor: 'var(--md-outline)',
+            bgcolor: 'var(--md-surface-container)',
             mb: 1,
           }}
         >
@@ -146,7 +146,13 @@ export const SidebarQuotaCard = () => {
               height: '100%',
               width: `${usedPct}%`,
               borderRadius: '999px',
-              background: 'var(--aurora-bar)',
+              bgcolor:
+                usedPct >= 90
+                  ? 'var(--accent-red)'
+                  : usedPct >= 75
+                    ? 'var(--accent-amber)'
+                    : 'var(--md-text-primary)',
+              transition: 'width 400ms cubic-bezier(0.2, 0, 0, 1)',
             }}
           />
         </Box>
@@ -174,8 +180,8 @@ export const SidebarQuotaCard = () => {
             disabled={updating}
             sx={{
               fontSize: 11.5,
-              fontWeight: 600,
-              color: 'var(--accent-blue)',
+              fontWeight: 500,
+              color: 'text.primary',
               flexShrink: 0,
               borderRadius: '4px',
               px: 0.5,
