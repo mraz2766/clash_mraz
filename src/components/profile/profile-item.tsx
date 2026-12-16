@@ -889,7 +889,12 @@ const ProfileItemBase = (props: ProfileItemProps) => {
           <LinearProgress
             variant="determinate"
             value={progress}
-            sx={{ mt: 1, height: 3, borderRadius: 2 }}
+            sx={{
+              mt: 1.25,
+              height: 4,
+              borderRadius: 2,
+              bgcolor: 'var(--track)',
+            }}
           />
         )}
       </ProfileBox>

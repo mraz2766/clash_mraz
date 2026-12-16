@@ -21,7 +21,7 @@
 | --- | --- |
 | ![浅色首页](docs/preview_light.jpg) | ![深色首页](docs/preview_dark.jpg) |
 
-基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 二次开发，内核为 [Mihomo](https://github.com/MetaCubeX/mihomo)。代理能力与上游一致，界面重新设计为低噪声的工具风格：灰阶为主，颜色只在需要注意时出现。
+基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 二次开发，内核为 [Mihomo](https://github.com/MetaCubeX/mihomo)。代理能力与上游一致，界面重新设计，提供彩色和经典两种风格，可在“设置 → 外观 → 界面风格”切换。
 
 本项目不提供任何代理订阅。
 
@@ -183,6 +183,8 @@ pnpm test         # 单元测试
 <details>
 <summary>更多截图</summary>
 <br />
+
+![经典风格](docs/preview_classic.jpg)
 
 ![代理组与节点](docs/preview_proxies.jpg)
 

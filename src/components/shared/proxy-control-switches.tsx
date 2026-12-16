@@ -89,19 +89,14 @@ const SwitchRow = ({
   }
 
   if (variant === 'compact') {
-    // Compact bordered toggle used side by side on the home header.
+    // Bare label and toggle, used side by side in the home header.
     return (
       <Box
-        className="surface-card"
+        className="home-toggle"
         sx={{
           display: 'inline-flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1.5,
-          minWidth: 172,
-          px: 1.5,
-          py: 0.85,
-          borderRadius: 'var(--radius-card)',
+          gap: 1.75,
           opacity: disabled ? 0.6 : 1,
         }}
       >
@@ -117,7 +112,7 @@ const SwitchRow = ({
             minWidth: 0,
             '&:hover .switch-label': { color: 'text.primary' },
             '&:focus-visible': {
-              outline: '2px solid var(--accent-blue)',
+              outline: '2px solid var(--accent-ring)',
               outlineOffset: 2,
               borderRadius: 'var(--radius-xs)',
             },
@@ -127,9 +122,9 @@ const SwitchRow = ({
             className="switch-label"
             noWrap
             sx={{
-              fontSize: 12.5,
-              fontWeight: 500,
-              lineHeight: 1.3,
+              fontSize: 13,
+              fontWeight: 600,
+              lineHeight: 1.45,
               color: 'text.primary',
             }}
           >
@@ -139,8 +134,8 @@ const SwitchRow = ({
             <Typography
               noWrap
               sx={{
-                fontSize: 11,
-                lineHeight: 1.3,
+                fontSize: 12,
+                lineHeight: 1.45,
                 color: warn ? 'warning.main' : 'var(--md-text-muted)',
                 fontVariantNumeric: 'tabular-nums',
               }}

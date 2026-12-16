@@ -736,7 +736,6 @@ export interface TranslationResources {
               hoverNavigator: string
               hoverNavigatorDelay: string
               memoryUsage: string
-              navIcon: string
               pauseRenderTrafficStatsOnBlur: string
               preferSystemTitlebar: string
               proxyGroupIcon: string
@@ -751,7 +750,6 @@ export interface TranslationResources {
             options: {
               icon: {
                 colorful: string
-                disable: string
                 monochrome: string
               }
               proxyGroupsDisplayMode: {

@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { BaseDialog, DialogRef } from '@/components/base'
 import { EditorViewer } from '@/components/profile/editor-viewer'
 import { useVerge } from '@/hooks/use-verge'
-import { defaultDarkTheme, defaultTheme } from '@/pages/_theme'
+import { palettes, resolveThemeStyle } from '@/pages/_theme'
 import { showNotice } from '@/services/notice-service'
 
 export function ThemeViewer(props: { ref?: React.Ref<DialogRef> }) {
@@ -70,9 +70,9 @@ export function ThemeViewer(props: { ref?: React.Ref<DialogRef> }) {
 
   const { palette } = useTheme()
 
-  const dt = palette.mode === 'light' ? defaultTheme : defaultDarkTheme
+  const dt = palettes[resolveThemeStyle(verge?.theme_style)][palette.mode]
 
-  type ThemeKey = keyof typeof theme & keyof typeof defaultTheme
+  type ThemeKey = keyof typeof theme & keyof typeof dt
 
   const fieldDefinitions: Array<{ labelKey: string; key: ThemeKey }> = useMemo(
     () => [

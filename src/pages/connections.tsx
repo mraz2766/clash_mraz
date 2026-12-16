@@ -184,35 +184,21 @@ const ConnectionsPage = () => {
   return (
     <BasePage
       full
-      title={
-        <span style={{ whiteSpace: 'nowrap' }}>
-          {t('connections.page.title')}
-        </span>
-      }
+      title={t('connections.page.title')}
+      subtitle={[
+        text(`${activeCount} 个活跃`, `${activeCount} active`),
+        `${t('shared.labels.downloaded')} ${parseTraffic(traffic?.downTotal || 0).join(' ')}`,
+        `${t('shared.labels.uploaded')} ${parseTraffic(traffic?.upTotal || 0).join(' ')}`,
+      ].join(' · ')}
       contentStyle={{
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        borderRadius: '8px',
         minHeight: 0,
       }}
       header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Box
-            sx={{
-              mx: 1,
-              fontSize: 13,
-              color: 'text.secondary',
-              fontVariantNumeric: 'tabular-nums',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {t('shared.labels.downloaded')}{' '}
-            {parseTraffic(traffic?.downTotal || 0)}
-            {' · '}
-            {t('shared.labels.uploaded')} {parseTraffic(traffic?.upTotal || 0)}
-          </Box>
+        <>
           <IconButton
             size="small"
             aria-label={
@@ -220,13 +206,7 @@ const ConnectionsPage = () => {
                 ? t('shared.actions.listView')
                 : t('shared.actions.tableView')
             }
-            sx={{
-              width: 30,
-              height: 30,
-              color: 'var(--md-text-muted)',
-              border: '1px solid var(--md-outline)',
-              '&:hover': { color: 'text.primary', bgcolor: 'var(--md-hover)' },
-            }}
+            className="tool-button"
             onClick={() =>
               setSetting((o) =>
                 o?.layout !== 'table'
@@ -242,7 +222,6 @@ const ConnectionsPage = () => {
             )}
           </IconButton>
           <Button
-            size="small"
             variant="outlined"
             disabled={activeCount === 0}
             onClick={() => setConfirmCloseAll(true)}
@@ -251,27 +230,14 @@ const ConnectionsPage = () => {
               {t('shared.actions.closeAll')}
             </span>
           </Button>
-        </Box>
+        </>
       }
     >
-      <Box
-        sx={{
-          pt: 1,
-          mb: 0.5,
-          minHeight: '36px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          userSelect: 'text',
-          position: 'sticky',
-          top: 0,
-          zIndex: 2,
-        }}
-      >
+      <Box className="page-filters">
         {/* Same segmented control as the proxy and theme mode selectors. */}
         <SegmentedControl
           value={connectionsType}
-          sx={{ mr: 1, flexShrink: 0, whiteSpace: 'nowrap' }}
+          sx={{ flexShrink: 0 }}
           options={[
             {
               value: 'active',
@@ -286,7 +252,7 @@ const ConnectionsPage = () => {
         />
         <SegmentedControl
           value={network}
-          sx={{ mr: 1, flexShrink: 0, whiteSpace: 'nowrap' }}
+          sx={{ flexShrink: 0 }}
           options={[
             { value: 'all', label: text('全部', 'All') },
             { value: 'tcp', label: 'TCP' },
@@ -306,22 +272,13 @@ const ConnectionsPage = () => {
             ))}
           </BaseStyledSelect>
         )}
-        <Box
-          sx={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            '& > *': {
-              flex: 1,
-            },
-          }}
-        >
+        <div className="page-filters__search">
           <BaseSearchBox
             defaultValue={searchState.text}
             {...searchState}
             onSearch={onSearch}
           />
-        </Box>
+        </div>
         {isTableLayout && hasTableData && (
           <Tooltip title={t('connections.components.columnManager.title')}>
             <IconButton
@@ -349,7 +306,7 @@ const ConnectionsPage = () => {
         <VirtualList
           key={connectionsType}
           count={displayRows.length}
-          estimateSize={56}
+          estimateSize={60}
           renderItem={(i) => (
             <ConnectionRowItem
               row={displayRows[i]}

@@ -1,19 +1,7 @@
-import {
-  MoreHorizRounded,
-  NetworkCheckRounded,
-  CloseRounded,
-} from '@mui/icons-material'
-import {
-  Box,
-  IconButton,
-  Menu,
-  MenuItem,
-  type SxProps,
-  TextField,
-} from '@mui/material'
+import { MoreHorizRounded, CloseRounded } from '@mui/icons-material'
+import { Box, IconButton, Menu, MenuItem, TextField } from '@mui/material'
 import { useDebounceFn } from 'ahooks'
 import { memo, useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { useDesktopText } from '@/hooks/use-desktop-text'
@@ -27,20 +15,16 @@ import type { ProxySortType } from './use-filter-sort'
 import type { HeadState } from './use-head-state'
 
 interface Props {
-  sx?: SxProps
   url?: string
   groupName: string
   headState: HeadState
   onLocation: () => void
-  onCheckDelay: () => void
   onHeadState: (val: Partial<HeadState>) => void
 }
 export const ProxyGroupTools = memo(function ProxyGroupTools({
-  sx,
   url,
   groupName,
   headState,
-  onCheckDelay,
   onHeadState,
   onLocation,
 }: Props) {
@@ -73,45 +57,25 @@ export const ProxyGroupTools = memo(function ProxyGroupTools({
       }),
     { wait: 180 },
   )
-  useEffect(() => {
-    if (textState !== 'filter') flushFilter()
-  }, [textState, flushFilter])
   useEffect(() => () => flushFilter(), [flushFilter])
   useEffect(() => {
-    if (textState) inputRef.current?.focus()
+    if (textState === 'url') inputRef.current?.focus()
   }, [textState])
-  const expand = () => {
-    if (!headState.open) {
-      // eslint-disable-next-line @eslint-react/dom-no-flush-sync
-      flushSync(() => onHeadState({ open: true }))
-    }
-  }
   const action = (fn: () => void) => {
     setAnchor(null)
     fn()
   }
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        ml: 'auto',
-        ...sx,
-      }}
-      onClick={(event) => event.stopPropagation()}
-    >
-      {textState === 'filter' && (
-        <Box sx={{ width: 160 }}>
-          <BaseSearchBox
-            inputRef={inputRef}
-            defaultValue={filterText}
-            matchCase={filterMatchCase}
-            matchWholeWord={filterMatchWholeWord}
-            useRegularExpression={filterUseRegularExpression}
-            onSearch={(_, state) => applyFilter(state)}
-          />
-        </Box>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      {textState !== 'url' && (
+        <BaseSearchBox
+          defaultValue={filterText}
+          matchCase={filterMatchCase}
+          matchWholeWord={filterMatchWholeWord}
+          useRegularExpression={filterUseRegularExpression}
+          placeholder={text('搜索节点或协议', 'Search nodes')}
+          onSearch={(_, state) => applyFilter(state)}
+        />
       )}
       {textState === 'url' && (
         <TextField
@@ -125,10 +89,10 @@ export const ProxyGroupTools = memo(function ProxyGroupTools({
               'aria-label': t('proxies.page.placeholders.delayCheckUrl'),
             },
           }}
-          sx={{ width: 180 }}
+          fullWidth
         />
       )}
-      {textState && (
+      {textState === 'url' && (
         <IconButton
           size="small"
           aria-label={t('shared.actions.close')}
@@ -137,17 +101,6 @@ export const ProxyGroupTools = memo(function ProxyGroupTools({
           <CloseRounded fontSize="small" />
         </IconButton>
       )}
-      <IconButton
-        size="small"
-        title={t('proxies.page.tooltips.delayCheck')}
-        aria-label={t('proxies.page.tooltips.delayCheck')}
-        onClick={() => {
-          expand()
-          onCheckDelay()
-        }}
-      >
-        <NetworkCheckRounded fontSize="small" />
-      </IconButton>
       <IconButton
         size="small"
         title={text('更多操作', 'More actions')}
@@ -163,36 +116,14 @@ export const ProxyGroupTools = memo(function ProxyGroupTools({
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
       >
-        <MenuItem
-          onClick={() =>
-            action(() => {
-              expand()
-              onLocation()
-            })
-          }
-        >
+        <MenuItem onClick={() => action(() => onLocation())}>
           {t('proxies.page.tooltips.locate')}
-        </MenuItem>
-        <MenuItem
-          onClick={() =>
-            action(() => {
-              expand()
-              onHeadState({ textState: 'filter' })
-            })
-          }
-        >
-          {t('proxies.page.tooltips.filter')}
         </MenuItem>
         {([0, 1, 2] as ProxySortType[]).map((value) => (
           <MenuItem
             key={value}
             selected={sortType === value}
-            onClick={() =>
-              action(() => {
-                expand()
-                onHeadState({ sortType: value })
-              })
-            }
+            onClick={() => action(() => onHeadState({ sortType: value }))}
           >
             {
               [
@@ -209,12 +140,7 @@ export const ProxyGroupTools = memo(function ProxyGroupTools({
           {t('proxies.page.tooltips.delayCheckUrl')}
         </MenuItem>
         <MenuItem
-          onClick={() =>
-            action(() => {
-              expand()
-              onHeadState({ showType: !showType })
-            })
-          }
+          onClick={() => action(() => onHeadState({ showType: !showType }))}
         >
           {showType
             ? t('proxies.page.tooltips.showBasic')

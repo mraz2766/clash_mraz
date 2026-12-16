@@ -1,11 +1,7 @@
 import { DragDropProvider, KeyboardSensor, PointerSensor } from '@dnd-kit/react'
 import {
-  Box,
+  ButtonBase,
   IconButton,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
   Menu,
   MenuItem,
   Paper,
@@ -17,11 +13,11 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import { PanelLeft, Search } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import {
+  Fragment,
   Suspense,
   lazy,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -30,30 +26,23 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { BaseErrorBoundary, SortableItem } from '@/components/base'
 import { MotionProvider } from '@/components/base/motion-provider'
-import { LayoutItem } from '@/components/layout/layout-item'
-import { LayoutTraffic } from '@/components/layout/layout-traffic'
+import { ContextPanel } from '@/components/layout/context-panel'
+import { NavRailItem } from '@/components/layout/nav-rail'
 import { NoticeManager } from '@/components/layout/notice-manager'
 import { ServiceMigrationDialog } from '@/components/layout/service-migration-dialog'
-import { SidebarQuotaCard } from '@/components/layout/sidebar-quota-card'
 import { SysproxyPrivilegeDialog } from '@/components/layout/sysproxy-privilege-dialog'
 import { UpdateButton } from '@/components/layout/update-button'
 import {
   WindowControls,
   WindowResizeHandles,
 } from '@/components/layout/window-controller'
-import { WorkspaceChromeContext } from '@/components/layout/workspace-chrome-context'
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useI18n } from '@/hooks/use-i18n'
 import { useLogoPreference } from '@/hooks/use-logo-preference'
-import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
 import { useCoreDataStatus, useProxiesData } from '@/providers/app-data-context'
-import {
-  ensureStartupPrivacyProbes,
-  usePrivacyProbeStore,
-} from '@/services/privacy-probe-store'
-import { useThemeMode } from '@/services/states'
+import { ensureStartupPrivacyProbes } from '@/services/privacy-probe-store'
 import getSystem from '@/utils/get-system'
 
 import {
@@ -111,14 +100,11 @@ const BrandSealMark = () => (
 const SENSORS = [PointerSensor, KeyboardSensor]
 
 const Layout = () => {
-  const mode = useThemeMode()
   const { t } = useTranslation()
   const { theme } = useCustomTheme()
   const { verge, mutateVerge, patchVerge } = useVerge()
   const { proxyView } = useProxiesData()
   const { isCoreDataPending } = useCoreDataStatus()
-  const { profiles } = useProfiles()
-  const { status: privacyStatus } = usePrivacyProbeStore()
   const { language } = verge ?? {}
   const navCollapsed = verge?.collapse_navbar ?? false
   const { showLogo } = useLogoPreference()
@@ -126,12 +112,6 @@ const Layout = () => {
   const text = useDesktopText()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const themeReady = useMemo(() => Boolean(theme), [theme])
-  const openCommandPalette = useCallback(() => setPaletteOpen(true), [])
-  const chromeValue = useMemo(
-    () => ({ openCommandPalette }),
-    [openCommandPalette],
-  )
 
   const [menuUnlocked, setMenuUnlocked] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -243,21 +223,7 @@ const Layout = () => {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [handleToggleNavCollapsed, menuOrder, navigate])
 
-  const customTitlebar = useMemo(
-    () =>
-      decorated === false ? (
-        <div className="the_titlebar">
-          <div
-            className="the_titlebar-drag-region"
-            data-tauri-drag-region="true"
-          />
-          <WindowControls ref={windowControlsRef} />
-        </div>
-      ) : null,
-    [decorated],
-  )
-
-  useLoadingOverlay(themeReady)
+  useLoadingOverlay()
 
   const handleNotice = useCallback(
     (payload: [string, string]) => {
@@ -301,93 +267,46 @@ const Layout = () => {
     }
   }, [language, switchLanguage])
 
-  const navBadges = useMemo<Record<string, number | undefined>>(() => {
-    const proxyCount = proxyView
-      ? Object.keys(proxyView.records).length
-      : undefined
-    const profileCount = (profiles?.items ?? []).filter(
-      (item) => item?.type === 'remote' || item?.type === 'local',
-    ).length
-    return {
-      '/proxies': proxyCount || undefined,
-      '/profile': profileCount || undefined,
-      '/rules': privacyStatus?.ruleCount || undefined,
-    }
-  }, [proxyView, profiles?.items, privacyStatus?.ruleCount])
-
-  if (!themeReady) {
-    return (
-      <div
-        style={{
-          width: '100vw',
-          height: '100vh',
-          background: mode === 'light' ? '#fff' : '#181a1b',
-          transition: 'background 0.2s',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: mode === 'light' ? '#333' : '#fff',
-        }}
-      ></div>
-    )
-  }
+  const shortcut = (key: string) => (OS === 'macos' ? `⌘${key}` : `Ctrl+${key}`)
+  const contextLabel = navCollapsed
+    ? text('显示信息面板', 'Show context panel')
+    : text('隐藏信息面板', 'Hide context panel')
 
   const renderNavItem = (path: string, index: number) => {
     const item = navItemMap.get(path)
     if (!item) return null
-
+    const previous = navItemMap.get(menuOrder[index - 1])
+    // The default order is grouped, and settings rests at the bottom.
+    const divided =
+      isDefaultOrder && index > 0 && previous?.group !== item.group
     return (
-      <SortableItem
-        key={item.path}
-        id={item.path}
-        index={index}
-        disabled={!menuUnlocked}
-      >
-        {(sortable) => (
-          <LayoutItem
-            to={item.path}
-            icon={item.icon}
-            badge={navBadges[item.path]}
-            sortable={sortable}
-          >
-            {t(item.label)}
-          </LayoutItem>
+      <Fragment key={path}>
+        {divided && item.group === 'SYSTEM' && (
+          <li aria-hidden className="nav-rail__space" />
         )}
-      </SortableItem>
+        {divided && <li aria-hidden className="nav-rail__rule" />}
+        <SortableItem id={path} index={index} disabled={!menuUnlocked}>
+          {(sortable) => (
+            <NavRailItem
+              to={path}
+              label={t(item.label)}
+              icon={item.icon}
+              active={pathname === path}
+              shortcut={index < 8 ? shortcut(String(index + 1)) : undefined}
+              sortable={sortable}
+            />
+          )}
+        </SortableItem>
+      </Fragment>
     )
   }
 
-  // Navigation menu items (grouped by OVERVIEW / NETWORK / SYSTEM in default expanded layout)
-  const navMenuItems =
-    !navCollapsed && !menuUnlocked && isDefaultOrder
-      ? (['OVERVIEW', 'NETWORK', 'SYSTEM'] as const).map((groupName) => {
-          const indices = menuOrder
-            .map((path, index) => ({
-              path,
-              index,
-              item: navItemMap.get(path),
-            }))
-            .filter(({ item }) => item?.group === groupName)
-          if (indices.length === 0) return null
-          return (
-            <div key={groupName} className="sidebar-nav-section">
-              <div className="sidebar-nav-heading">
-                {groupName === 'OVERVIEW'
-                  ? text('概览', 'Overview')
-                  : groupName === 'NETWORK'
-                    ? text('网络', 'Network')
-                    : text('系统', 'System')}
-              </div>
-              {indices.map(({ path, index }) => renderNavItem(path, index))}
-            </div>
-          )
-        })
-      : menuOrder.map((path, index) => renderNavItem(path, index))
+  const windowControls =
+    decorated === false ? <WindowControls ref={windowControlsRef} /> : null
 
   return (
     <ThemeProvider theme={theme}>
       <MotionProvider>
-        {/* 左侧底部窗口控制按钮 */}
         <NoticeManager position={verge?.notice_position} />
         <AnimatePresence>
           {paletteOpen && (
@@ -402,10 +321,6 @@ const Layout = () => {
           square
           elevation={0}
           className={`${OS} desktop-workspace layout${navCollapsed ? ' layout--nav-collapsed' : ''}`}
-          style={{
-            borderTopLeftRadius: '0px',
-            borderTopRightRadius: '0px',
-          }}
           onContextMenu={(e) => {
             if (
               OS === 'windows' &&
@@ -417,155 +332,73 @@ const Layout = () => {
               e.preventDefault()
             }
           }}
-          sx={[
-            ({ palette }) => ({ bgcolor: palette.background.default }),
-            OS === 'linux'
-              ? {
-                  borderRadius: '8px',
-                  width: '100vw',
-                  height: '100vh',
-                }
-              : {},
-          ]}
         >
           {decorated === false && <WindowResizeHandles />}
 
-          {/* Custom titlebar - rendered only when decorated is false, memoized for performance */}
-          {customTitlebar}
-
-          <div className="layout-content">
-            <div className="layout-content__left">
-              <div
-                className="sidebar-header"
-                data-tauri-drag-region={!navCollapsed}
-              >
-                {(!navCollapsed || showLogo) && (
-                  <div
-                    className="the-logo"
-                    data-show-logo={showLogo}
-                    data-tauri-drag-region="false"
-                  >
-                    <div
-                      className="the-logo-inner"
-                      data-tauri-drag-region="true"
-                    >
-                      {showLogo && <BrandSealMark />}
-                      {!navCollapsed && <UpdateButton className="the-newbtn" />}
-                    </div>
-                  </div>
-                )}
-
-                <div
-                  className="workspace-window-toolbar"
-                  data-tauri-drag-region={!navCollapsed}
+          <div className="shell-bar" data-tauri-drag-region="true">
+            <div className="shell-bar__side" data-tauri-drag-region="true">
+              {OS === 'macos' && windowControls}
+              <Tooltip title={`${contextLabel}  ${shortcut('B')}`}>
+                <IconButton
+                  size="small"
+                  className="shell-context-toggle"
+                  onClick={handleToggleNavCollapsed}
+                  aria-label={contextLabel}
+                  aria-pressed={!navCollapsed}
                 >
-                  <Tooltip
-                    title={`${t(navCollapsed ? 'layout.components.navigation.menu.expandNavBar' : 'layout.components.navigation.menu.collapseNavBar')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}B)`}
-                  >
-                    <IconButton
-                      size="small"
-                      className="sidebar-toggle"
-                      onClick={handleToggleNavCollapsed}
-                      aria-label={t(
-                        navCollapsed
-                          ? 'layout.components.navigation.menu.expandNavBar'
-                          : 'layout.components.navigation.menu.collapseNavBar',
-                      )}
-                    >
-                      <PanelLeft size={16} strokeWidth={1.6} />
-                    </IconButton>
-                  </Tooltip>
+                  <PanelLeft size={16} strokeWidth={1.8} />
+                </IconButton>
+              </Tooltip>
+            </div>
+            <ButtonBase
+              className="shell-search"
+              onClick={() => setPaletteOpen(true)}
+              aria-label={text('搜索命令与节点', 'Search commands & nodes')}
+            >
+              <Search size={14} strokeWidth={2} />
+              <span>{text('搜索命令与节点', 'Search commands & nodes')}</span>
+              <kbd>{OS === 'macos' ? '⌘K' : 'Ctrl K'}</kbd>
+            </ButtonBase>
+            <div
+              className="shell-bar__side shell-bar__side--end"
+              data-tauri-drag-region="true"
+            >
+              <UpdateButton />
+              {OS !== 'macos' && windowControls}
+            </div>
+          </div>
+
+          <div className="shell-body">
+            <nav
+              className="shell-panel nav-rail"
+              onContextMenu={handleMenuContextMenu}
+            >
+              {showLogo && (
+                <div className="the-logo">
+                  <BrandSealMark />
                 </div>
-              </div>
-
-              {menuUnlocked && (
-                <Box
-                  sx={(theme) => ({
-                    px: 1.5,
-                    py: 0.75,
-                    mx: 'auto',
-                    mb: 1,
-                    maxWidth: 250,
-                    borderRadius: 1.5,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textAlign: 'center',
-                    color: theme.palette.warning.contrastText,
-                    bgcolor:
-                      theme.palette.mode === 'light'
-                        ? theme.palette.warning.main
-                        : theme.palette.warning.dark,
-                  })}
-                >
-                  {t('layout.components.navigation.menu.reorderMode')}
-                </Box>
               )}
-
-              {/* Navigation menu */}
-              <List className="the-menu" onContextMenu={handleMenuContextMenu}>
-                {navCollapsed && (
-                  <ListItem
-                    sx={{ maxWidth: 250, mx: 'auto', padding: '1px 0px' }}
-                  >
-                    <Tooltip
-                      title={`${text('搜索', 'Search')} (${OS === 'macos' ? '⌘' : 'Ctrl+'}K)`}
-                      placement="right"
-                    >
-                      <ListItemButton
-                        className="md-nav-item sidebar-search-item"
-                        onClick={() => setPaletteOpen(true)}
-                        aria-label={text('搜索', 'Search')}
-                        sx={{
-                          borderRadius: 'var(--radius-control)',
-                          minHeight: 32,
-                          cursor: 'pointer',
-                          '& .MuiSvgIcon-root': { fontSize: 18 },
-                        }}
-                      >
-                        <ListItemIcon
-                          sx={{
-                            color: 'text.secondary',
-                            minWidth: 30,
-                            cursor: 'inherit',
-                          }}
-                        >
-                          <Search size={16} strokeWidth={1.8} />
-                        </ListItemIcon>
-                      </ListItemButton>
-                    </Tooltip>
-                  </ListItem>
-                )}
+              {menuUnlocked && (
+                <div className="nav-rail__reorder">
+                  {t('layout.components.navigation.menu.reorderMode')}
+                </div>
+              )}
+              <ul className="nav-rail__items">
                 <DragDropProvider
                   sensors={SENSORS}
                   onDragEnd={handleMenuDragEnd}
                 >
-                  {navMenuItems}
+                  {menuOrder.map(renderNavItem)}
                 </DragDropProvider>
-              </List>
-
+              </ul>
               <Menu
                 open={Boolean(menuContextPosition)}
                 onClose={handleMenuContextClose}
                 anchorReference="anchorPosition"
-                anchorPosition={
-                  menuContextPosition
-                    ? {
-                        top: menuContextPosition.top,
-                        left: menuContextPosition.left,
-                      }
-                    : undefined
-                }
-                transitionDuration={200}
-                slotProps={{
-                  list: {
-                    sx: { py: 0.5 },
-                  },
-                }}
+                anchorPosition={menuContextPosition ?? undefined}
               >
                 <MenuItem onClick={handleToggleNavCollapsed} dense>
-                  {navCollapsed
-                    ? t('layout.components.navigation.menu.expandNavBar')
-                    : t('layout.components.navigation.menu.collapseNavBar')}
+                  {contextLabel}
                 </MenuItem>
                 <MenuItem
                   onClick={menuUnlocked ? handleLockMenu : handleUnlockMenu}
@@ -583,26 +416,17 @@ const Layout = () => {
                   {t('layout.components.navigation.menu.restoreDefaultOrder')}
                 </MenuItem>
               </Menu>
+            </nav>
 
-              <div className="the-traffic">
-                <LayoutTraffic />
-              </div>
-              {/* Home shows the subscription in its own row. */}
-              {!navCollapsed && pathname !== '/' && <SidebarQuotaCard />}
-            </div>
+            {!navCollapsed && <ContextPanel />}
 
-            <div className="layout-content__right">
-              <div className="the-bar"></div>
-              <div className="the-content">
-                <WorkspaceChromeContext value={chromeValue}>
-                  <BaseErrorBoundary>
-                    <Suspense fallback={null}>
-                      <Outlet />
-                    </Suspense>
-                  </BaseErrorBoundary>
-                </WorkspaceChromeContext>
-              </div>
-            </div>
+            <main className="shell-panel page-panel">
+              <BaseErrorBoundary>
+                <Suspense fallback={null}>
+                  <Outlet />
+                </Suspense>
+              </BaseErrorBoundary>
+            </main>
           </div>
         </Paper>
       </MotionProvider>

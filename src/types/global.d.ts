@@ -866,6 +866,8 @@ interface IVergeConfig {
   start_page?: string
   clash_core?: string
   theme_mode?: 'light' | 'dark' | 'system'
+  /** Interface style: a hue per page, or neutral with one blue accent. */
+  theme_style?: 'color' | 'classic'
   traffic_graph?: boolean
   enable_memory_usage?: boolean
   enable_group_icon?: boolean

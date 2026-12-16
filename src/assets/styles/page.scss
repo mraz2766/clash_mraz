@@ -3,58 +3,117 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  container: workspace-page / inline-size;
+
   > header {
-    flex: 0 0 52px;
-    width: 100%;
-    // max-width: 850px;
-    margin: 0 auto;
-    padding: 0 20px;
-    box-sizing: border-box;
-    // Equal side columns keep the search box centred whatever the page's
-    // actions are, so it does not jump when switching pages.
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, 300px) minmax(max-content, 1fr);
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    background-color: var(--md-bg);
-    > .topbar-actions { grid-column: -2; justify-self: end; }
+    gap: 10px 16px;
+    padding: 20px 28px 14px;
+    user-select: none;
   }
-
-  .base-container {
-    flex: 1;
-    min-height: 0;
+  .page-heading { flex: 1 1 auto; min-width: 0; }
+  .page-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
     overflow: hidden;
-    // border-radius: 10px;
-    // border-top-left-radius: var(--border-radius);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .page-subtitle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    margin-top: 1px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--md-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .page-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
-    > section {
-      position: relative;
-      flex: 1 1 100%;
-      width: 100%;
-      height: 100%;
-      overflow: auto;
-      padding: 16px 0 24px;
-      box-sizing: border-box;
-      scrollbar-gutter: stable;
-      .base-content {
-        width: calc(100% - 24px * 2);
-        max-width: 1440px;
-        margin: 0 auto;
-      }
-    }
-
-    &.no-padding {
-      > section {
-        padding: 0;
-        overflow: visible;
-        .base-content {
-          width: 100%;
-        }
-      }
-    }
+  .base-container { flex: 1; min-height: 0; overflow: hidden; }
+  .base-container > section {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    padding: 4px 0 28px;
+    box-sizing: border-box;
+    scrollbar-gutter: stable;
+  }
+  .base-content { width: calc(100% - 28px * 2); max-width: 1280px; margin: 0 auto; }
+  // List pages manage their own scrolling edge to edge.
+  .base-container.no-padding > section { padding: 0; overflow: hidden; }
+  .base-container.no-padding .base-content {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    padding: 0 28px 12px;
+    box-sizing: border-box;
   }
 }
+@container workspace-page (max-width: 620px) {
+  .base-page > header { padding: 16px 18px 12px; }
+  .base-page .base-content { width: calc(100% - 18px * 2); }
+  .base-page .base-container.no-padding .base-content { padding: 0 18px 12px; }
+}
 
-.connection-table-row:hover {
-  background-color: var(--md-hover);
+// Controls above a list: segmented filters, selects and the search field.
+.page-filters {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  > :last-child { flex: 1 1 170px; min-width: 0; }
+}
+
+// Lists sit directly on the panel, separated by hairlines.
+.page-list { border-top: 1px solid var(--md-outline-soft); }
+
+.connection-table-row:hover { background-color: var(--md-hover); }
+
+.page-filters__search { flex: 1 1 170px; min-width: 0; }
+.page-filters > .page-filters__search ~ .MuiIconButton-root { flex: none; }
+.tool-button.MuiIconButton-root {
+  width: 34px;
+  height: 34px;
+  color: var(--md-text-secondary);
+  background: var(--surface-card-bg);
+  box-shadow: 0 0 0 1px var(--surface-card-border);
+  &:hover { background: var(--md-hover); }
+}
+
+// Subscriptions
+.import-bar { flex: none; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; .MuiButton-root { flex: none; } }
+
+// Unlock tests
+.unlock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding-top: 4px; }
+.unlock-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 84px;
+  padding: 14px 10px 14px 18px;
+  box-sizing: border-box;
+  > div { min-width: 0; }
+  h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  p { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 3px 0 0; font-size: 13px; color: var(--md-text-secondary); }
+  p span { padding: 0 7px; border-radius: 6px; background: var(--track); font-size: 11px; line-height: 1.7; }
+  small { display: block; margin-top: 4px; font-size: 11px; color: var(--md-text-muted); }
+  [data-tone='success'] { color: var(--md-success); font-weight: 600; .status-dot { background: var(--md-success); } }
+  [data-tone='error'] { color: var(--md-error); .status-dot { background: var(--md-error); } }
+  [data-tone='warning'] { color: var(--md-warning); .status-dot { background: var(--latency-medium); } }
+  [data-tone='info'] .status-dot { background: var(--md-info); }
+  .MuiIconButton-root { flex: none; color: var(--md-text-muted); }
+  .spinning { animation: workspace-spin 900ms linear infinite; }
 }

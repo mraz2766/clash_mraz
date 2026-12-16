@@ -238,7 +238,6 @@
           "toastPosition": "Toast konumu",
           "hoverNavigator": "Hover Jump Navigator",
           "hoverNavigatorDelay": "Hover Jump Navigator Delay",
-          "navIcon": "Gezinme Simgesi",
           "collapseNavBar": "Gezinme çubuğunu daralt",
           "trayIcon": "Tepsi Simgesi",
           "proxyGroupsDisplayMode": "Proxy Groups Display Mode",
@@ -257,8 +256,7 @@
         "options": {
           "icon": {
             "monochrome": "Tek Renkli",
-            "colorful": "Renkli",
-            "disable": "Devre Dışı Bırak"
+            "colorful": "Renkli"
           },
           "toastPosition": {
             "topLeft": "Sol üst",

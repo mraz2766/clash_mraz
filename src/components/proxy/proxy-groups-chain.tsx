@@ -9,11 +9,8 @@ import {
   Snackbar,
   Typography,
 } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
 import {
-  type Key,
   type MouseEvent,
-  type RefObject,
   useCallback,
   useEffect,
   useMemo,
@@ -29,22 +26,12 @@ import {
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
 
-import { ScrollTopButton } from '../layout/scroll-top-button'
-
+import { NodeList } from './node-list'
 import { ProxyChain } from './proxy-chain'
 import { type ProxyChainItem, rebindProxyChainItems } from './proxy-chain-model'
-import { ProxyRender } from './proxy-render'
-import type { HeadState } from './use-head-state'
-import type { IRenderItem } from './use-render-list'
+import { useChainMembers } from './use-chain-members'
 
 // ---- Types ----
-
-type VirtualListItem = {
-  key: Key
-  index: number
-  start: number
-  end: number
-}
 
 type ProxyGroupOption = ProxyGroupView
 
@@ -73,22 +60,7 @@ interface ProxyGroupsChainProps {
   chainConfigData?: string | null
   availableGroups: any[]
   activeSelectedGroup: string | null
-  showScrollTop: boolean
-
-  // Virtual list data (from parent's virtualizer)
-  parentRef: RefObject<HTMLDivElement | null>
-  totalSize: number
-  virtualItems: VirtualListItem[]
-  renderList: IRenderItem[]
-  activeStickyIndex: number | null
-  measureElement: (node: Element | null) => void
-
-  // Shared callbacks
-  onCheckAll: (groupName: string) => void
-  onHeadState: (groupName: string, patch: Partial<HeadState>) => void
-  onLocation: (group: any) => void
   onGroupSelect: (groupName: string) => void
-  onScrollToTop: () => void
 }
 
 // ---- Sub-components ----
@@ -143,7 +115,7 @@ function ChainRuleHeader({
             sx={{
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius-pill)',
               padding: '4px 8px',
             }}
           >
@@ -216,81 +188,6 @@ function GroupSelectMenu({
   )
 }
 
-function ProxyVirtualList({
-  parentRef,
-  height,
-  totalSize,
-  virtualItems,
-  renderList,
-  activeStickyIndex,
-  isChainMode,
-  measureElement,
-  onLocation,
-  onCheckAll,
-  onHeadState,
-  onChangeProxy,
-}: {
-  parentRef: RefObject<HTMLDivElement | null>
-  height: string
-  totalSize: number
-  virtualItems: VirtualListItem[]
-  renderList: IRenderItem[]
-  activeStickyIndex: number | null
-  isChainMode?: boolean
-  measureElement: (node: Element | null) => void
-  onLocation: (group: any) => void
-  onCheckAll: (groupName: string) => void
-  onHeadState: (groupName: string, patch: Partial<HeadState>) => void
-  onChangeProxy: (group: ProxyGroupView, member: ResolvedProxyMember) => void
-}) {
-  const theme = useTheme()
-  const stickyBackground = theme.palette.background.default
-
-  return (
-    <div ref={parentRef} style={{ height, overflow: 'auto' }}>
-      <div style={{ height: totalSize, position: 'relative' }}>
-        {virtualItems.map((virtualItem) => (
-          <div
-            key={virtualItem.key}
-            data-index={virtualItem.index}
-            ref={measureElement}
-            style={{
-              position:
-                virtualItem.index === activeStickyIndex ? 'sticky' : 'absolute',
-              top: 0,
-              left: 0,
-              zIndex: virtualItem.index === activeStickyIndex ? 5 : undefined,
-              display:
-                virtualItem.index === activeStickyIndex
-                  ? 'flow-root'
-                  : undefined,
-              backgroundColor:
-                virtualItem.index === activeStickyIndex
-                  ? stickyBackground
-                  : undefined,
-              width: '100%',
-              transform:
-                virtualItem.index === activeStickyIndex
-                  ? undefined
-                  : `translateY(${virtualItem.start}px)`,
-            }}
-          >
-            <ProxyRender
-              item={renderList[virtualItem.index]}
-              onLocation={onLocation}
-              onCheckAll={onCheckAll}
-              onHeadState={onHeadState}
-              onChangeProxy={onChangeProxy}
-              isChainMode={isChainMode}
-            />
-          </div>
-        ))}
-        <div style={{ height: 8 }} />
-      </div>
-    </div>
-  )
-}
-
 // ---- Main Chain Component ----
 
 export function ProxyGroupsChain(props: ProxyGroupsChainProps) {
@@ -300,20 +197,10 @@ export function ProxyGroupsChain(props: ProxyGroupsChainProps) {
     chainConfigData,
     availableGroups,
     activeSelectedGroup,
-    showScrollTop,
-    parentRef,
-    totalSize,
-    virtualItems,
-    renderList,
-    activeStickyIndex,
-    measureElement,
-    onCheckAll,
-    onHeadState,
-    onLocation,
     onGroupSelect,
-    onScrollToTop,
   } = props
   const { proxyView } = useProxiesData()
+  const { group, members } = useChainMembers(mode, activeSelectedGroup)
 
   // Chain-specific state
   const [proxyChain, setProxyChain] = useState<ProxyChainItem[]>(() => {
@@ -330,13 +217,10 @@ export function ProxyGroupsChain(props: ProxyGroupsChainProps) {
 
   const candidateNodes = useMemo(
     () =>
-      renderList.flatMap((item) => {
-        const occurrences = item.memberCol ?? (item.member ? [item.member] : [])
-        return occurrences.flatMap(({ member }) =>
-          member.kind === 'node' ? [member.node] : [],
-        )
-      }),
-    [renderList],
+      members.flatMap(({ member }) =>
+        member.kind === 'node' ? [member.node] : [],
+      ),
+    [members],
   )
 
   const currentProxyChain = useMemo(
@@ -410,7 +294,7 @@ export function ProxyGroupsChain(props: ProxyGroupsChainProps) {
   }, [])
 
   const handleChangeProxy = useCallback(
-    (_group: ProxyGroupView, member: ResolvedProxyMember) => {
+    (member: ResolvedProxyMember) => {
       if (!isInteractableMember(member) || member.kind !== 'node') return
       const { node } = member
       setProxyChain((prev) => {
@@ -452,30 +336,19 @@ export function ProxyGroupsChain(props: ProxyGroupsChainProps) {
     [candidateNodes, proxyView, t],
   )
 
-  // Render virtual list for chain mode
-  const renderProxyList = (height: string) => (
-    <ProxyVirtualList
-      parentRef={parentRef}
-      height={height}
-      totalSize={totalSize}
-      virtualItems={virtualItems}
-      renderList={renderList}
-      activeStickyIndex={activeStickyIndex}
-      isChainMode
-      measureElement={measureElement}
-      onLocation={onLocation}
-      onCheckAll={onCheckAll}
-      onHeadState={onHeadState}
-      onChangeProxy={handleChangeProxy}
-    />
-  )
-
   const showRuleHeader = mode === 'rule' && availableGroups.length > 0
 
   return (
     <>
       <Box sx={{ display: 'flex', height: '100%', gap: 2 }}>
-        <Box sx={{ flex: 1, position: 'relative' }}>
+        <Box
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
           {showRuleHeader && (
             <ChainRuleHeader
               title={t('proxies.page.rules.title')}
@@ -486,13 +359,17 @@ export function ProxyGroupsChain(props: ProxyGroupsChainProps) {
             />
           )}
 
-          {renderProxyList(
-            showRuleHeader ? 'calc(100% - 80px)' : 'calc(100% - 14px)',
-          )}
-          <ScrollTopButton show={showScrollTop} onClick={onScrollToTop} />
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            <NodeList
+              group={group}
+              members={members}
+              picking
+              onSelect={handleChangeProxy}
+            />
+          </Box>
         </Box>
 
-        <Box sx={{ width: '400px', minWidth: '300px' }}>
+        <Box sx={{ width: 'min(400px, 45%)' }}>
           <ProxyChain
             proxyChain={currentProxyChain}
             onUpdateChain={setProxyChain}

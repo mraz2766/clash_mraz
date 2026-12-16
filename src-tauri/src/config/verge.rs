@@ -26,6 +26,10 @@ pub struct IVerge {
     /// `light` or `dark` or `system`
     pub theme_mode: Option<String>,
 
+    /// Interface style: `color` (one hue per page) or `classic` (neutral, fixed blue)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub theme_style: Option<String>,
+
     pub tray_event: Option<String>,
 
     pub env_type: Option<String>,
@@ -331,6 +335,7 @@ impl IVerge {
             clash_core: Some("verge-mihomo".into()),
             language: Some(clash_verge_i18n::system_language().into()),
             theme_mode: Some("system".into()),
+            theme_style: Some("color".into()),
             #[cfg(not(target_os = "windows"))]
             env_type: Some("bash".into()),
             #[cfg(target_os = "windows")]
@@ -418,6 +423,7 @@ impl IVerge {
 
         patch!(language);
         patch!(theme_mode);
+        patch!(theme_style);
         patch!(tray_event);
         patch!(env_type);
         patch!(start_page);

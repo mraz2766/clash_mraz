@@ -1,18 +1,5 @@
-// Animate the page once, never each virtual row as it scrolls into view.
-// Pages simply fade in; nothing slides.
-@keyframes md-page-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+// The page fades in once; virtual rows never animate while scrolling.
+@keyframes md-page-enter { from { opacity: 0; } }
+@keyframes workspace-spin { to { transform: rotate(360deg); } }
 .base-page { animation: md-page-enter var(--md-motion-page); }
-.proxy-row {
-  transition: background-color var(--md-motion-fast) !important;
-  .the-delay { font-variant-numeric: tabular-nums; }
-}
 .md-value-change { display: inline-block; }
-.md-nav-item > .MuiListItemIcon-root, .md-nav-item > .MuiListItemText-root { position: relative; }
-.md-nav-item .MuiListItemIcon-root, .md-nav-item .MuiListItemText-primary { transition: color var(--md-motion); }
-.brand-icon { width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .base-page, .md-value-change { animation: none; }
-}

@@ -10,6 +10,7 @@ import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useLogoPreference } from '@/hooks/use-logo-preference'
 import { useVerge } from '@/hooks/use-verge'
 import { navigationItems } from '@/pages/_navigation-meta'
+import { resolveThemeStyle } from '@/pages/_theme'
 import { copyClashEnv } from '@/services/cmds'
 import { supportedLanguages } from '@/services/i18n'
 import { showNotice } from '@/services/notice-service'
@@ -23,6 +24,7 @@ import { LayoutViewer } from './mods/layout-viewer'
 import { MiscViewer } from './mods/misc-viewer'
 import { SettingItem, SettingList } from './mods/setting-comp'
 import { ThemeModeSwitch } from './mods/theme-mode-switch'
+import { ThemeStyleSwitch } from './mods/theme-style-switch'
 import { ThemeViewer } from './mods/theme-viewer'
 
 interface Props {
@@ -59,6 +61,7 @@ const SettingVergeBasic = ({ onError }: Props) => {
   const { verge, patchVerge, mutateVerge } = useVerge()
   const {
     theme_mode,
+    theme_style,
     language,
     tray_event,
     env_type,
@@ -134,6 +137,24 @@ const SettingVergeBasic = ({ onError }: Props) => {
           onGuard={(e) => patchVerge({ theme_mode: e })}
         >
           <ThemeModeSwitch />
+        </GuardState>
+      </SettingItem>
+
+      <SettingItem
+        category="appearance"
+        label={text('界面风格', 'Interface style')}
+        secondary={text(
+          '彩色按页面换色，经典只用一种强调色',
+          'Colour tints each page, Classic keeps one accent',
+        )}
+      >
+        <GuardState
+          value={resolveThemeStyle(theme_style)}
+          onCatch={onError}
+          onChange={(e) => onChangeData({ theme_style: e })}
+          onGuard={(e) => patchVerge({ theme_style: e })}
+        >
+          <ThemeStyleSwitch />
         </GuardState>
       </SettingItem>
 

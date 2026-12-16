@@ -159,6 +159,18 @@ export const memberDetails = (member: ResolvedProxyMember) =>
       ? member.group
       : undefined
 
+/** Protocol, nested choice and capabilities, for one line of small print. */
+export const describeMember = (member: ResolvedProxyMember) => {
+  if (member.kind === 'unresolved') return [member.ref.reason]
+  const details = memberDetails(member)
+  const parts = [details?.type ?? '']
+  if (member.kind === 'group' && member.group.now) parts.push(member.group.now)
+  for (const flag of ['udp', 'xudp', 'tfo', 'mptcp', 'smux'] as const) {
+    if (details?.[flag]) parts.push(flag.toUpperCase())
+  }
+  return parts.filter(Boolean)
+}
+
 export function findCurrentGroupMember(
   view: ProxyViewV1,
   group: ProxyGroupView,

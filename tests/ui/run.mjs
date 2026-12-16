@@ -41,16 +41,16 @@ await page.route('http://127.0.0.1:3000/**', async (route) => {
 })
 // No fixture is allowed to send data to the internet.
 await page.route(/https?:\/\/(?!127\.0\.0\.1:3000\/)/, (route) => route.abort())
-const navigate = async (route = '/', theme = 'light') => {
-  await page.goto(`http://127.0.0.1:3000${route}?theme=${theme}`)
-  await page.locator('.desktop-workspace .base-page').waitFor()
+const navigate = async (route = '/', theme = 'light', style = 'color') => {
+  await page.goto(`http://127.0.0.1:3000${route}?theme=${theme}&style=${style}`)
+  await page.locator('.page-panel .base-page').waitFor()
   await page
     .locator('#initial-loading-overlay[data-hidden="true"]')
     .waitFor({ state: 'attached' })
 }
-// The search box sits in the middle of the header, so click its empty corner.
+// The search pill sits in the middle of the bar, so click its empty corner.
 const clearFocus = () =>
-  page.locator('.base-page > header').click({ position: { x: 6, y: 6 } })
+  page.locator('.shell-bar').click({ position: { x: 120, y: 6 } })
 try {
   await navigate()
   assert.equal(await page.locator('.brand-icon').count(), 1)
@@ -89,7 +89,7 @@ try {
     await page.evaluate(() => window.__uiCalls.includes('get_system_info')),
     false,
   )
-  await page.getByRole('button', { name: '检查网站出口', exact: true }).click()
+  await page.getByRole('button', { name: '查出口', exact: true }).click()
   await page.getByRole('textbox', { name: '网站域名' }).fill('missing.example')
   await page.getByRole('button', { name: '查看', exact: true }).click()
   assert.match(await page.getByRole('dialog').innerText(), /没有记录不代表直连/)
@@ -105,6 +105,34 @@ try {
   await page.keyboard.press('Control+1')
   assert.match(page.url(), /settings/)
   await search.fill('')
+  await page.getByRole('tab', { name: '外观', exact: true }).click()
+  // Interface style: the choice is saved and repaints the whole shell.
+  const styles = page.getByRole('group', { name: '界面风格', exact: true })
+  const pageAccent = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--accent')
+        .trim(),
+    )
+  await styles.getByRole('button', { name: '经典', exact: true }).click()
+  await page.waitForFunction(
+    () =>
+      window.__uiFixture.verge.theme_style === 'classic' &&
+      document.documentElement.dataset.style === 'classic',
+  )
+  await page.waitForTimeout(400)
+  const classicAccent = await pageAccent()
+  await clearFocus()
+  await page.keyboard.press('Control+2')
+  await page.locator('.group-view').waitFor()
+  await page.waitForTimeout(400)
+  assert.equal(await pageAccent(), classicAccent)
+  await navigate('/proxies')
+  await page.waitForTimeout(400)
+  const proxiesAccent = await pageAccent()
+  await navigate('/settings')
+  await page.waitForTimeout(400)
+  assert.notEqual(await pageAccent(), proxiesAccent)
   await page.getByRole('tab', { name: '外观', exact: true }).click()
   const logoSwitch = page.getByRole('switch', {
     name: '显示 Logo',
@@ -132,8 +160,8 @@ try {
   await page.locator('.the-logo').waitFor()
   await clearFocus()
   await page.keyboard.press('Control+1')
-  await page.locator('.home-readouts').waitFor()
-  assert.match(await page.locator('.home-readouts').innerText(), /本次流量/)
+  await page.locator('.home-kpis').waitFor()
+  assert.match(await page.locator('.home-kpis').innerText(), /本次流量/)
   // Check mode controls and native-independent keyboard behavior.
   // Scoped to the mode group: the "规则" nav item has the same name.
   const modeGroup = page.getByRole('group', { name: '代理模式卡', exact: true })
@@ -174,7 +202,7 @@ try {
   await page.getByText('代理链配置', { exact: true }).waitFor()
   await navigate('/proxies')
   assert.equal(await chain.getAttribute('aria-pressed'), 'false')
-  // Master-detail: the rail focuses one group and the list keeps it expanded.
+  // The context panel opens one group at a time.
   await page.getByRole('option', { name: /AI 服务/ }).click()
   await page.getByRole('group', { name: 'AI 服务', exact: true }).waitFor()
   await page.getByRole('option', { name: /节点选择/ }).click()
@@ -183,14 +211,21 @@ try {
   await page.evaluate(() => {
     window.__uiTimeoutUdp = true
   })
-  await page
-    .getByRole('button', { name: '延迟测试', exact: true })
-    .first()
-    .click()
+  await page.getByRole('button', { name: '测速全组', exact: true }).click()
   await page.getByText(/2 个 UDP 节点.*重启光猫/).waitFor()
   await page.evaluate(() => {
     window.__uiTimeoutUdp = false
   })
+  // The info button opens a node beside the list without switching to it.
+  await page.getByRole('button', { name: '查看详情 日本 · 东京' }).click()
+  await page
+    .locator('.node-detail h2')
+    .getByText('日本 · 东京', { exact: true })
+    .waitFor()
+  assert.equal(
+    await page.evaluate(() => window.__uiFixture.groups[0].now),
+    '新加坡 · 日常',
+  )
   const japan = page
     .locator('[aria-pressed]')
     .filter({ hasText: '日本 · 东京' })
@@ -262,8 +297,13 @@ try {
   await page.evaluate(() =>
     localStorage.setItem('clash.ui.traffic-color-mode', 'soft'),
   )
-  // Render each route at desktop and compact sizes, with both themes.
-  for (const theme of ['light', 'dark']) {
+  // Render each route at desktop and compact sizes, in every style and theme.
+  for (const [style, theme] of [
+    ['color', 'light'],
+    ['color', 'dark'],
+    ['classic', 'light'],
+    ['classic', 'dark'],
+  ]) {
     for (const width of [1280, 800]) {
       await page.setViewportSize({ width, height: width === 800 ? 600 : 900 })
       for (const route of [
@@ -276,15 +316,15 @@ try {
         '/unlock',
         '/settings',
       ]) {
-        await navigate(route, theme)
+        await navigate(route, theme, style)
         if (route === '/profile' && width === 1280) {
           const card = page
             .locator('[aria-selected="true"]')
             .filter({ hasText: '日常订阅' })
           await card.waitFor()
           const bounds = await card.boundingBox()
-          assert.ok(bounds.width < 400 && bounds.height < 135)
-          if (theme === 'light')
+          assert.ok(bounds.width < 460 && bounds.height < 150)
+          if (style === 'color' && theme === 'light')
             await page.screenshot({
               animations: 'disabled',
               path: path.join(root, 'docs/preview_profiles.jpg'),
@@ -300,15 +340,13 @@ try {
           await page.locator('.type[data-type="info"]').first().waitFor()
         if (route === '/')
           await page.waitForFunction(() =>
-            document
-              .querySelector('.home-readouts')
-              ?.textContent.includes('40'),
+            document.querySelector('.home-kpis')?.textContent.includes('40'),
           )
         await page.screenshot({
           animations: 'disabled',
           path: path.join(
             output,
-            `${route === '/' ? 'home' : route.slice(1)}-${theme}-${width}.png`,
+            `${route === '/' ? 'home' : route.slice(1)}-${style}-${theme}-${width}.png`,
           ),
         })
         assert.equal(
@@ -316,7 +354,7 @@ try {
             () => document.documentElement.scrollWidth > innerWidth,
           ),
           false,
-          `overflow: ${route}, ${theme}, ${width}`,
+          `overflow: ${route}, ${style}, ${theme}, ${width}`,
         )
       }
     }
@@ -348,7 +386,7 @@ try {
   for (const theme of ['light', 'dark']) {
     await navigate('/', theme)
     await page.waitForFunction(() =>
-      document.querySelector('.home-readouts')?.textContent.includes('40'),
+      document.querySelector('.home-kpis')?.textContent.includes('40'),
     )
     await page.addStyleTag({
       content: '[data-development-only] { display:none !important; }',
@@ -359,8 +397,18 @@ try {
       quality: 90,
     })
   }
+  await navigate('/', 'light', 'classic')
+  await page.waitForFunction(() =>
+    document.querySelector('.home-kpis')?.textContent.includes('40'),
+  )
+  await page.screenshot({
+    animations: 'disabled',
+    path: path.join(root, 'docs/preview_classic.jpg'),
+    quality: 90,
+  })
   await navigate('/settings')
   await page.getByRole('tab', { name: '外观', exact: true }).click()
+  await page.getByRole('group', { name: '界面风格', exact: true }).waitFor()
   await page.screenshot({
     animations: 'disabled',
     path: path.join(root, 'docs/preview_settings.jpg'),
@@ -374,7 +422,7 @@ try {
     quality: 90,
   })
   await navigate()
-  await page.getByRole('button', { name: '检查网站出口', exact: true }).click()
+  await page.getByRole('button', { name: '查出口', exact: true }).click()
   await page.getByRole('textbox', { name: '网站域名' }).fill('example.com')
   await page.getByRole('button', { name: '查看', exact: true }).click()
   await page
@@ -392,7 +440,10 @@ try {
     quality: 90,
   })
   assert.deepEqual(errors, [])
-  console.log('UI checks passed; 32 route/theme/size screenshots:', output)
+  console.log(
+    'UI checks passed; 64 route/style/theme/size screenshots:',
+    output,
+  )
 } catch (error) {
   await page.screenshot({ path: path.join(output, 'failure.png') })
   console.error('Browser errors:', errors)

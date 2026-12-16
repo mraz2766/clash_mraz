@@ -45,7 +45,7 @@ export const LatencyMeter = ({ delay, timeout, trackWidth = 72 }: Props) => {
             height: 4,
             borderRadius: '2px',
             overflow: 'hidden',
-            bgcolor: 'var(--md-outline)',
+            bgcolor: 'var(--track)',
           }}
         >
           {/* Inline styles: the width changes per node and must not mint a CSS rule each time. */}
@@ -65,8 +65,8 @@ export const LatencyMeter = ({ delay, timeout, trackWidth = 72 }: Props) => {
         sx={{
           minWidth: 46,
           textAlign: 'right',
-          fontSize: 12.5,
-          fontWeight: measured ? 500 : 400,
+          fontSize: 13,
+          fontWeight: measured ? 600 : 400,
           lineHeight: 1.3,
           color: failed
             ? 'var(--accent-red)'

@@ -1,14 +1,16 @@
-import { alpha, createTheme, Theme as MuiTheme, Shadows } from '@mui/material'
+import { createTheme, Theme as MuiTheme, Shadows } from '@mui/material'
 import {
   getCurrentWebviewWindow,
   WebviewWindow,
 } from '@tauri-apps/api/webviewWindow'
 import { Theme as TauriOsTheme } from '@tauri-apps/api/window'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useLocation } from 'react-router'
 
 import { useVerge } from '@/hooks/use-verge'
 import { desktopMotion, motionTokens } from '@/lib/motion'
-import { defaultDarkTheme, defaultTheme } from '@/pages/_theme'
+import { palettes, resolveThemeStyle } from '@/pages/_theme'
+import { zoneOf } from '@/pages/_zones'
 import { materialComponents } from '@/pages/material-components'
 import { useSetThemeMode, useThemeMode } from '@/services/states'
 
@@ -71,7 +73,16 @@ export const useCustomTheme = () => {
   const appWindow: WebviewWindow = useMemo(() => getCurrentWebviewWindow(), [])
   const { verge } = useVerge()
   const { theme_mode, theme_setting } = verge ?? {}
+  const style = resolveThemeStyle(verge?.theme_style)
+  const { pathname } = useLocation()
   const mode = useThemeMode()
+  const dt = palettes[style][mode === 'light' ? 'light' : 'dark']
+  // A colour chosen by the user beats both the page hue and the classic blue.
+  const accent =
+    theme_setting?.primary_color ||
+    (style === 'color'
+      ? zoneOf(pathname)[mode === 'light' ? 'light' : 'dark']
+      : dt.primary_color)
   const setMode = useSetThemeMode()
   const userBackgroundImage = theme_setting?.background_image || ''
   const hasUserBackground = !!userBackgroundImage
@@ -145,7 +156,6 @@ export const useCustomTheme = () => {
 
   const theme = useMemo(() => {
     const setting = theme_setting || {}
-    const dt = mode === 'light' ? defaultTheme : defaultDarkTheme
     let muiTheme: MuiTheme
 
     try {
@@ -158,7 +168,7 @@ export const useCustomTheme = () => {
           divider: dt.outline,
           action: { hover: dt.hover },
           primary: {
-            main: setting.primary_color || dt.primary_color,
+            main: accent,
             contrastText: dt.on_primary,
           },
           secondary: { main: setting.secondary_color || dt.secondary_color },
@@ -209,7 +219,7 @@ export const useCustomTheme = () => {
     }
 
     muiTheme = createTheme(muiTheme, {
-      shape: { borderRadius: 6 },
+      shape: { borderRadius: 8 },
       transitions: {
         duration: {
           shortest: desktopMotion.fast,
@@ -238,71 +248,49 @@ export const useCustomTheme = () => {
       components: materialComponents,
     })
 
+    return muiTheme
+  }, [mode, theme_setting, dt, accent])
+
+  // Every colour the stylesheets use comes from these root variables.
+  useLayoutEffect(() => {
+    const setting = theme_setting || {}
+    const { palette } = theme
     const rootEle = document.documentElement
     rootEle.setAttribute('data-theme', mode)
-    if (rootEle) {
-      Object.entries(motionTokens).forEach(([key, value]) =>
-        rootEle.style.setProperty(key, value),
-      )
-      const tokens: Record<string, string> = {
-        'md-bg': dt.background_color,
-        'md-surface': dt.surface,
-        'md-surface-container': dt.surface_container,
-        'md-primary': muiTheme.palette.primary.main,
-        'md-primary-container': setting.primary_color
-          ? alpha(muiTheme.palette.primary.main, mode === 'light' ? 0.1 : 0.18)
-          : dt.primary_container,
-        'md-on-primary-container': setting.primary_color
-          ? muiTheme.palette.text.primary
-          : dt.on_primary_container,
-        'md-on-primary': muiTheme.palette.primary.contrastText,
-        'md-text-primary': muiTheme.palette.text.primary,
-        'md-text-secondary': muiTheme.palette.text.secondary,
-        'md-text-muted': dt.muted,
-        'md-outline': dt.outline,
-        'md-outline-soft': dt.outline_soft,
-        'md-surface-subtle': dt.surface_subtle,
-        'md-hover': dt.hover,
-        'md-pressed': dt.pressed,
-        'md-success': muiTheme.palette.success.main,
-        'md-warning': muiTheme.palette.warning.main,
-        'md-error': muiTheme.palette.error.main,
-      }
-      for (const [name, value] of Object.entries(tokens))
-        rootEle.style.setProperty('--' + name, value)
-      rootEle.style.setProperty('color-scheme', mode)
-      const backgroundColor = dt.background_color
-      const selectColor = dt.on_primary
-      const scrollColor = alpha(dt.muted, 0.45)
-      const dividerColor = dt.outline
-      rootEle.style.setProperty('--divider-color', dividerColor)
-      rootEle.style.setProperty('--background-color', backgroundColor)
-      rootEle.style.setProperty('--selection-color', selectColor)
-      rootEle.style.setProperty('--scroller-color', scrollColor)
-      rootEle.style.setProperty('--primary-main', muiTheme.palette.primary.main)
-      rootEle.style.setProperty(
-        '--background-color-alpha',
-        alpha(muiTheme.palette.primary.main, 0.1),
-      )
-      rootEle.style.setProperty('--window-border-color', dt.outline)
-      rootEle.style.setProperty('--scrollbar-bg', dt.surface_container)
-      rootEle.style.setProperty('--scrollbar-thumb', scrollColor)
-      rootEle.style.setProperty(
-        '--user-background-image',
-        hasUserBackground ? `url('${userBackgroundImage}')` : 'none',
-      )
-      rootEle.style.setProperty(
-        '--background-blend-mode',
-        setting.background_blend_mode || 'normal',
-      )
-      rootEle.style.setProperty(
-        '--background-opacity',
+    rootEle.setAttribute('data-style', style)
+    rootEle.setAttribute('data-css-injection-root', 'true')
+    const tokens: Record<string, string> = {
+      ...motionTokens,
+      '--canvas': dt.canvas,
+      '--accent': accent,
+      '--on-accent': palette.primary.contrastText,
+      '--md-bg': dt.background_color,
+      '--md-surface': dt.surface,
+      '--md-surface-container': dt.surface_container,
+      '--md-surface-subtle': dt.surface_subtle,
+      '--md-text-primary': palette.text.primary,
+      '--md-text-secondary': palette.text.secondary,
+      '--md-text-muted': dt.muted,
+      '--md-outline': dt.outline,
+      '--md-outline-soft': dt.outline_soft,
+      '--md-hover': dt.hover,
+      '--md-pressed': dt.pressed,
+      '--md-success': palette.success.main,
+      '--md-warning': palette.warning.main,
+      '--md-error': palette.error.main,
+      '--md-info': palette.info.main,
+      '--user-background-image': hasUserBackground
+        ? `url('${userBackgroundImage}')`
+        : 'none',
+      '--background-blend-mode': setting.background_blend_mode || 'normal',
+      '--background-opacity':
         setting.background_opacity !== undefined
           ? String(setting.background_opacity)
           : '1',
-      )
-      rootEle.setAttribute('data-css-injection-root', 'true')
     }
+    for (const [name, value] of Object.entries(tokens))
+      rootEle.style.setProperty(name, value)
+    rootEle.style.setProperty('color-scheme', mode)
 
     let styleElement = document.querySelector('style#verge-theme')
     if (!styleElement) {
@@ -318,24 +306,10 @@ export const useCustomTheme = () => {
       }
       const effectiveInjectedCss = scopedCss ?? setting.css_injection ?? ''
       const globalStyles = `
-        /* 修复滚动条样式 */
-        ::-webkit-scrollbar {
-          width: 8px;
-          height: 8px;
-          background-color: var(--scrollbar-bg);
-        }
-        ::-webkit-scrollbar-thumb {
-          background-color: var(--scrollbar-thumb);
-          border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-          background-color: var(--md-text-muted);
-        }
-
         /* 背景图处理 */
         body {
-          font-family: ${muiTheme.typography.fontFamily};
-          background-color: var(--background-color);
+          font-family: ${theme.typography.fontFamily};
+          background-color: var(--canvas);
           ${
             hasUserBackground
               ? `
@@ -354,23 +328,16 @@ export const useCustomTheme = () => {
 
       styleElement.innerHTML = effectiveInjectedCss + globalStyles
     }
-
-    return muiTheme
-  }, [mode, theme_setting, userBackgroundImage, hasUserBackground])
-
-  useEffect(() => {
-    const id = setTimeout(() => {
-      const dom = document.querySelector('#Gradient2')
-      if (dom) {
-        dom.innerHTML = `
-        <stop offset="0%" stop-color="${theme.palette.primary.main}" />
-        <stop offset="80%" stop-color="${theme.palette.primary.dark}" />
-        <stop offset="100%" stop-color="${theme.palette.primary.dark}" />
-        `
-      }
-    }, 0)
-    return () => clearTimeout(id)
-  }, [theme.palette.primary.main, theme.palette.primary.dark])
+  }, [
+    accent,
+    dt,
+    hasUserBackground,
+    mode,
+    style,
+    theme,
+    theme_setting,
+    userBackgroundImage,
+  ])
 
   return { theme }
 }

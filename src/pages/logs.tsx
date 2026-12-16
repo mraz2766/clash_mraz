@@ -1,4 +1,4 @@
-import { Box, Button, IconButton, MenuItem } from '@mui/material'
+import { Button, IconButton, MenuItem } from '@mui/material'
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -18,20 +18,14 @@ import {
 } from '@/components/base'
 import LogItem from '@/components/log/log-item'
 import { useClashLog } from '@/hooks/use-clash-log'
+import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useLogData } from '@/hooks/use-log-data'
 import { usePageSearch } from '@/hooks/use-page-search'
 import { buildHighlightRegex } from '@/utils/search-matcher'
 
-const toolButtonSx = {
-  width: 30,
-  height: 30,
-  color: 'var(--md-text-muted)',
-  border: '1px solid var(--md-outline)',
-  '&:hover': { color: 'text.primary', bgcolor: 'var(--md-hover)' },
-} as const
-
 const LogPage = () => {
   const { t } = useTranslation()
+  const text = useDesktopText()
   const [clashLog, setClashLog] = useClashLog()
   const enableLog = clashLog.enable
   const logState = clashLog.logFilter
@@ -99,6 +93,14 @@ const LogPage = () => {
     <BasePage
       full
       title={t('logs.page.title')}
+      subtitle={
+        enableLog
+          ? text(
+              `${filteredLogs.length} 条，实时更新`,
+              `${filteredLogs.length} entries, live`,
+            )
+          : text('已暂停', 'Paused')
+      }
       contentStyle={{
         height: '100%',
         display: 'flex',
@@ -106,7 +108,7 @@ const LogPage = () => {
         overflow: 'auto',
       }}
       header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <>
           <IconButton
             title={t(
               enableLog ? 'shared.actions.pause' : 'shared.actions.resume',
@@ -115,7 +117,7 @@ const LogPage = () => {
               enableLog ? 'shared.actions.pause' : 'shared.actions.resume',
             )}
             size="small"
-            sx={toolButtonSx}
+            className="tool-button"
             onClick={handleToggleLog}
           >
             {enableLog ? (
@@ -136,7 +138,7 @@ const LogPage = () => {
                 : 'logs.actions.showDescending',
             )}
             size="small"
-            sx={toolButtonSx}
+            className="tool-button"
             onClick={handleToggleOrder}
           >
             {isDescending ? (
@@ -147,7 +149,6 @@ const LogPage = () => {
           </IconButton>
 
           <Button
-            size="small"
             variant="outlined"
             onClick={() => {
               refreshGetClashLog(true)
@@ -155,18 +156,10 @@ const LogPage = () => {
           >
             {t('shared.actions.clear')}
           </Button>
-        </Box>
+        </>
       }
     >
-      <Box
-        sx={{
-          pt: 1,
-          mb: 0.5,
-          height: '39px',
-          display: 'flex',
-          alignItems: 'center',
-        }}
-      >
+      <div className="page-filters">
         <BaseStyledSelect
           value={logState}
           onChange={(e) => handleLogLevelChange(e.target.value as LogFilter)}
@@ -184,7 +177,7 @@ const LogPage = () => {
           {...searchState}
           onSearch={onSearch}
         />
-      </Box>
+      </div>
 
       {filteredLogs.length > 0 ? (
         <VirtualList
@@ -202,7 +195,6 @@ const LogPage = () => {
           }}
           style={{
             flex: 1,
-            marginTop: 8,
             borderTop: '1px solid var(--md-outline-soft)',
           }}
         />

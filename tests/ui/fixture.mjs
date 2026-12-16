@@ -13,6 +13,7 @@ const unlockItems = (status) =>
 const verge = {
   language: 'zh',
   theme_mode: query.get('theme') || 'light',
+  theme_style: query.get('style') || 'color',
   traffic_graph: true,
   pause_render_traffic_stats_on_blur: false,
   enable_system_proxy: true,

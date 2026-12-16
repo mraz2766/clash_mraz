@@ -1,5 +1,3 @@
-export type GroupIconKind = 'sliders' | 'refresh' | 'globe'
-
 export type LatencyTier = 'fast' | 'good' | 'medium' | 'slow' | 'idle'
 
 /** Strip leading decorative emojis/symbols from proxy group names for clean UI rendering. */
@@ -11,19 +9,6 @@ export const stripLeadingEmoji = (name: string): string => {
     )
     .trim()
   return cleaned || name.trim()
-}
-
-export const getGroupIconKind = (
-  name: string,
-  type?: string,
-): GroupIconKind => {
-  if (type === 'URLTest' || /自动|auto|urltest/i.test(name)) {
-    return 'refresh'
-  }
-  if (/媒体|media|global|国际|国外/i.test(name)) {
-    return 'globe'
-  }
-  return 'sliders'
 }
 
 export const getLatencyTier = (delay: number): LatencyTier => {
@@ -39,9 +24,9 @@ export const getLatencyTier = (delay: number): LatencyTier => {
 export const LATENCY_TIER_COLORS: Record<LatencyTier, string> = {
   fast: 'var(--accent-green)',
   good: 'var(--accent-blue)',
-  medium: 'var(--accent-amber)',
+  medium: 'var(--latency-medium)',
   slow: 'var(--accent-red)',
-  idle: 'var(--md-outline)',
+  idle: 'color-mix(in srgb, var(--md-text-muted) 45%, transparent)',
 }
 
 // Past this a node is simply slow; a longer track would flatten the useful range.

@@ -12,7 +12,7 @@ const Row = styled('div')({
   gridTemplateColumns: '48px minmax(0, 1fr) 132px 160px',
   columnGap: 16,
   alignItems: 'center',
-  minHeight: 36,
+  minHeight: 38,
   padding: '6px 12px 6px 0',
   boxSizing: 'border-box',
   fontSize: 13,

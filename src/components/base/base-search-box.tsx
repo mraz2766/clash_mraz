@@ -42,14 +42,14 @@ type SearchProps = {
 
 const StyledTextField = styled(TextField)(({ theme }) => ({
   '& .MuiInputBase-root': {
-    background: theme.palette.mode === 'light' ? '#fff' : undefined,
+    background: 'var(--surface-card-bg)',
     paddingRight: '4px',
   },
   "& .MuiInputBase-root svg[aria-label='active'] path": {
-    fill: theme.palette.primary.light,
+    fill: theme.palette.primary.main,
   },
   "& .MuiInputBase-root svg[aria-label='inactive'] path": {
-    fill: '#A7A7A7',
+    fill: 'var(--md-text-muted)',
   },
 }))
 
@@ -211,7 +211,7 @@ export const BaseSearchBox = ({
         autoFocus={autoFocus}
         spellCheck="false"
         placeholder={placeholder ?? t('shared.placeholders.filter')}
-        sx={{ input: { py: 0.65, px: 1.25 } }}
+        sx={{ input: { py: 0.875, px: 1.25 } }}
         value={text}
         onClick={onClick}
         onChange={handleChangeText}

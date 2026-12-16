@@ -1,23 +1,15 @@
 import {
-  ArrowUpRight,
-  FileStack,
-  Globe,
-  Home,
+  ArrowLeftRight,
+  Gauge,
+  Layers,
+  LayoutDashboard,
   ListFilter,
+  type LucideIcon,
   ScrollText,
   Settings,
-  ShieldCheck,
+  Waypoints,
 } from 'lucide-react'
-import { type ComponentType, type ReactNode } from 'react'
-
-import ConnectionsSvg from '@/assets/image/itemicon/connections.svg?react'
-import HomeSvg from '@/assets/image/itemicon/home.svg?react'
-import LogsSvg from '@/assets/image/itemicon/logs.svg?react'
-import ProfilesSvg from '@/assets/image/itemicon/profiles.svg?react'
-import ProxiesSvg from '@/assets/image/itemicon/proxies.svg?react'
-import RulesSvg from '@/assets/image/itemicon/rules.svg?react'
-import SettingsSvg from '@/assets/image/itemicon/settings.svg?react'
-import UnlockSvg from '@/assets/image/itemicon/unlock.svg?react'
+import type { ComponentType } from 'react'
 
 import {
   ConnectionsPage,
@@ -35,73 +27,49 @@ type NavigationItem = {
   label: (typeof navigationItems)[keyof typeof navigationItems]['label']
   path: string
   group: NavGroup
-  icon: ReactNode[]
+  icon: LucideIcon
   Component: ComponentType
 }
 
 export const navItems: NavigationItem[] = [
   {
     ...navigationItems.home,
-    icon: [
-      <Home key="lucide" size={16} strokeWidth={1.75} />,
-      <HomeSvg key="svg" />,
-    ],
+    icon: LayoutDashboard,
     Component: HomePage,
   },
   {
     ...navigationItems.proxies,
-    icon: [
-      <Globe key="lucide" size={16} strokeWidth={1.75} />,
-      <ProxiesSvg key="svg" />,
-    ],
+    icon: Waypoints,
     Component: ProxyPage,
   },
   {
     ...navigationItems.profiles,
-    icon: [
-      <FileStack key="lucide" size={16} strokeWidth={1.75} />,
-      <ProfilesSvg key="svg" />,
-    ],
+    icon: Layers,
     Component: ProfilePage,
   },
   {
     ...navigationItems.connections,
-    icon: [
-      <ArrowUpRight key="lucide" size={16} strokeWidth={1.75} />,
-      <ConnectionsSvg key="svg" />,
-    ],
+    icon: ArrowLeftRight,
     Component: ConnectionsPage,
   },
   {
     ...navigationItems.rules,
-    icon: [
-      <ListFilter key="lucide" size={16} strokeWidth={1.75} />,
-      <RulesSvg key="svg" />,
-    ],
+    icon: ListFilter,
     Component: RulesPage,
   },
   {
     ...navigationItems.logs,
-    icon: [
-      <ScrollText key="lucide" size={16} strokeWidth={1.75} />,
-      <LogsSvg key="svg" />,
-    ],
+    icon: ScrollText,
     Component: LogsPage,
   },
   {
     ...navigationItems.unlock,
-    icon: [
-      <ShieldCheck key="lucide" size={16} strokeWidth={1.75} />,
-      <UnlockSvg key="svg" />,
-    ],
+    icon: Gauge,
     Component: UnlockPage,
   },
   {
     ...navigationItems.settings,
-    icon: [
-      <Settings key="lucide" size={16} strokeWidth={1.75} />,
-      <SettingsSvg key="svg" />,
-    ],
+    icon: Settings,
     Component: SettingPage,
   },
 ]

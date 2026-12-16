@@ -238,7 +238,6 @@
           "toastPosition": "Posición del aviso",
           "hoverNavigator": "Hover Jump Navigator",
           "hoverNavigatorDelay": "Hover Jump Navigator Delay",
-          "navIcon": "Icono de la barra de navegación",
           "collapseNavBar": "Colapsar barra de navegación",
           "trayIcon": "Icono de la bandeja",
           "proxyGroupsDisplayMode": "Proxy Groups Display Mode",
@@ -257,8 +256,7 @@
         "options": {
           "icon": {
             "monochrome": "Icono monocromo",
-            "colorful": "Icono colorido",
-            "disable": "Deshabilitar"
+            "colorful": "Icono colorido"
           },
           "toastPosition": {
             "topLeft": "Arriba a la izquierda",

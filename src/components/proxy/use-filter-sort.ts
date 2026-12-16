@@ -1,9 +1,34 @@
 import delayManager from '@/services/delay'
-import { memberDetails } from '@/types/proxy-view'
+import {
+  memberDetails,
+  type ProxyGroupView,
+  type ProxyViewV1,
+  resolveMember,
+  type ResolvedProxyMember,
+} from '@/types/proxy-view'
 import { compareByDelay } from '@/utils/delay'
 import { compileStringMatcher } from '@/utils/search-matcher'
 
-import type { ResolvedMemberOccurrence } from './use-render-list'
+export interface ResolvedMemberOccurrence {
+  memberIndex: number
+  member: ResolvedProxyMember
+}
+
+export const resolveOccurrences = (
+  view: ProxyViewV1,
+  group: ProxyGroupView,
+): ResolvedMemberOccurrence[] =>
+  group.members.map((ref, memberIndex) => ({
+    memberIndex,
+    member: resolveMember(view, ref),
+  }))
+
+/** Stable across sorting and refreshes; the same node may appear twice. */
+export const occurrenceKey = ({
+  memberIndex,
+  member,
+}: ResolvedMemberOccurrence) =>
+  `${memberIndex}:${member.kind === 'node' ? member.node.recordId : member.ref.name}`
 
 export type ProxySortType = 0 | 1 | 2
 
@@ -79,7 +104,11 @@ function filterProxies(
   })
 
   if (!compiled.isValid) return []
-  return proxies.filter(({ member }) => compiled.matcher(member.ref.name))
+  return proxies.filter(
+    ({ member }) =>
+      compiled.matcher(member.ref.name) ||
+      compiled.matcher(memberDetails(member)?.type ?? ''),
+  )
 }
 
 function sortProxies(

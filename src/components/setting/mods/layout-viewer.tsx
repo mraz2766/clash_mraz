@@ -18,7 +18,7 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BaseDialog, DialogRef, Switch, TooltipIcon } from '@/components/base'
-import { DEFAULT_HOVER_DELAY } from '@/components/proxy/proxy-group-rail'
+import { DEFAULT_HOVER_DELAY } from '@/components/layout/context-groups'
 import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
 import { copyIconFile, getAppDir } from '@/services/cmds'
@@ -315,31 +315,6 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
                 },
               }}
             />
-          </GuardState>
-        </Item>
-
-        <Item>
-          <ListItemText
-            primary={t('settings.components.verge.layout.fields.navIcon')}
-          />
-          <GuardState
-            value={verge?.menu_icon ?? 'monochrome'}
-            onCatch={onError}
-            onFormat={(e: any) => e.target.value}
-            onChange={(value) => onChangeData({ menu_icon: value })}
-            onGuard={(value) => patchVerge({ menu_icon: value })}
-          >
-            <Select size="small" sx={{ width: 140, '> div': { py: '7.5px' } }}>
-              <MenuItem value="monochrome">
-                {t('settings.components.verge.layout.options.icon.monochrome')}
-              </MenuItem>
-              <MenuItem value="colorful">
-                {t('settings.components.verge.layout.options.icon.colorful')}
-              </MenuItem>
-              <MenuItem value="disable">
-                {t('settings.components.verge.layout.options.icon.disable')}
-              </MenuItem>
-            </Select>
           </GuardState>
         </Item>
 

@@ -153,7 +153,7 @@ export default function CommandPalette({ onClose }: Props) {
       id: `page:${item.path}`,
       section: text('页面', 'Pages'),
       label: t(item.label),
-      icon: item.icon[0],
+      icon: <item.icon size={15} strokeWidth={1.8} />,
       run: () => navigate(item.path),
     }))
 

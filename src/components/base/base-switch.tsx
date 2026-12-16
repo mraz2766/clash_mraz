@@ -1,8 +1,7 @@
 import { styled } from '@mui/material/styles'
 import { default as MuiSwitch, SwitchProps } from '@mui/material/Switch'
 
-// Compact toggle on the quiet neutral palette; the checked thumb takes the
-// primary contrast colour so it stays visible on the light dark-mode track.
+// Rounded toggle: the track fills with the page accent when on.
 export const Switch = styled((props: SwitchProps) => (
   <MuiSwitch
     focusVisibleClassName="Mui-focusVisible"
@@ -10,22 +9,22 @@ export const Switch = styled((props: SwitchProps) => (
     {...props}
   />
 ))(({ theme }) => ({
-  width: 34,
-  height: 20,
+  width: 40,
+  height: 24,
   padding: 0,
   marginRight: 1,
   overflow: 'visible',
   '& .MuiSwitch-switchBase': {
     padding: 0,
-    margin: 3,
+    margin: 2,
     color: '#FFFFFF',
     transitionDuration: '180ms',
     '&:hover': { backgroundColor: 'transparent' },
     '&.Mui-checked': {
-      transform: 'translateX(14px)',
+      transform: 'translateX(16px)',
       color: '#FFFFFF',
       '& + .MuiSwitch-track': {
-        backgroundColor: 'var(--accent-blue)',
+        backgroundColor: 'var(--accent)',
         opacity: 1,
       },
       '&.Mui-disabled + .MuiSwitch-track': {
@@ -33,7 +32,7 @@ export const Switch = styled((props: SwitchProps) => (
       },
     },
     '&.Mui-focusVisible + .MuiSwitch-track': {
-      outline: '2px solid var(--md-primary)',
+      outline: '2px solid var(--accent-ring)',
       outlineOffset: 2,
     },
     '&.Mui-disabled': {
@@ -45,16 +44,17 @@ export const Switch = styled((props: SwitchProps) => (
   },
   '& .MuiSwitch-thumb': {
     boxSizing: 'border-box',
-    boxShadow: '0 0 0 0.5px rgba(0, 0, 0, 0.08)',
-    width: 14,
-    height: 14,
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
+    width: 20,
+    height: 20,
     transition: 'transform var(--md-motion)',
   },
   '& .MuiSwitch-track': {
-    borderRadius: 10,
+    borderRadius: 12,
     border: 'none',
     boxSizing: 'border-box',
-    backgroundColor: 'var(--md-surface-container)',
+    backgroundColor:
+      'color-mix(in srgb, var(--md-text-muted) 32%, transparent)',
     opacity: 1,
     transition: theme.transitions.create(['background-color'], {
       duration: 180,

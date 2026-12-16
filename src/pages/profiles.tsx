@@ -26,7 +26,6 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
-  Stack,
   Tooltip,
 } from '@mui/material'
 import { TauriEvent } from '@tauri-apps/api/event'
@@ -728,14 +727,25 @@ const ProfilePage = () => {
     <BasePage
       full
       title={t('profiles.page.title')}
-      contentStyle={{ height: '100%' }}
+      subtitle={
+        profileItems.length > 0
+          ? text(
+              `${profileItems.length} 个订阅`,
+              `${profileItems.length} subscriptions`,
+            )
+          : undefined
+      }
+      contentStyle={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {!batchMode ? (
             <>
               {/* The frequent action is labelled; the rest sit in a labelled menu. */}
               <Button
-                size="small"
                 variant="outlined"
                 onClick={onUpdateAll}
                 disabled={loadingCache.size > 0}
@@ -754,7 +764,6 @@ const ProfilePage = () => {
               </Button>
 
               <Button
-                size="small"
                 variant="outlined"
                 startIcon={<MoreHorizRounded />}
                 aria-haspopup="menu"
@@ -879,17 +888,7 @@ const ProfilePage = () => {
         </Box>
       }
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          pt: 1,
-          mb: 0.5,
-          height: '36px',
-          display: 'flex',
-          alignItems: 'center',
-        }}
-      >
+      <div className="import-bar">
         <BaseStyledTextField
           value={url}
           variant="outlined"
@@ -934,23 +933,19 @@ const ProfilePage = () => {
           disabled={!url || disabled}
           loading={loading}
           variant="contained"
-          size="small"
           onClick={onImport}
         >
           {t('profiles.page.actions.import')}
         </Button>
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => viewerRef.current?.create()}
-        >
+        <Button variant="outlined" onClick={() => viewerRef.current?.create()}>
           {t('shared.actions.new')}
         </Button>
-      </Stack>
+      </div>
 
       <Box
         sx={{
-          height: 'calc(100% - 48px)',
+          flex: 1,
+          minHeight: 0,
           overflowY: 'auto',
           mx: -0.5,
           p: 0.5,

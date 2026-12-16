@@ -1,36 +1,36 @@
 import {
-  Box,
+  Button,
   ButtonBase,
   Grid,
   IconButton,
   Skeleton,
   Tooltip,
-  Typography,
 } from '@mui/material'
 import { Feather, Zap } from 'lucide-react'
-import { Suspense, lazy, useCallback, useRef, useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BasePage } from '@/components/base'
 import { ClashModeCard } from '@/components/home/clash-mode-card'
-import { CurrentProxyCard } from '@/components/home/current-proxy-card'
+import { ExitHeader } from '@/components/home/exit-header'
 import {
   DEFAULT_HOME_CARDS,
   type HomeCardsSettings,
 } from '@/components/home/home-card-settings'
+import { HomeGuard } from '@/components/home/home-guard'
+import { HomeKpis } from '@/components/home/home-kpis'
+import { HomeNodes } from '@/components/home/home-nodes'
 import { HomeProfileCard } from '@/components/home/home-profile-card'
-import { HomeReadouts } from '@/components/home/home-readouts'
-import { HomeStatusStrip } from '@/components/home/home-status-strip'
 import { RouteInspector } from '@/components/home/route-inspector'
+import {
+  type CurrentExit,
+  useCurrentExit,
+} from '@/components/home/use-current-exit'
 import ProxyControlSwitches from '@/components/shared/proxy-control-switches'
 import { useDesktopText } from '@/hooks/use-desktop-text'
-import { useProfiles } from '@/hooks/use-profiles'
-import { useSystemProxyState } from '@/hooks/use-system-proxy-state'
-import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
 import { entry_lightweight_mode } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
-import { usePrivacyProbeStore } from '@/services/privacy-probe-store'
 
 const LazyTestCard = lazy(() =>
   import('@/components/home/test-card').then((module) => ({
@@ -71,195 +71,71 @@ const ConnectionToggles = () => {
   )
 }
 
-const HomePage = () => {
+const HomeView = ({
+  cards,
+  exit,
+}: {
+  cards: HomeCardsSettings
+  exit: CurrentExit | null
+}) => {
   const { t } = useTranslation()
   const text = useDesktopText()
-  const { verge } = useVerge()
-  const { current, mutateProfiles } = useProfiles()
-  const { indicator: sysProxyActive } = useSystemProxyState()
-  const { isTunModeAvailable } = useSystemState()
-  const { status: privacyStatus } = usePrivacyProbeStore()
-
-  const speedTestRef = useRef<(() => void) | null>(null)
-  const [speedTesting, setSpeedTesting] = useState(false)
-  const [routeInspectorOpen, setRouteInspectorOpen] = useState(false)
-
-  const handleRegisterSpeedTest = useCallback((fn: (() => void) | null) => {
-    speedTestRef.current = fn
-  }, [])
-
-  const homeCards =
-    (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
-
+  const [inspecting, setInspecting] = useState(false)
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false)
   const hasDiagnostics =
-    homeCards.test ||
-    homeCards.ip ||
-    homeCards.clashinfo ||
-    homeCards.systeminfo
-
-  const tunActive = Boolean(verge?.enable_tun_mode && isTunModeAvailable)
-  const modeSummary = tunActive
-    ? privacyStatus?.fakeIpEnabled && privacyStatus?.strictTunDns
-      ? text('TUN · DoH 0 泄露', 'TUN · Strict DoH')
-      : text('TUN 全机接管', 'TUN active')
-    : sysProxyActive
-      ? null
-      : text('入口未开启', 'No proxy entry')
-
-  const modeTrailing = modeSummary ? (
-    <Typography
-      component="span"
-      sx={{
-        display: { xs: 'none', sm: 'inline' },
-        fontSize: 12,
-        color: 'var(--md-text-muted)',
-        fontVariantNumeric: 'tabular-nums',
-      }}
-    >
-      {modeSummary}
-    </Typography>
-  ) : null
-
-  const toggles = homeCards.network ? <ConnectionToggles /> : null
-  const modeBar = homeCards.mode ? (
-    <ClashModeCard variant="underline" trailing={modeTrailing} />
-  ) : null
-  const instruments = (
-    <Box className="surface-card home-instruments">
-      {homeCards.traffic && <HomeReadouts />}
-      <HomeStatusStrip />
-    </Box>
-  )
-  const profileCard = homeCards.profile ? (
-    <HomeProfileCard current={current} onProfileUpdated={mutateProfiles} />
-  ) : null
+    cards.test || cards.ip || cards.clashinfo || cards.systeminfo
+  const toggles = cards.network ? <ConnectionToggles /> : null
 
   return (
-    <BasePage
-      title={t('home.page.title')}
-      header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <ButtonBase
-            onClick={() => setRouteInspectorOpen(true)}
-            sx={{
-              display: { xs: 'none', sm: 'inline-flex' },
-              alignItems: 'center',
-              height: 30,
-              px: 1.25,
-              borderRadius: '8px',
-              border: '1px solid var(--md-outline)',
-              bgcolor: 'var(--md-surface)',
-              color: 'text.secondary',
-              fontSize: 12,
-              fontWeight: 500,
-              transition: 'background-color var(--md-motion-fast)',
-              '&:hover': { bgcolor: 'var(--md-hover)', color: 'text.primary' },
-            }}
-          >
-            {text('查出口', 'Route check')}
-          </ButtonBase>
+    <BasePage>
+      <RouteInspector open={inspecting} onClose={() => setInspecting(false)} />
+      <div className="home-overview">
+        {exit ? (
+          <ExitHeader exit={exit} toggles={toggles} />
+        ) : (
+          toggles && <div className="exit-toggles">{toggles}</div>
+        )}
+        <div className="home-controls">
+          {cards.mode && <ClashModeCard />}
+          <span className="home-controls__space" />
           <Tooltip title={t('home.page.tooltips.lightweightMode')}>
             <IconButton
-              onClick={async () => await entry_lightweight_mode()}
-              size="small"
               aria-label={t('home.page.tooltips.lightweightMode')}
-              sx={{
-                color: 'var(--md-text-muted)',
-                borderRadius: '8px',
-                border: '1px solid var(--md-outline)',
-                height: 30,
-                width: 30,
-              }}
+              onClick={() => void entry_lightweight_mode()}
             >
-              <Feather size={14} strokeWidth={1.8} />
+              <Feather size={16} strokeWidth={1.9} />
             </IconButton>
           </Tooltip>
-          {homeCards.proxy && (
-            <ButtonBase
-              onClick={() => speedTestRef.current?.()}
-              disabled={speedTesting}
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 0.75,
-                height: 30,
-                px: 1.5,
-                borderRadius: '8px',
-                bgcolor: 'var(--md-primary)',
-                color: 'var(--md-on-primary)',
-                fontSize: 12,
-                fontWeight: 500,
-                transition: 'opacity var(--md-motion-fast)',
-                '&:hover': { opacity: 0.9 },
-                '&:disabled': { opacity: 0.6 },
-              }}
+          <Button variant="outlined" onClick={() => setInspecting(true)}>
+            {text('查出口', 'Route check')}
+          </Button>
+          {exit && (
+            <Button
+              variant="contained"
+              startIcon={<Zap size={14} strokeWidth={2.2} />}
+              disabled={exit.testing || exit.isDirectMode}
+              onClick={() => void exit.testGroup()}
             >
-              <Zap size={13} strokeWidth={2} />
-              <span>
-                {speedTesting
-                  ? text('测速中…', 'Testing…')
-                  : text('测速', 'Speed test')}
-              </span>
-            </ButtonBase>
+              {exit.testing
+                ? text('测速中', 'Testing')
+                : text('测速', 'Speed test')}
+            </Button>
           )}
-        </Box>
-      }
-    >
-      <RouteInspector
-        open={routeInspectorOpen}
-        onOpenChange={setRouteInspectorOpen}
-        hideTrigger
-      />
-      <Box
-        className="home-overview"
-        sx={{ maxWidth: 1080, mx: 'auto', pt: 0.5 }}
-      >
-        {homeCards.proxy ? (
-          <CurrentProxyCard
-            aside={toggles}
-            modeBar={modeBar}
-            profileCard={profileCard}
-            onRegisterSpeedTest={handleRegisterSpeedTest}
-            onTestingChange={setSpeedTesting}
-          >
-            {instruments}
-          </CurrentProxyCard>
-        ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {toggles && (
-              <Box
-                sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-end',
-                  gap: 1.25,
-                }}
-              >
-                {toggles}
-              </Box>
-            )}
-            {modeBar}
-            {instruments}
-            {profileCard}
-          </Box>
-        )}
+        </div>
+        {cards.traffic && <HomeKpis exit={exit} />}
+        <div className="home-columns">
+          {exit && <HomeNodes exit={exit} />}
+          <HomeGuard />
+        </div>
+        {cards.profile && <HomeProfileCard />}
 
         {hasDiagnostics && (
-          <Box sx={{ mt: 1.5 }}>
+          <div className="home-diagnostics">
             <ButtonBase
-              className="diagnostics-toggle"
+              className="diagnostics-toggle text-link"
               aria-expanded={diagnosticsOpen}
               aria-controls="home-diagnostics-panel"
               onClick={() => setDiagnosticsOpen(!diagnosticsOpen)}
-              sx={{
-                fontSize: 12,
-                color: 'var(--md-text-muted)',
-                borderRadius: 'var(--radius-xs)',
-                px: 0.5,
-                ml: -0.5,
-                '&:hover': { color: 'text.primary' },
-              }}
             >
               {diagnosticsOpen
                 ? text('收起诊断', 'Hide diagnostics')
@@ -273,28 +149,28 @@ const HomePage = () => {
                 columns={12}
                 sx={{ mt: 1.5 }}
               >
-                {homeCards.test && (
+                {cards.test && (
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Suspense fallback={<Skeleton height={160} />}>
                       <LazyTestCard />
                     </Suspense>
                   </Grid>
                 )}
-                {homeCards.ip && (
+                {cards.ip && (
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Suspense fallback={<Skeleton height={160} />}>
                       <LazyIpInfoCard />
                     </Suspense>
                   </Grid>
                 )}
-                {homeCards.clashinfo && (
+                {cards.clashinfo && (
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Suspense fallback={<Skeleton height={160} />}>
                       <LazyClashInfoCard />
                     </Suspense>
                   </Grid>
                 )}
-                {homeCards.systeminfo && (
+                {cards.systeminfo && (
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Suspense fallback={<Skeleton height={160} />}>
                       <LazySystemInfoCard />
@@ -303,10 +179,26 @@ const HomePage = () => {
                 )}
               </Grid>
             )}
-          </Box>
+          </div>
         )}
-      </Box>
+      </div>
     </BasePage>
+  )
+}
+
+const HomeWithExit = ({ cards }: { cards: HomeCardsSettings }) => (
+  <HomeView cards={cards} exit={useCurrentExit()} />
+)
+
+const HomePage = () => {
+  const { verge } = useVerge()
+  const cards =
+    (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
+  // The exit also drives the startup tests, so it only runs when it is shown.
+  return cards.proxy ? (
+    <HomeWithExit cards={cards} />
+  ) : (
+    <HomeView cards={cards} exit={null} />
   )
 }
 

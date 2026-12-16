@@ -15,8 +15,7 @@ interface Props<T extends string> {
   sx?: SxProps
 }
 
-// Quiet text tabs: the selected option is simply darker and heavier, with no
-// surface, border or moving thumb competing for attention.
+// Pill segmented control; the look lives in workspace.scss.
 export const SegmentedControl = <T extends string>({
   value,
   options,

@@ -45,9 +45,38 @@ const SettingPage = () => {
   ] as const
   const onError = (error: Error) => showNotice.error(error)
   return (
-    <BasePage title={t('settings.page.title')} contentStyle={{ maxWidth: 920 }}>
+    <BasePage title={t('settings.page.title')}>
       <Box className="settings-layout">
         <Box className="settings-nav">
+          <div
+            role="tablist"
+            className="settings-tabs"
+            aria-label={text('设置分类', 'Settings categories')}
+          >
+            {tabs.map(([value, label]) => (
+              <ButtonBase
+                key={value}
+                role="tab"
+                id={`settings-${value}`}
+                aria-selected={value === category}
+                aria-controls="settings-panel"
+                // A search spans every category, so no tab looks chosen then.
+                data-active={(value === category && !query.trim()) || undefined}
+                onClick={() => {
+                  setSearchParams(
+                    (previous) => {
+                      previous.set('category', value)
+                      return previous
+                    },
+                    { replace: true },
+                  )
+                  setQuery('')
+                }}
+              >
+                {label}
+              </ButtonBase>
+            ))}
+          </div>
           <TextField
             size="small"
             fullWidth
@@ -67,53 +96,6 @@ const SettingPage = () => {
               },
             }}
           />
-          <Box
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label={text('设置分类', 'Settings categories')}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 0.25,
-              mt: 1.5,
-            }}
-          >
-            {tabs.map(([value, label]) => {
-              const selected = value === category && !query.trim()
-              return (
-                <ButtonBase
-                  key={value}
-                  role="tab"
-                  id={`settings-${value}`}
-                  aria-selected={value === category}
-                  aria-controls="settings-panel"
-                  onClick={() => {
-                    setSearchParams(
-                      (previous) => {
-                        previous.set('category', value)
-                        return previous
-                      },
-                      { replace: true },
-                    )
-                    setQuery('')
-                  }}
-                  sx={{
-                    justifyContent: 'flex-start',
-                    height: 32,
-                    px: 1.25,
-                    borderRadius: 'var(--radius-control)',
-                    fontSize: 13,
-                    fontWeight: selected ? 500 : 400,
-                    color: selected ? 'text.primary' : 'text.secondary',
-                    bgcolor: selected ? 'var(--md-hover)' : 'transparent',
-                    '&:hover': { bgcolor: 'var(--md-hover)' },
-                  }}
-                >
-                  {label}
-                </ButtonBase>
-              )
-            })}
-          </Box>
         </Box>
         <SettingsFilterContext value={filter}>
           <Box

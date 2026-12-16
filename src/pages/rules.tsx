@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -69,33 +68,32 @@ const RulesPage = () => {
     <BasePage
       full
       title={t('rules.page.title')}
+      subtitle={
+        hasSearch
+          ? text(
+              `找到 ${filteredRules.length} 条，共 ${rules.length} 条`,
+              `${filteredRules.length} of ${rules.length} rules`,
+            )
+          : text(
+              `${rules.length} 条，从上往下匹配`,
+              `${rules.length} rules, matched from the top`,
+            )
+      }
       contentStyle={{
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'auto',
       }}
-      header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <ProviderButton />
-        </Box>
-      }
+      header={<ProviderButton />}
     >
-      <Box
-        sx={{
-          pt: 1,
-          mb: 0.5,
-          height: '36px',
-          display: 'flex',
-          alignItems: 'center',
-        }}
-      >
+      <div className="page-filters">
         <BaseSearchBox
           defaultValue={searchState.text}
           {...searchState}
           onSearch={onSearch}
         />
-      </Box>
+      </div>
 
       {filteredRules.length > 0 ? (
         <>

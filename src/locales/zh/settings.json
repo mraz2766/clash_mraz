@@ -238,7 +238,6 @@
           "toastPosition": "通知位置",
           "hoverNavigator": "悬浮跳转导航",
           "hoverNavigatorDelay": "悬浮跳转导航延迟",
-          "navIcon": "导航栏图标",
           "collapseNavBar": "收起导航栏",
           "trayIcon": "托盘图标",
           "proxyGroupsDisplayMode": "托盘代理组显示模式",
@@ -257,8 +256,7 @@
         "options": {
           "icon": {
             "monochrome": "单色图标",
-            "colorful": "彩色图标",
-            "disable": "禁用"
+            "colorful": "彩色图标"
           },
           "toastPosition": {
             "topLeft": "左上角",

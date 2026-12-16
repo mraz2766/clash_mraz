@@ -17,11 +17,12 @@ interface Props {
 const tagStyle = {
   boxSizing: 'border-box',
   maxWidth: '100%',
-  padding: '0 4px',
-  border: '1px solid rgba(128,128,128,0.35)',
-  borderRadius: 4,
-  fontSize: 10,
-  lineHeight: 1.375,
+  padding: '1px 7px',
+  borderRadius: 6,
+  background: 'var(--track)',
+  color: 'var(--md-text-secondary)',
+  fontSize: 11,
+  lineHeight: 1.5,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
@@ -29,12 +30,12 @@ const tagStyle = {
 
 const itemStyle = {
   boxSizing: 'border-box',
-  minHeight: 56,
+  minHeight: 60,
   display: 'flex',
   alignItems: 'center',
   gap: 8,
   padding: '6px 48px 6px 12px',
-  borderBottom: '1px solid var(--divider-color)',
+  borderBottom: '1px solid var(--md-outline-soft)',
   position: 'relative',
   overflow: 'hidden',
 } as const
@@ -47,7 +48,8 @@ const contentStyle = {
 } as const
 
 const primaryStyle = {
-  fontSize: 14,
+  fontSize: 13,
+  fontWeight: 500,
   lineHeight: 1.4,
   overflow: 'hidden',
   textOverflow: 'ellipsis',

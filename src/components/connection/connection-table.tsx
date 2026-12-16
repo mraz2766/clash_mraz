@@ -757,7 +757,7 @@ export const ConnectionTable = (props: Props) => {
   )
 
   const borderColor = theme.palette.divider
-  const headerBackground = 'var(--md-surface-container)'
+  const headerBackground = 'var(--md-bg)'
   const textSecondary = theme.palette.text.secondary
 
   return (
