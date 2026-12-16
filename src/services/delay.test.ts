@@ -8,7 +8,7 @@ vi.mock('tauri-plugin-mihomo-api', () => ({
 
 import type { InteractableProxyMember } from '@/types/proxy-view'
 
-import delayManager from './delay'
+import delayManager, { GROUP_KEY_SEPARATOR } from './delay'
 
 const node = (name: string, type = 'Tuic'): InteractableProxyMember => ({
   kind: 'node',
@@ -158,5 +158,17 @@ describe('group delay completion', () => {
     expect(settles).toBe(1)
     expect(other).toBe(0)
     stop()
+  })
+
+  test('settles in a set that includes group names with spaces', async () => {
+    const key = ['AI 服务', 'g'].join(GROUP_KEY_SEPARATOR)
+    const before = delayManager.groupsDelays(key)
+    expect([...before.keys()]).toEqual(['AI 服务', 'g'])
+
+    await delayManager.checkDelay(node('a'), 'AI 服务', 5000)
+
+    const after = delayManager.groupsDelays(key)
+    expect(after.get('AI 服务')).not.toBe(before.get('AI 服务'))
+    expect(after.get('g')).toBe(before.get('g'))
   })
 })

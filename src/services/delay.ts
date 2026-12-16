@@ -21,6 +21,9 @@ export type DelaySnapshot = {
   of: (member: ResolvedProxyMember) => number
 }
 
+// Group names may contain spaces, so a set of them is joined with a line break.
+export const GROUP_KEY_SEPARATOR = '\n'
+
 const hashKey = (name: string, group: string) => `${group ?? ''}::${name}`
 
 export interface DelayUpdate {
@@ -149,7 +152,7 @@ class DelayManager {
     const cached = this.groupSetSnapshots.get(groupKey)
     if (cached) return cached
 
-    const names = groupKey ? groupKey.split(' ') : []
+    const names = groupKey ? groupKey.split(GROUP_KEY_SEPARATOR) : []
     const snapshots = new Map(
       names.map((name) => [name, this.groupDelays(name)]),
     )
