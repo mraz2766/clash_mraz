@@ -269,7 +269,8 @@ mockIPC(
       ) {
         return { delay: 0 }
       }
-      return { delay: 48 }
+      const index = names.indexOf(args.proxyName)
+      return { delay: 48 + Math.max(0, index) * 31 }
     }
     if (command.startsWith('plugin:mihomo|ws_') && args.onMessage) {
       const id = nextSocket++
@@ -286,7 +287,17 @@ mockIPC(
             ? { inuse: 92 * 1024 ** 2 }
             : command.endsWith('connections')
               ? connections
-              : { type: 'info', payload: 'Clash UI preview — demo data' }
+              : {
+                  type: ['info', 'info', 'warning', 'error'][
+                    Math.floor(tick) % 4
+                  ],
+                  payload: [
+                    '[TCP] 127.0.0.1:52000 --> example.com:443 match DomainSuffix(example.com) using 节点选择[新加坡 · 日常]',
+                    '[DNS] resolve example.com --> 192.0.2.10',
+                    '[UDP] dial 节点选择 (match Match/) 127.0.0.1:53000 --> example.net:443 error: i/o timeout',
+                    '[Provider] demo pull error: context deadline exceeded',
+                  ][Math.floor(tick) % 4],
+                }
         args.onMessage.onmessage({ type: 'Text', data: JSON.stringify(data) })
       }
       timers.set(id, setInterval(send, 1000))

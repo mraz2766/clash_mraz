@@ -10,11 +10,14 @@
     margin: 0 auto;
     padding: 0 20px;
     box-sizing: border-box;
-    display: flex;
+    // Equal side columns keep the search box centred whatever the page's
+    // actions are, so it does not jump when switching pages.
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 300px) minmax(max-content, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     background-color: var(--md-bg);
+    > .topbar-actions { grid-column: -2; justify-self: end; }
   }
 
   .base-container {

@@ -169,7 +169,9 @@ export const HomeStatusStrip = () => {
       title: text('分流引擎', 'Routing Engine'),
       subtitle: ruleText,
       icon: Layers,
-      tone: toneColors('amber'),
+      tone: toneColors(
+        status == null ? 'muted' : mode === 'rule' ? 'green' : 'amber',
+      ),
       subColor: 'var(--md-text-muted)',
       onClick: () => navigate('/rules'),
     },
@@ -177,9 +179,8 @@ export const HomeStatusStrip = () => {
 
   return (
     <Box
-      className="surface-card"
+      className="home-status"
       sx={{
-        overflow: 'hidden',
         display: 'grid',
         gridTemplateColumns: {
           xs: 'repeat(2, minmax(0, 1fr))',

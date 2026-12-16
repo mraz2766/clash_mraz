@@ -50,9 +50,8 @@ export const BasePage: React.FC<Props> = (props) => {
               onClick={chrome.openCommandPalette}
               aria-label={text('搜索命令与节点', 'Search commands & nodes')}
               sx={{
-                flex: '1 1 200px',
-                maxWidth: 300,
-                minWidth: 120,
+                width: '100%',
+                minWidth: 0,
                 height: 32,
                 px: 1.25,
                 gap: 1,

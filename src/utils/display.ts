@@ -35,3 +35,18 @@ export const getLatencyTier = (delay: number): LatencyTier => {
   if (delay <= 150) return 'medium'
   return 'slow'
 }
+
+export const LATENCY_TIER_COLORS: Record<LatencyTier, string> = {
+  fast: 'var(--accent-green)',
+  good: 'var(--accent-blue)',
+  medium: 'var(--accent-amber)',
+  slow: 'var(--accent-red)',
+  idle: 'var(--md-outline)',
+}
+
+// Past this a node is simply slow; a longer track would flatten the useful range.
+const LATENCY_TRACK_MAX = 300
+
+/** Share of the latency track to fill, with a floor so fast nodes stay visible. */
+export const latencyRatio = (delay: number): number =>
+  Math.min(1, Math.max(0.06, delay / LATENCY_TRACK_MAX))

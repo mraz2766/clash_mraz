@@ -12,22 +12,20 @@ const KpiCell = ({
   label,
   value,
   unit,
-  hint,
   icon: IconComp,
 }: {
   label: string
   value: string | number
   unit: string
-  hint: string
   icon: LucideIcon
 }) => (
-  <Box sx={{ px: 2, py: 1.75, minWidth: 0 }}>
+  <Box sx={{ px: 2, py: 1.5, minWidth: 0 }}>
     <Box
       sx={{
         display: 'flex',
         alignItems: 'center',
         gap: 0.75,
-        mb: 0.75,
+        mb: 0.5,
         color: 'var(--md-text-muted)',
       }}
     >
@@ -61,16 +59,10 @@ const KpiCell = ({
         {unit}
       </Box>
     </Typography>
-    <Typography
-      noWrap
-      sx={{ mt: 0.25, fontSize: 11, color: 'var(--md-text-muted)' }}
-    >
-      {hint}
-    </Typography>
   </Box>
 )
 
-// One instrument panel with three hairline-divided readouts: live download, live upload and traffic since core start.
+// Top half of the home instrument panel: three hairline-divided readouts: live download, live upload and traffic since core start.
 export const HomeReadouts = () => {
   const text = useDesktopText()
   const pageVisible = useVisibility()
@@ -87,7 +79,7 @@ export const HomeReadouts = () => {
   return (
     <TrafficErrorBoundary>
       <Box
-        className="home-readouts surface-card"
+        className="home-readouts"
         sx={{
           display: 'grid',
           gridTemplateColumns: {
@@ -104,21 +96,18 @@ export const HomeReadouts = () => {
           label={text('下载速率', 'Download')}
           value={down}
           unit={`${downUnit}/s`}
-          hint={text('实时下行吞吐', 'Live downstream')}
           icon={ArrowDown}
         />
         <KpiCell
           label={text('上传速率', 'Upload')}
           value={up}
           unit={`${upUnit}/s`}
-          hint={text('实时上行吞吐', 'Live upstream')}
           icon={ArrowUp}
         />
         <KpiCell
           label={text('本次流量', 'This session')}
           value={total}
           unit={totalUnit}
-          hint={text('核心本次启动累计', 'Since core start')}
           icon={Activity}
         />
       </Box>

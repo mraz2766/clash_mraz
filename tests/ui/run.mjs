@@ -19,6 +19,10 @@ const browser = await chromium.launch({
 })
 const context = await browser.newContext({
   viewport: { width: 1280, height: 900 },
+  // The checks cover the Windows build; keep them identical on other hosts.
+  // On macOS start the page with .claude/vite.win.config.mts.
+  userAgent:
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0',
 })
 const page = await context.newPage()
 page.setDefaultTimeout(8000)
@@ -44,6 +48,9 @@ const navigate = async (route = '/', theme = 'light') => {
     .locator('#initial-loading-overlay[data-hidden="true"]')
     .waitFor({ state: 'attached' })
 }
+// The search box sits in the middle of the header, so click its empty corner.
+const clearFocus = () =>
+  page.locator('.base-page > header').click({ position: { x: 6, y: 6 } })
 try {
   await navigate()
   assert.equal(await page.locator('.brand-icon').count(), 1)
@@ -116,13 +123,14 @@ try {
   await page.locator('.brand-icon').waitFor()
   assert.equal(await page.locator('.brand-icon').count(), 1)
   await page.waitForFunction(() => window.__uiNativeLogo === true)
-  await page.locator('.base-page > header').click()
+  await clearFocus()
   await page.keyboard.press('Control+b')
   await page.locator('.layout--nav-collapsed').waitFor()
-  assert.equal(await page.locator('.the-logo').count(), 0)
+  // The collapsed rail keeps the seal mark.
+  assert.equal(await page.locator('.the-logo .brand-icon').count(), 1)
   await page.keyboard.press('Control+b')
   await page.locator('.the-logo').waitFor()
-  await page.locator('.base-page > header').click()
+  await clearFocus()
   await page.keyboard.press('Control+1')
   await page.locator('.home-readouts').waitFor()
   assert.match(await page.locator('.home-readouts').innerText(), /本次流量/)
@@ -214,7 +222,7 @@ try {
   await page.evaluate(() => {
     window.__uiFailSelection = false
   })
-  await page.locator('.base-page > header').click()
+  await clearFocus()
   await page.keyboard.press('Control+k')
   await page
     .getByRole('combobox', { name: '搜索命令', exact: true })
@@ -288,6 +296,8 @@ try {
             .getByText('example.com:443', { exact: true })
             .first()
             .waitFor()
+        if (route === '/logs')
+          await page.locator('.type[data-type="info"]').first().waitFor()
         if (route === '/')
           await page.waitForFunction(() =>
             document

@@ -125,7 +125,12 @@ const HomePage = () => {
   const modeBar = homeCards.mode ? (
     <ClashModeCard variant="underline" trailing={modeTrailing} />
   ) : null
-  const readouts = homeCards.traffic ? <HomeReadouts /> : null
+  const instruments = (
+    <Box className="surface-card home-instruments">
+      {homeCards.traffic && <HomeReadouts />}
+      <HomeStatusStrip />
+    </Box>
+  )
   const profileCard = homeCards.profile ? (
     <HomeProfileCard current={current} onProfileUpdated={mutateProfiles} />
   ) : null
@@ -206,17 +211,19 @@ const HomePage = () => {
         onOpenChange={setRouteInspectorOpen}
         hideTrigger
       />
-      <Box className="home-overview" sx={{ maxWidth: 920, pt: 0.5 }}>
+      <Box
+        className="home-overview"
+        sx={{ maxWidth: 1080, mx: 'auto', pt: 0.5 }}
+      >
         {homeCards.proxy ? (
           <CurrentProxyCard
             aside={toggles}
             modeBar={modeBar}
-            statusStrip={<HomeStatusStrip />}
             profileCard={profileCard}
             onRegisterSpeedTest={handleRegisterSpeedTest}
             onTestingChange={setSpeedTesting}
           >
-            {readouts}
+            {instruments}
           </CurrentProxyCard>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -233,8 +240,7 @@ const HomePage = () => {
               </Box>
             )}
             {modeBar}
-            {readouts}
-            <HomeStatusStrip />
+            {instruments}
             {profileCard}
           </Box>
         )}

@@ -26,7 +26,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useNavigate } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { BaseErrorBoundary, SortableItem } from '@/components/base'
 import { MotionProvider } from '@/components/base/motion-provider'
@@ -125,6 +125,7 @@ const Layout = () => {
   const { switchLanguage } = useI18n()
   const text = useDesktopText()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const themeReady = useMemo(() => Boolean(theme), [theme])
   const openCommandPalette = useCallback(() => setPaletteOpen(true), [])
   const chromeValue = useMemo(
@@ -586,7 +587,8 @@ const Layout = () => {
               <div className="the-traffic">
                 <LayoutTraffic />
               </div>
-              {!navCollapsed && <SidebarQuotaCard />}
+              {/* Home shows the subscription in its own row. */}
+              {!navCollapsed && pathname !== '/' && <SidebarQuotaCard />}
             </div>
 
             <div className="layout-content__right">

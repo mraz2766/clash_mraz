@@ -1,9 +1,23 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { Globe, RefreshCw, SlidersHorizontal } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useRef } from 'react'
+import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react'
 
-import type { ProxyGroupView } from '@/types/proxy-view'
-import { getGroupIconKind, stripLeadingEmoji } from '@/utils/display'
+import { useGroupsDelays } from '@/hooks/use-group-delays'
+import { useProxiesData } from '@/providers/app-data-context'
+import type { DelaySnapshot } from '@/services/delay'
+import {
+  type ProxyGroupView,
+  type ProxyViewV1,
+  resolveMember,
+} from '@/types/proxy-view'
+import { classifyDelay } from '@/utils/delay'
+import {
+  getGroupIconKind,
+  getLatencyTier,
+  LATENCY_TIER_COLORS,
+  type LatencyTier,
+  stripLeadingEmoji,
+} from '@/utils/display'
 
 export const DEFAULT_HOVER_DELAY = 280
 
@@ -16,6 +30,75 @@ interface Props {
   hoverDelay?: number
 }
 
+type HealthSegment = { key: LatencyTier | 'failed'; count: number }
+
+const HEALTH_ORDER = [
+  'fast',
+  'good',
+  'medium',
+  'slow',
+  'failed',
+  'idle',
+] as const
+
+/** Node counts per latency tier; null until something in the group was tested. */
+const groupHealth = (
+  view: ProxyViewV1,
+  group: ProxyGroupView,
+  delays: DelaySnapshot,
+): HealthSegment[] | null => {
+  const counts = new Map<HealthSegment['key'], number>()
+  for (const ref of group.members) {
+    const delay = delays.of(resolveMember(view, ref))
+    const state = classifyDelay(delay)
+    const key =
+      state === 'measured'
+        ? getLatencyTier(delay)
+        : state === 'timeout' || state === 'error'
+          ? 'failed'
+          : 'idle'
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  if (counts.size === 0 || counts.get('idle') === group.members.length) {
+    return null
+  }
+  return HEALTH_ORDER.flatMap((key) => {
+    const count = counts.get(key)
+    return count ? [{ key, count }] : []
+  })
+}
+
+// Share of nodes per latency tier, so a group can be judged without opening it.
+// Failed and untested nodes stay neutral: the coloured part is what is usable.
+const GroupHealth = ({ segments }: { segments: HealthSegment[] | null }) => (
+  <Box
+    component="span"
+    aria-hidden
+    className="group-health"
+    sx={{
+      display: 'flex',
+      gap: '1px',
+      width: '100%',
+      height: 3,
+      mt: 0.5,
+      borderRadius: '2px',
+      overflow: 'hidden',
+      opacity: 0.8,
+      bgcolor: segments ? 'transparent' : 'var(--md-outline)',
+    }}
+  >
+    {segments?.map(({ key, count }) => (
+      <span
+        key={key}
+        style={{
+          flex: count,
+          background: LATENCY_TIER_COLORS[key === 'failed' ? 'idle' : key],
+        }}
+      />
+    ))}
+  </Box>
+)
+
 // Master column of the proxies page: one quiet row per group with the node it
 // currently uses. Arrow keys move the selection; Enter is implicit.
 export const ProxyGroupRail = ({
@@ -27,6 +110,23 @@ export const ProxyGroupRail = ({
 }: Props) => {
   const hoverTimerRef = useRef<number | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const { proxyView } = useProxiesData()
+  const delays = useGroupsDelays(groups.map(({ name }) => name))
+  const health = useMemo(
+    () =>
+      new Map(
+        groups.map((group) => {
+          const snapshot = delays.get(group.name)
+          return [
+            group.name,
+            proxyView && snapshot
+              ? groupHealth(proxyView, group, snapshot)
+              : null,
+          ]
+        }),
+      ),
+    [delays, groups, proxyView],
+  )
 
   const clearHover = () => {
     if (hoverTimerRef.current !== null) {
@@ -114,7 +214,9 @@ export const ProxyGroupRail = ({
               mb: 0.25,
               borderRadius: 'var(--radius-control)',
               textAlign: 'left',
-              bgcolor: isSelected ? 'var(--md-hover)' : 'transparent',
+              bgcolor: isSelected
+                ? 'var(--md-surface-container)'
+                : 'transparent',
               transition: 'background-color var(--md-motion-fast)',
               '&:hover': { bgcolor: 'var(--md-hover)' },
             }}
@@ -166,6 +268,7 @@ export const ProxyGroupRail = ({
               {group.type}
               {group.now ? ` · ${group.now}` : ''}
             </Typography>
+            <GroupHealth segments={health.get(group.name) ?? null} />
           </ButtonBase>
         )
       })}

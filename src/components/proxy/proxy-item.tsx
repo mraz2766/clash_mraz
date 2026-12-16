@@ -15,18 +15,16 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BaseLoading } from '@/components/base'
+import { LatencyMeter } from '@/components/shared/latency-meter'
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useProxyDelayState } from '@/hooks/use-proxy-delay-state'
 import { useProxySelectionStatus } from '@/hooks/use-proxy-selection-status'
 import { desktopMotion } from '@/lib/motion'
-import delayManager from '@/services/delay'
 import {
   memberDetails,
   type ProxyGroupView,
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
-
-import { proxyStatusColor } from './proxy-status-color'
 
 interface Props {
   group: ProxyGroupView
@@ -67,7 +65,7 @@ export const ProxyItem = (props: Props) => {
   const type = unresolved ? member.ref.reason : (details?.type ?? '')
   const now = member.kind === 'group' ? member.group.now : undefined
 
-  // -1/<=0 为不显示，-2 为 loading
+  // -1 为未测速，-2 为 loading，0 为超时
   const { delayValue, isPreset, timeout, onDelay } = useProxyDelayState(
     member,
     group.name,
@@ -108,14 +106,14 @@ export const ProxyItem = (props: Props) => {
         sx={[
           { borderRadius: 'var(--radius-control)' },
           () => {
-            const showDelay = delayValue > 0
+            const showDelay = delayValue >= 0
 
             return {
               '&:hover .the-check': { display: !showDelay ? 'block' : 'none' },
               '&:hover .the-delay': { display: showDelay ? 'block' : 'none' },
               '&:hover .the-icon': { display: 'none' },
               '&.Mui-selected, &.Mui-selected:hover': {
-                bgcolor: 'var(--md-hover)',
+                bgcolor: 'var(--md-surface-container)',
               },
               '&.Mui-selected .proxy-name': { fontWeight: 500 },
               backgroundColor: 'transparent',
@@ -211,7 +209,7 @@ export const ProxyItem = (props: Props) => {
             </Widget>
           )}
 
-          {!unresolved && delayValue > 0 && (
+          {!unresolved && delayValue >= 0 && (
             // 显示延迟
             <Widget
               className="the-delay"
@@ -221,17 +219,16 @@ export const ProxyItem = (props: Props) => {
                 void onDelay()
               }}
               sx={({ palette }) => ({
-                color: proxyStatusColor(delayValue, timeout),
-                ':hover': { bgcolor: alpha(palette.primary.main, 0.15) },
+                ':hover': { bgcolor: alpha(palette.primary.main, 0.08) },
               })}
             >
               <span ref={valueRef} className="md-value-change">
-                {delayManager.formatDelay(delayValue, timeout)}
+                <LatencyMeter delay={delayValue} timeout={timeout} />
               </span>
             </Widget>
           )}
 
-          {!unresolved && delayValue !== -2 && delayValue <= 0 && selected && (
+          {!unresolved && delayValue === -1 && selected && (
             // 展示已选择的 icon
             <CheckCircleOutlineRounded
               className="the-icon"

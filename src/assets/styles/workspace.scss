@@ -34,8 +34,10 @@
   border: 1px solid var(--md-outline);
   border-radius: var(--radius-card);
 }
-.latency-bar-col:hover .latency-bar-tooltip {
-  opacity: 1;
+// Home: live readouts above the guard status, one panel split by a hairline.
+.home-instruments {
+  overflow: hidden;
+  > * + * { border-top: 1px solid var(--md-outline-soft); }
 }
 .desktop-workspace.layout {
   background: var(--md-bg);
