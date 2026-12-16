@@ -1,4 +1,4 @@
-type MonacoModule = typeof import('monaco-editor')
+type MonacoModule = typeof import('./monaco-editor-core')
 type MonacoEditorPackage = typeof import('@monaco-editor/react')
 
 type MonacoEditorBundle = {
@@ -49,7 +49,7 @@ const patchCreateWebWorker = (monaco: MonacoModule) => {
 export const loadMonacoEditor = () => {
   loadPromise ??= Promise.all([
     import('@monaco-editor/react'),
-    import('monaco-editor'),
+    import('./monaco-editor-core'),
     import('monaco-editor/editor/editor.worker?worker'),
     import('monaco-editor/language/css/css.worker?worker'),
     import('monaco-editor/language/typescript/ts.worker?worker'),
