@@ -40,8 +40,15 @@ beforeEach(() => {
   })
 })
 
+/** Delay per node name, the same on every attempt. */
+const answerWith = (delays: Record<string, number>) =>
+  vi
+    .mocked(delayProxyByName)
+    .mockImplementation(async (name) => ({ delay: delays[name] ?? 120 }))
+
 afterEach(() => {
   unsubscribe()
+  answerWith({})
   vi.useRealTimers()
 })
 
@@ -69,18 +76,50 @@ describe('latency probes', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  test('a stalled probe times out and can be measured again', async () => {
+  test('retries a stalled probe once before reporting it', async () => {
     vi.useFakeTimers()
-    vi.mocked(delayProxyByName).mockImplementationOnce(
-      () => new Promise(() => {}),
+    const probe = vi
+      .mocked(delayProxyByName)
+      .mockClear()
+      .mockImplementationOnce(() => new Promise(() => {}))
+    const result = delayManager.checkDelay(node('slow'), 'g', 1000)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect((await result).delay).toBe(120)
+    expect(probe).toHaveBeenCalledTimes(2)
+  })
+
+  test('reports a timeout when the retry stalls too', async () => {
+    vi.useFakeTimers()
+    const probe = vi
+      .mocked(delayProxyByName)
+      .mockClear()
+      .mockImplementation(() => new Promise(() => {}))
+    const result = delayManager.checkDelay(node('dead'), 'g', 1000)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect((await result).delay).toBe(0)
+    expect(probe).toHaveBeenCalledTimes(2)
+  })
+
+  test('a retrying node hands its batch slot to the next one', async () => {
+    vi.useFakeTimers()
+    const order: string[] = []
+    vi.mocked(delayProxyByName).mockImplementation(async (name) => {
+      order.push(name)
+      return name === 'dead' ? new Promise(() => {}) : { delay: 80 }
+    })
+    const batch = delayManager.checkListDelay(
+      [node('dead'), node('next')],
+      'g',
+      1000,
+      1,
     )
-    const check = () => delayManager.checkDelay(node('slow'), 'g', 1000)
-    const stalled = check()
-    await vi.advanceTimersByTimeAsync(1000)
-    expect((await stalled).delay).toBe(0)
-    const retry = check()
-    await vi.advanceTimersByTimeAsync(500)
-    expect((await retry).delay).toBe(120)
+    // The first attempt ends at 1000ms; the retry would hold the slot to 2000ms.
+    await vi.advanceTimersByTimeAsync(1250)
+    expect(order).toContain('next')
+    await vi.runAllTimersAsync()
+    await batch
+    expect(order.filter((name) => name === 'dead')).toHaveLength(2)
+    expect(order.filter((name) => name === 'next')).toHaveLength(1)
   })
 })
 
@@ -110,8 +149,11 @@ describe('group delay completion', () => {
     'checks only distinct UDP transports for the modem hint: %s',
     async (_, members, delays, udpCount, allUdpTimedOut) => {
       vi.useFakeTimers()
-      for (const delay of delays)
-        vi.mocked(delayProxyByName).mockResolvedValueOnce({ delay })
+      answerWith(
+        Object.fromEntries(
+          members.map(({ ref }, index) => [ref.name, delays[index]]),
+        ),
+      )
       const result = delayManager.checkListDelay([...members], 'g', 5000, 1)
       await vi.runAllTimersAsync()
       expect(await result).toMatchObject({ udpCount, allUdpTimedOut })
@@ -121,9 +163,7 @@ describe('group delay completion', () => {
   test('only flags a TUIC batch when every connection fails', async () => {
     vi.useFakeTimers()
     const batch = async (type: string, delay: number) => {
-      vi.mocked(delayProxyByName)
-        .mockResolvedValueOnce({ delay: 0 })
-        .mockResolvedValueOnce({ delay })
+      answerWith({ a: 0, b: delay })
       const result = delayManager.checkListDelay(
         [node('a'), node('b', type)],
         'g',

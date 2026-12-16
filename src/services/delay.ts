@@ -322,6 +322,7 @@ class DelayManager {
     member: InteractableProxyMember,
     group: string,
     timeout: number,
+    onRetry?: () => void,
   ): Promise<DelayUpdate> {
     const name = member.ref.name
     const providerName =
@@ -342,7 +343,13 @@ class DelayManager {
       const url = this.getUrl(group)
       debugLog(`[DelayManager] 调用API测试延迟，代理: ${name}, URL: ${url}`)
 
-      const result = await this.probe(apiName, url, timeout, providerName)
+      let result = await this.probe(apiName, url, timeout, providerName)
+      // One lost handshake is common on UDP transports: measure again before
+      // publishing a timeout.
+      if (classifyDelay(result.delay, timeout) === 'timeout') {
+        onRetry?.()
+        result = await this.probe(apiName, url, timeout, providerName)
+      }
 
       const elapsedTime = Date.now() - startTime
       if (elapsedTime < 500) {
@@ -380,6 +387,7 @@ class DelayManager {
     })
 
     let index = 0
+    let retrying = 0
     let measured = 0
     const udpNodes = proxies.filter(usesUdpTransport)
     const udpCount = new Set(udpNodes.map(({ node }) => node.recordId)).size
@@ -390,6 +398,9 @@ class DelayManager {
       const currMember = proxies[index++]
       if (!currMember) return
       const currName = currMember.ref.name
+      // Set while a retry runs: the next node already took over this slot, so
+      // dead nodes do not halve the throughput of a batch.
+      let successor: Promise<void> | undefined
 
       try {
         // Stagger requests so a batch does not hit the core at once.
@@ -400,7 +411,17 @@ class DelayManager {
         }
 
         // Do not reorder a list around the pointer while batch results are arriving.
-        const { delay } = await this.measureDelay(currMember, group, timeout)
+        const { delay } = await this.measureDelay(
+          currMember,
+          group,
+          timeout,
+          () => {
+            // At most twice the batch concurrency is ever in flight.
+            if (retrying >= actualConcurrency) return
+            retrying++
+            successor = help()
+          },
+        )
         const state = classifyDelay(delay, timeout)
         if (state === 'measured') measured++
         if (state === 'timeout' && usesUdpTransport(currMember)) udpTimeouts++
@@ -412,6 +433,10 @@ class DelayManager {
         this.setDelay(currName, group, 1e6)
       }
 
+      if (successor) {
+        retrying--
+        return successor
+      }
       return help()
     }
 
