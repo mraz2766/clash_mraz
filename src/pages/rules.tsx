@@ -11,7 +11,10 @@ import {
 } from '@/components/base'
 import { ScrollTopButton } from '@/components/layout/scroll-top-button'
 import { ProviderButton } from '@/components/rule/provider-button'
-import RuleItem from '@/components/rule/rule-item'
+import RuleItem, { RuleHeader } from '@/components/rule/rule-item'
+import { ruleTypeName } from '@/components/rule/rule-type'
+import { useDesktopText } from '@/hooks/use-desktop-text'
+import { usePageSearch } from '@/hooks/use-page-search'
 import { useVisibility } from '@/hooks/use-visibility'
 import { useAppRefreshers, useRulesData } from '@/providers/app-data-context'
 
@@ -19,7 +22,8 @@ const RulesPage = () => {
   const { t } = useTranslation()
   const { rules = [] } = useRulesData()
   const { refreshRules, refreshRuleProviders } = useAppRefreshers()
-  const [match, setMatch] = useState(() => (_: string) => true)
+  const text = useDesktopText()
+  const { searchState, hasSearch, match, onSearch } = usePageSearch('rules')
   const virtuosoRef = useRef<VirtualListHandle>(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const pageVisible = useVisibility()
@@ -35,15 +39,23 @@ const RulesPage = () => {
     }
   }, [refreshRules, refreshRuleProviders, pageVisible])
 
-  const filteredRules = useMemo(() => {
-    const rulesWithLineNo = rules.map((item, index) => ({
-      ...item,
-      // UI-only derived data; keep app context/SWR data immutable
-      lineNo: index + 1,
-    }))
-
-    return rulesWithLineNo.filter((item) => match(item.payload ?? ''))
-  }, [rules, match])
+  // UI-only line numbers; the shared rules data stays immutable.
+  const numberedRules = useMemo(
+    () => rules.map((item, index) => ({ ...item, lineNo: index + 1 })),
+    [rules],
+  )
+  const filteredRules = useMemo(
+    () =>
+      hasSearch
+        ? numberedRules.filter(
+            (item) =>
+              match(item.payload ?? '') ||
+              match(item.proxy) ||
+              match(ruleTypeName(item.type)),
+          )
+        : numberedRules,
+    [numberedRules, hasSearch, match],
+  )
 
   const handleScroll = useCallback((e: Event) => {
     setShowScrollTop((e.target as HTMLElement).scrollTop > 100)
@@ -78,21 +90,29 @@ const RulesPage = () => {
           alignItems: 'center',
         }}
       >
-        <BaseSearchBox onSearch={(match) => setMatch(() => match)} />
+        <BaseSearchBox
+          defaultValue={searchState.text}
+          {...searchState}
+          onSearch={onSearch}
+        />
       </Box>
 
-      {filteredRules && filteredRules.length > 0 ? (
+      {filteredRules.length > 0 ? (
         <>
+          <RuleHeader
+            labels={[
+              '#',
+              text('匹配内容', 'Match'),
+              text('类型', 'Type'),
+              text('策略', 'Policy'),
+            ]}
+          />
           <VirtualList
             ref={virtuosoRef}
             count={filteredRules.length}
-            estimateSize={40}
+            estimateSize={36}
             renderItem={(i) => <RuleItem value={filteredRules[i]} />}
-            style={{
-              flex: 1,
-              marginTop: 8,
-              borderTop: '1px solid var(--md-outline-soft)',
-            }}
+            style={{ flex: 1, scrollbarGutter: 'stable' }}
             onScroll={handleScroll}
           />
           <ScrollTopButton onClick={scrollToTop} show={showScrollTop} />

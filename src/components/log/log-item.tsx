@@ -1,123 +1,74 @@
-import { styled, Box } from '@mui/material'
-import type { ReactNode } from 'react'
+import { styled } from '@mui/material'
+import { memo, type ReactNode } from 'react'
 
-import type { SearchState } from '@/components/base'
-
-const Item = styled(Box)(({ theme: { palette, typography } }) => ({
-  padding: '8px 0',
-  margin: '0 12px',
-  lineHeight: 1.35,
-  borderBottom: `1px solid ${palette.divider}`,
-  fontSize: '0.875rem',
-  fontFamily: typography.fontFamily,
+// One aligned line per entry: time, level, message. Long messages wrap inside
+// their own column so the first two stay scannable.
+const Item = styled('div')(({ theme: { palette } }) => ({
+  display: 'grid',
+  gridTemplateColumns: '104px 60px minmax(0, 1fr)',
+  columnGap: 8,
+  padding: '5px 8px',
+  fontFamily:
+    'ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace',
+  fontSize: 12,
+  lineHeight: 1.55,
+  borderBottom: '1px solid var(--md-outline-soft)',
   userSelect: 'text',
-  '& .time': {
-    color: palette.text.secondary,
-  },
-  '& .type': {
-    display: 'inline-block',
-    marginLeft: 8,
-    textAlign: 'center',
-    borderRadius: 2,
-    textTransform: 'uppercase',
-    fontWeight: '600',
-  },
+  '&:hover': { backgroundColor: 'var(--md-hover)' },
+  '& .time, & .type': { color: 'var(--md-text-muted)', whiteSpace: 'nowrap' },
   '& .type[data-type="error"], & .type[data-type="err"]': {
     color: palette.error.main,
   },
   '& .type[data-type="warning"], & .type[data-type="warn"]': {
     color: palette.warning.main,
   },
-  '& .type[data-type="info"], & .type[data-type="inf"]': {
-    color: palette.info.main,
-  },
-  '& .data': {
-    color: palette.text.primary,
-    overflowWrap: 'anywhere',
-  },
+  '& .data': { color: palette.text.primary, overflowWrap: 'anywhere' },
   '& .highlight': {
     backgroundColor: palette.mode === 'dark' ? '#ffeb3b40' : '#ffeb3b90',
     borderRadius: 2,
-    padding: '0 2px',
   },
 }))
 
 interface Props {
   value: ILogItem
-  searchState?: SearchState
+  /** Compiled once by the page; global flag required. */
+  highlight?: RegExp | null
 }
 
-const LogItem = ({ value, searchState }: Props) => {
-  const renderHighlightText = (text: string) => {
-    if (!searchState?.text.trim()) return text
+const renderHighlight = (text: string, regex?: RegExp | null): ReactNode => {
+  if (!regex || !text) return text
 
-    try {
-      const searchText = searchState.text
-      let pattern: string
-
-      if (searchState.useRegularExpression) {
-        try {
-          new RegExp(searchText)
-          pattern = searchText
-        } catch {
-          pattern = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        }
-      } else {
-        const escaped = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        pattern = searchState.matchWholeWord ? `\\b${escaped}\\b` : escaped
-      }
-
-      const flags = searchState.matchCase ? 'g' : 'gi'
-      const regex = new RegExp(pattern, flags)
-      const elements: ReactNode[] = []
-      let lastIndex = 0
-      let match: RegExpExecArray | null
-
-      while ((match = regex.exec(text)) !== null) {
-        const start = match.index
-        const matchText = match[0]
-
-        if (matchText === '') {
-          regex.lastIndex += 1
-          continue
-        }
-
-        if (start > lastIndex) {
-          elements.push(text.slice(lastIndex, start))
-        }
-
-        elements.push(
-          <span key={`highlight-${start}`} className="highlight">
-            {matchText}
-          </span>,
-        )
-
-        lastIndex = start + matchText.length
-      }
-
-      if (lastIndex < text.length) {
-        elements.push(text.slice(lastIndex))
-      }
-
-      return elements.length ? elements : text
-    } catch {
-      return text
+  const elements: ReactNode[] = []
+  let lastIndex = 0
+  for (const match of text.matchAll(regex)) {
+    if (match[0] === '') continue
+    if (match.index > lastIndex) {
+      elements.push(text.slice(lastIndex, match.index))
     }
+    elements.push(
+      <span key={`highlight-${match.index}`} className="highlight">
+        {match[0]}
+      </span>,
+    )
+    lastIndex = match.index + match[0].length
   }
+  if (elements.length === 0) return text
+  if (lastIndex < text.length) elements.push(text.slice(lastIndex))
+  return elements
+}
 
+const LogItem = memo(function LogItem({ value, highlight }: Props) {
   return (
     <Item>
-      <div>
-        <span className="time">{renderHighlightText(value.time || '')}</span>
-        <span className="type" data-type={value.type.toLowerCase()}>
-          {renderHighlightText(value.type)}
-        </span>
-      </div>
-      <div>
-        <span className="data">{renderHighlightText(value.payload)}</span>
-      </div>
+      <span className="time">
+        {renderHighlight(value.time || '', highlight)}
+      </span>
+      <span className="type" data-type={value.type.toLowerCase()}>
+        {renderHighlight(value.type, highlight)}
+      </span>
+      <span className="data">{renderHighlight(value.payload, highlight)}</span>
     </Item>
   )
-}
+})
 
 export default LogItem

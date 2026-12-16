@@ -57,3 +57,17 @@ export const compileStringMatcher = (
     isValid: true,
   }
 }
+
+/** Global regex covering what `compileStringMatcher` matches, for highlighting. */
+export const buildHighlightRegex = (
+  query: string,
+  options: SearchMatcherOptions = {},
+): RegExp | null => {
+  if (!query.trim()) return null
+  const pattern = options.useRegularExpression
+    ? query
+    : options.matchWholeWord
+      ? `\\b${escapeRegex(query)}\\b`
+      : escapeRegex(query)
+  return buildRegex(pattern, options.matchCase ? 'g' : 'gi')
+}

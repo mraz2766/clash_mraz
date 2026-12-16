@@ -20,7 +20,6 @@ import {
   BasePage,
   BaseSearchBox,
   BaseStyledSelect,
-  type SearchState,
   VirtualList,
 } from '@/components/base'
 import { SegmentedControl } from '@/components/base/segmented-control'
@@ -37,6 +36,7 @@ import { ConnectionTable } from '@/components/connection/connection-table'
 import { useConnectionData } from '@/hooks/use-connection-data'
 import { useConnectionSetting } from '@/hooks/use-connection-setting'
 import { useDesktopText } from '@/hooks/use-desktop-text'
+import { usePageSearch } from '@/hooks/use-page-search'
 import { useTrafficData } from '@/hooks/use-traffic-data'
 import { useVisibility } from '@/hooks/use-visibility'
 import parseTraffic from '@/utils/parse-traffic'
@@ -76,14 +76,18 @@ const orderFunctionMap = ORDER_OPTIONS.reduce<Record<OrderKey, OrderFunc>>(
   {} as Record<OrderKey, OrderFunc>,
 )
 
+type NetworkFilter = 'all' | 'tcp' | 'udp'
+
+// Kept for the session, like the search text.
+let lastNetworkFilter: NetworkFilter = 'all'
+
 const EMPTY_CONNECTIONS: IConnectionsItem[] = []
 const ConnectionsPage = () => {
   const { t } = useTranslation()
   const pageVisible = useVisibility()
-  const [match, setMatch] = useState<(input: string) => boolean>(
-    () => () => true,
-  )
-  const [hasSearch, setHasSearch] = useState(false)
+  const { searchState, hasSearch, match, onSearch } =
+    usePageSearch('connections')
+  const [network, setNetwork] = useState(lastNetworkFilter)
   const [curOrderOpt, setCurOrderOpt] = useState<OrderKey>('default')
   const [connectionsType, setConnectionsType] = useState<'active' | 'closed'>(
     'active',
@@ -111,18 +115,30 @@ const ConnectionsPage = () => {
   const filterConn = useMemo(() => {
     const orderFunc = orderFunctionMap[curOrderOpt]
 
-    if (isTableLayout && !hasSearch) return selectedConnections
-    if (!hasSearch) return orderFunc([...selectedConnections])
+    const filtered =
+      hasSearch || network !== 'all'
+        ? selectedConnections.filter(({ metadata, chains }) => {
+            if (network !== 'all' && metadata.network !== network) return false
+            return (
+              !hasSearch ||
+              match(metadata.host || '') ||
+              match(metadata.destinationIP || '') ||
+              match(metadata.process || '') ||
+              chains.some(match)
+            )
+          })
+        : selectedConnections
 
-    const matchConns = selectedConnections.filter((conn) => {
-      const { host, destinationIP, process } = conn.metadata
-      return (
-        match(host || '') || match(destinationIP || '') || match(process || '')
-      )
-    })
-
-    return orderFunc ? orderFunc(matchConns) : matchConns
-  }, [selectedConnections, isTableLayout, hasSearch, match, curOrderOpt])
+    // The table sorts by its own columns.
+    return isTableLayout ? filtered : orderFunc([...filtered])
+  }, [
+    selectedConnections,
+    isTableLayout,
+    hasSearch,
+    network,
+    match,
+    curOrderOpt,
+  ])
 
   const displayRows = useConnectionRowViews(
     isTableLayout ? EMPTY_CONNECTIONS : filterConn,
@@ -159,13 +175,10 @@ const ConnectionsPage = () => {
     await closeAllConnections()
   })
 
-  const handleSearch = useCallback(
-    (match: (content: string) => boolean, state: SearchState) => {
-      setMatch(() => match)
-      setHasSearch(state.text.length > 0)
-    },
-    [],
-  )
+  const selectNetwork = (next: NetworkFilter) => {
+    lastNetworkFilter = next
+    setNetwork(next)
+  }
   const hasTableData = filterConn.length > 0
 
   return (
@@ -271,6 +284,16 @@ const ConnectionsPage = () => {
           ]}
           onChange={selectConnectionsType}
         />
+        <SegmentedControl
+          value={network}
+          sx={{ mr: 1, flexShrink: 0, whiteSpace: 'nowrap' }}
+          options={[
+            { value: 'all', label: text('全部', 'All') },
+            { value: 'tcp', label: 'TCP' },
+            { value: 'udp', label: 'UDP' },
+          ]}
+          onChange={selectNetwork}
+        />
         {!isTableLayout && (
           <BaseStyledSelect
             value={curOrderOpt}
@@ -293,7 +316,11 @@ const ConnectionsPage = () => {
             },
           }}
         >
-          <BaseSearchBox onSearch={handleSearch} />
+          <BaseSearchBox
+            defaultValue={searchState.text}
+            {...searchState}
+            onSearch={onSearch}
+          />
         </Box>
         {isTableLayout && hasTableData && (
           <Tooltip title={t('connections.components.columnManager.title')}>

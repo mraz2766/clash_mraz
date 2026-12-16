@@ -1,86 +1,82 @@
-import { styled, Box, Typography } from '@mui/material'
-import { Rule } from 'tauri-plugin-mihomo-api'
+import { styled } from '@mui/material'
+import { memo } from 'react'
+import type { Rule } from 'tauri-plugin-mihomo-api'
 
-const Item = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  padding: '8px 24px',
+import { stripLeadingEmoji } from '@/utils/display'
+
+import { ruleTypeName } from './rule-type'
+
+// Header and rows share one grid so the columns line up.
+const Row = styled('div')({
+  display: 'grid',
+  gridTemplateColumns: '48px minmax(0, 1fr) 132px 160px',
+  columnGap: 16,
   alignItems: 'center',
-  '&:hover': { backgroundColor: 'var(--md-hover)' },
-  color: theme.palette.text.primary,
-}))
+  minHeight: 36,
+  padding: '6px 12px 6px 0',
+  boxSizing: 'border-box',
+  fontSize: 13,
+  lineHeight: 1.5,
+  borderBottom: '1px solid var(--md-outline-soft)',
+  '&.rule-row:hover': { backgroundColor: 'var(--md-hover)' },
+  '&.rule-header': {
+    flexShrink: 0,
+    minHeight: 32,
+    // The list below reserves the same 8px for its scrollbar.
+    paddingRight: 20,
+    fontSize: 12,
+    color: 'var(--md-text-muted)',
+    borderBottomColor: 'var(--md-outline)',
+  },
+  '& .rule-line': {
+    textAlign: 'right',
+    fontSize: 12,
+    color: 'var(--md-text-muted)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  '& .rule-payload': { userSelect: 'text', overflowWrap: 'anywhere' },
+  '& .rule-type': { fontSize: 12, color: 'var(--md-text-muted)' },
+  '& .rule-policy': { overflowWrap: 'anywhere' },
+})
+
+const policyColor = (policy: string) => {
+  if (policy.startsWith('REJECT')) return 'var(--accent-red)'
+  if (policy === 'DIRECT') return 'var(--md-text-muted)'
+  return 'var(--md-text-primary)'
+}
+
+interface HeaderProps {
+  labels: [line: string, match: string, type: string, policy: string]
+}
+
+export const RuleHeader = ({
+  labels: [line, match, type, policy],
+}: HeaderProps) => (
+  <Row className="rule-header">
+    <span className="rule-line">{line}</span>
+    <span>{match}</span>
+    <span>{type}</span>
+    <span>{policy}</span>
+  </Row>
+)
 
 interface Props {
   value: Rule & { lineNo: number }
 }
 
-const parseColor = (text: string) => {
-  if (text === 'REJECT' || text === 'REJECT-DROP') return 'error.main'
-  if (text === 'DIRECT') return 'text.primary'
-
-  return 'text.secondary'
-}
-
-const RuleItem = (props: Props) => {
-  const { value } = props
-
+const RuleItem = memo(function RuleItem({ value }: Props) {
   return (
-    <Item sx={{ borderBottom: '1px solid var(--divider-color)' }}>
-      <Typography
-        color="text.secondary"
-        variant="body2"
-        sx={{ lineHeight: 2, minWidth: 30, mr: 2.25, textAlign: 'center' }}
-      >
-        {value.lineNo}
-      </Typography>
-
-      <Box
-        sx={{
-          userSelect: 'text',
-          minWidth: 0,
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-        }}
-      >
-        <Typography
-          component="span"
-          variant="body2"
-          color="text.primary"
-          title={value.payload || '-'}
-          sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}
-        >
-          {value.payload || '-'}
-        </Typography>
-
-        <Typography
-          component="span"
-          variant="body2"
-          color="text.secondary"
-          sx={{
-            width: 132,
-            flexShrink: 0,
-            fontSize: 12,
-            px: 1,
-            py: 0.25,
-            borderRadius: 'var(--radius-xs)',
-            backgroundColor: 'var(--md-surface-container)',
-          }}
-        >
-          {typeof value.type === 'string' ? value.type : value.type.Unknown}
-        </Typography>
-
-        <Typography
-          component="span"
-          variant="body2"
-          color={parseColor(value.proxy)}
-          sx={{ width: 120, flexShrink: 0, overflowWrap: 'anywhere' }}
-        >
-          {value.proxy}
-        </Typography>
-      </Box>
-    </Item>
+    <Row className="rule-row">
+      <span className="rule-line">{value.lineNo}</span>
+      <span className="rule-payload" title={value.payload || undefined}>
+        {value.payload || '—'}
+      </span>
+      <span className="rule-type">{ruleTypeName(value.type)}</span>
+      <span className="rule-policy" style={{ color: policyColor(value.proxy) }}>
+        {stripLeadingEmoji(value.proxy)}
+      </span>
+    </Row>
   )
-}
+})
 
 export default RuleItem
