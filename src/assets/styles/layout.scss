@@ -1,228 +1,94 @@
-// The shell: a 46px bar on the canvas, then three separate panels with 8px
-// gaps: icon rail, context panel and page. The same shell serves both styles.
-.desktop-workspace.layout {
+// The window: one 40px bar, the stage at the top left, and the page. The stage
+// is 352px wide everywhere, so the tabs never move between pages.
+.desktop-workspace {
+  position: relative;
   width: 100%;
   height: 100vh;
   display: grid;
-  grid-template-rows: 46px minmax(0, 1fr);
+  grid-template: 40px minmax(0, 1fr) / 352px minmax(0, 1fr);
   overflow: hidden;
   background: var(--canvas);
   color: var(--md-text-primary);
+  font-size: 14px;
+  line-height: 1.45;
 }
-
-.shell-bar {
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 300px) minmax(max-content, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 0 14px 0 18px;
-  color: var(--md-text-muted);
-  &__side { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  &__side--end { justify-content: flex-end; }
-  .MuiIconButton-root { color: var(--md-text-muted); }
-  .MuiIconButton-root:hover { color: var(--md-text-primary); }
-}
-
-.shell-search.MuiButtonBase-root {
-  width: 100%;
-  min-width: 0;
-  height: 30px;
-  padding: 0 12px;
-  gap: 8px;
-  justify-content: flex-start;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--md-text-primary) 5%, transparent);
-  color: var(--md-text-muted);
-  font-size: 12px;
-  transition: background-color var(--md-motion-fast), color var(--md-motion-fast);
-  &:hover { background: color-mix(in srgb, var(--md-text-primary) 8%, transparent); color: var(--md-text-primary); }
-  span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  kbd { font-family: inherit; font-size: 11px; }
-}
-
-.shell-body {
-  min-height: 0;
-  display: flex;
-  gap: 8px;
-  padding: 0 8px 8px;
-}
-
-.shell-panel {
+.page-panel {
+  grid-area: 2 / 1 / 3 / 3;
+  position: relative;
   min-width: 0;
   min-height: 0;
-  background: var(--md-bg);
-  border-radius: var(--radius-shell);
-  box-shadow: 0 0 0 1px var(--md-outline-soft);
+  overflow: hidden;
+  &[data-exit-page] { grid-column: 2; }
 }
 
-// Icon rail
-.nav-rail {
-  flex: 0 0 60px;
+.title-bar {
+  grid-area: 1 / 2 / 2 / 3;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 0;
-  box-sizing: border-box;
-  user-select: none;
-  .the-logo {
-    flex: none;
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    margin-bottom: 2px;
-    color: var(--md-text-primary);
-  }
-  .brand-icon { width: 28px; height: 28px; pointer-events: none; }
-  &__items {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    overflow: hidden auto;
-    scrollbar-width: none;
-    list-style: none;
-  }
-  &__items::-webkit-scrollbar { width: 0; }
-  &__rule { flex: none; width: 22px; height: 1px; margin: 5px 0; background: var(--md-outline); }
-  &__space { flex: 1; }
-  &__reorder { font-size: 10px; line-height: 1.3; text-align: center; color: var(--md-warning); padding: 2px 4px; }
-}
-.md-nav-item.MuiButtonBase-root {
-  position: relative;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  color: var(--md-text-muted);
-  transition: background-color var(--md-motion-fast);
-  &:hover { background: var(--md-hover); }
-  &:active .nav-tile { transform: scale(0.92); }
-}
-.nav-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 13px;
-  background: var(--selection);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 30%, transparent);
-}
-.nav-tile {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  transition: transform var(--md-motion-spring), color var(--md-motion-fast);
-}
-.md-nav-item[aria-current='page'] .nav-tile { color: var(--accent); }
-:root[data-style='color'] .nav-tile {
-  color: #fff;
-  background: var(--tile);
-}
-:root[data-style='color'] .md-nav-item[aria-current='page'] .nav-tile { color: #fff; }
-:root[data-style='classic'] .nav-ring { box-shadow: none; }
-
-// Context panel
-.context-panel {
-  flex: 0 0 228px;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 12px 12px;
-  box-sizing: border-box;
-  font-variant-numeric: tabular-nums;
-  &__head { padding: 0 6px; }
-  &__greeting { font-size: 16px; line-height: 1.4; font-weight: 600; }
-  &__note { font-size: 12px; line-height: 1.5; color: var(--md-text-muted); }
-  h2 {
-    flex: none;
-    margin: 18px 6px 6px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.5;
-    color: var(--md-text-muted);
-  }
-}
-.context-signal.MuiButtonBase-root {
-  width: 100%;
-  justify-content: flex-start;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px;
-  border-radius: 10px;
-  text-align: left;
-  color: var(--md-text-muted);
-  &[data-tone='warning'] { color: var(--md-warning); }
-  &[data-tone='error'] { color: var(--md-error); }
-  &[data-tone='success'] { color: var(--md-success); }
-  &:not(.Mui-disabled):hover { background: var(--md-hover); }
-  &.Mui-disabled { opacity: 1; }
-  svg { flex: none; margin-top: 2px; }
-  b { display: block; font-size: 13px; font-weight: 500; line-height: 1.45; }
-  small { display: block; font-size: 12px; line-height: 1.45; color: var(--md-text-muted); }
-}
-.context-groups {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  margin-right: -8px;
-  padding-right: 8px;
-  scrollbar-width: thin;
-}
-.context-group.MuiButtonBase-root {
-  width: 100%;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 7px 8px;
-  margin-bottom: 1px;
-  border-radius: 10px;
-  text-align: left;
-  transition: background-color var(--md-motion-fast);
-  &:hover { background: var(--md-hover); }
-  &[aria-selected='true'] { background: var(--selection); }
-  &[aria-selected='true'] b { font-weight: 600; }
-  > div { flex: 1; min-width: 0; }
-  b, small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  b { font-size: 13px; font-weight: 500; line-height: 1.45; }
-  small, em { font-size: 12px; line-height: 1.45; font-style: normal; color: var(--md-text-muted); }
-  img { width: 18px; height: 18px; border-radius: 5px; flex: none; }
-}
-.context-foot { flex: none; margin-top: auto; }
-.context-traffic {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 8px 10px;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--md-text-muted);
+  align-items: stretch;
+  min-width: 0;
+  padding-left: 20px;
   white-space: nowrap;
 }
-.context-quota {
-  padding: 12px 8px 2px;
-  border-top: 1px solid var(--md-outline-soft);
-  font-size: 12px;
-  color: var(--md-text-muted);
-  > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  b { min-width: 0; font-size: 13px; font-weight: 600; color: var(--md-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .MuiButtonBase-root { font-size: 12px; color: var(--accent); border-radius: 4px; }
+.title-tabs { display: flex; min-width: 0; }
+.title-tab {
+  position: relative;
+  padding: 0 12px;
+  color: var(--md-text-secondary);
+  &:hover { color: var(--md-text-primary); }
+  &:focus-visible { outline-offset: -3px; }
+  &[aria-current] { color: var(--md-text-primary); font-weight: 600; }
+  &[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset: auto 12px 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  &[data-reordering] { cursor: grab; background: var(--md-hover); }
+}
+.title-gap { flex: 1 1 8px; min-width: 8px; }
+.title-tool {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  color: var(--md-text-secondary);
+  &:hover { background: var(--md-hover); color: var(--md-text-primary); }
+  &:focus-visible { outline-offset: -3px; }
+  &[aria-current] { color: var(--md-text-primary); font-weight: 600; }
+  &[data-strong] { color: var(--accent); font-weight: 600; }
+  kbd { font: inherit; font-size: 12px; color: var(--md-text-muted); }
 }
 
-// The page panel clips its own scroll area to the rounded corners.
-.page-panel { position: relative; flex: 1 1 0; overflow: hidden; }
-
-.layout--nav-collapsed .context-panel { display: none; }
-// Below this width the page needs the room more than the summary does.
-@media (max-width: 899px) {
-  .context-panel, .shell-context-toggle { display: none !important; }
+.caption-buttons {
+  flex: none;
+  display: flex;
+  button {
+    width: 46px;
+    display: grid;
+    place-items: center;
+    &:hover, &[data-pointer='hover'] { background: var(--md-hover); }
+    &:active, &[data-pointer='press'] { background: var(--md-pressed); }
+    &:focus-visible { outline-offset: -3px; }
+  }
+  .caption-close:hover { background: #c42b1c; color: #fff; }
+  .caption-close:active { background: #b3271a; color: #fff; }
 }
 
-.linux.layout { border-radius: 8px; }
+@media (max-width: 900px) {
+  .desktop-workspace { grid-template: 40px auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .title-bar { grid-column: 1; padding-left: 8px; }
+  .page-panel, .page-panel[data-exit-page] { grid-area: 3 / 1 / 4 / 2; }
+}
+@media (max-width: 700px) {
+  .title-search span, .title-search kbd { display: none; }
+  .title-tab { padding: 0 8px; &[aria-current]::after { inset: auto 8px 0; } }
+  .title-tool { padding: 0 9px; }
+  .caption-buttons button { width: 36px; }
+}
+
+.linux.desktop-workspace { border-radius: 8px; }
 
 .window-resize-handles {
   --resize-edge-size: 6px;

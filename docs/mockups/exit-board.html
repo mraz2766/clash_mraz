@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN" data-style="color" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clash 出口板</title>
+<style>
+:root{--bg:#f7f7f5;--ink:#191a1c;--ink2:#585a5f;--ink3:#73757a;--line:rgba(20,21,24,.11);--hover:rgba(20,21,24,.055);--track:rgba(20,21,24,.14);--amber:#8a5200;--red:#b3261e;--stage:#7a2945;--on:#fff;--neutral:#222326;color-scheme:light}
+:root[data-theme=dark]{--bg:#17181a;--ink:#ededeb;--ink2:#b4b6ba;--ink3:#92959a;--line:rgba(255,255,255,.11);--hover:rgba(255,255,255,.065);--track:rgba(255,255,255,.17);--amber:#f0b35b;--red:#ff8a80;--neutral:#303236;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);font:400 14px/1.45 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.app{height:100%;display:grid;grid-template:40px 1fr/352px 1fr}
+/* stage */
+.stage{grid-row:1/3;position:relative;overflow:hidden;color:var(--on);display:flex;flex-direction:column;padding:0 28px 24px;transition:color .25s}
+.paint,.paint i{position:absolute;inset:0}
+.stage>:not(.paint){position:relative}
+.mark{height:40px;display:flex;align-items:center;margin-left:-12px}
+.mark svg{width:20px;height:20px}
+.where{margin-top:52px}
+.where p{margin:0;opacity:.82}
+.name{height:80px;margin:2px 0 6px -3px;overflow:hidden;font:500 60px/80px "Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI",-apple-system,"PingFang SC",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.name span{display:block}
+.ms{font-size:22px;line-height:1.4}.ms small{font-size:14px;opacity:.82;margin-left:4px}
+.facts{margin:22px 0 0;display:grid;gap:5px}
+.facts div{display:flex;gap:14px}.facts dt{width:42px;opacity:.75}.facts dd{margin:0}
+.meter{margin-top:auto}
+.flow{display:flex;gap:36px;margin-bottom:22px}
+.flow b{display:block;font:500 24px/1.3 "Segoe UI Variable Display","Segoe UI",-apple-system,sans-serif}.flow b small{font-size:13px;font-weight:400;margin-left:4px;opacity:.82}
+.flow span{font-size:12px;opacity:.82}
+.quota{font-size:12px;display:flex;justify-content:space-between}
+.bar{height:3px;background:color-mix(in srgb,currentColor 26%,transparent);margin-top:8px}.bar i{display:block;height:100%;width:75%;background:currentColor}
+/* title bar */
+.title{display:flex;align-items:stretch;padding-left:20px}
+.tab{padding:0 12px;color:var(--ink2);position:relative}.tab:hover{color:var(--ink)}
+.tab[aria-current]{color:var(--ink);font-weight:600}.tab[aria-current]::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:var(--ink)}
+.gap{flex:1}
+.tool{padding:0 11px;color:var(--ink2);display:flex;align-items:center;gap:8px}.tool:hover{background:var(--hover);color:var(--ink)}.tool kbd{font:inherit;font-size:12px;color:var(--ink3)}
+.cap{width:46px;display:grid;place-items:center}.cap:hover{background:var(--hover)}.cap.x:hover{background:#c42b1c;color:#fff}
+svg{fill:none;stroke:currentColor;stroke-width:1.5}
+/* board */
+.board{overflow:auto;padding:26px 32px 24px;display:flex;flex-direction:column;min-width:0}
+.ctl{display:flex;align-items:flex-start;flex-wrap:wrap;gap:14px 24px;margin-bottom:26px}
+.modes{display:flex;gap:18px;height:40px;align-items:center}
+.modes button{height:30px;color:var(--ink3);border-bottom:2px solid transparent}.modes button:hover{color:var(--ink)}
+.modes [aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.sw{display:flex;align-items:center;gap:12px;text-align:left}.sw b{display:block;font-weight:600}.sw small{font-size:12px;color:var(--ink3);display:block}
+.knob{width:40px;height:20px;border:1px solid var(--ink3);border-radius:10px;position:relative;transition:background .16s,border-color .16s}
+.knob::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:6px;background:var(--ink2);transition:transform .2s cubic-bezier(.2,.8,.2,1),width .12s}
+.sw:active .knob::after{width:16px}
+[aria-checked=true] .knob{background:var(--stage);border-color:var(--stage)}[aria-checked=true] .knob::after{transform:translateX(20px);background:#fff}
+.sw:active[aria-checked=true] .knob::after{transform:translateX(16px)}
+:root[data-theme=dark] [aria-checked=true] .knob{border-color:rgba(255,255,255,.45)}
+.head{display:flex;align-items:baseline;gap:12px;padding-bottom:8px}.head h2{font-size:18px;font-weight:600;margin:0}.head span{color:var(--ink3)}
+.act{margin-left:auto;font-weight:600;padding:5px 10px;margin-right:-10px;border-radius:4px}.act:hover{background:var(--hover)}
+.region{display:grid;grid-template-columns:78px 1fr;border-top:1px solid var(--line);padding:6px 0}
+.region h3{font-size:14px;font-weight:600;margin:0;padding-top:8px}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:2px}
+.cell{height:44px;border-radius:4px;padding:6px 10px 0;white-space:nowrap;text-align:left;position:relative;transition:background .12s,color .12s}
+.cell:hover{background:var(--hover)}
+.cell em{font-style:normal;font-size:12px;color:var(--ink3);display:inline-block;width:18px}
+.cell b{font-size:16px;font-weight:500}
+.cell i{position:absolute;left:28px;bottom:7px;height:2px;background:var(--ink3);transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.cell.out b{color:var(--red);font-size:13px;line-height:23px}.cell.out i{display:none}
+.cell[aria-selected=true]{background:var(--stage);color:#fff}.cell[aria-selected=true] em{color:rgba(255,255,255,.85)}.cell[aria-selected=true] i{background:#fff}
+.cell.wait{box-shadow:inset 0 0 0 2px var(--ink)}
+.cell.test b{opacity:.25}
+:root[data-theme=dark] .cell[aria-selected=true]{box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.alert{display:flex;align-items:center;gap:16px;border-top:1px solid var(--line);padding:13px 0;color:var(--amber)}
+.alert p{margin:0;flex:1}.alert b{display:block;font-weight:600}.alert span{color:var(--ink2);font-size:13px}
+.alert button{color:var(--ink);font-weight:600;border:1px solid var(--ink3);border-radius:4px;padding:6px 13px}.alert button:hover{background:var(--hover)}
+[hidden]{display:none!important}
+.recent{border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+.recent h2{font-size:14px;font-weight:600;margin:0 0 4px}
+.hop{display:grid;grid-template-columns:minmax(0,1fr) 130px 70px;height:29px;align-items:center}.hop span:last-child{text-align:right;color:var(--ink3)}.hop .d{color:var(--ink3)}
+/* idle: nothing is taken over, so the stage gives its colour back */
+.idle .stage{color:var(--ink);border-right:1px solid var(--line)}.idle .paint{opacity:0}.paint{transition:opacity .3s}
+.idle .cell[aria-selected=true]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.idle .cell[aria-selected=true] em{color:var(--ink3)}.idle .cell[aria-selected=true] i{background:var(--ink3)}.idle .flow,.idle .recent{visibility:hidden}
+@media(max-width:900px){.app{grid-template:40px 168px 1fr/1fr}.stage{grid-row:2;grid-column:1;display:grid;grid-template-columns:1fr auto;padding:14px 24px}.mark{display:none}.title{grid-row:1;padding-left:8px}.where{margin:0}.name{font-size:44px;line-height:56px;height:56px;margin-top:0;margin-bottom:0}.facts,.quota,.bar{display:none}.meter{margin:0}.flow{flex-direction:column;gap:8px;margin:0;text-align:right}.board{padding:18px 24px}.idle .stage{border:0;border-bottom:1px solid var(--line)}}
+@media(max-width:700px){.tool span,.tool kbd{display:none}.tab{padding:0 8px}.tab[aria-current]::after{left:8px;right:8px}.cap{width:36px}.gap{min-width:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body><div class="app" id="app">
+<section class="stage" aria-live="polite"><div class="paint" id="paint"></div>
+ <div class="mark"><svg viewBox="0 0 20 20" aria-label="Clash"><path d="M12 2.5H6A3.5 3.5 0 0 0 2.5 6v8A3.5 3.5 0 0 0 6 17.5h8a3.5 3.5 0 0 0 3.5-3.5V8M6.5 13 12 7" stroke-width="2.2"/><circle cx="13.2" cy="13.2" r="1.7" fill="currentColor" stroke="none"/></svg></div>
+ <div class="where"><p id="lead">你的流量从这里出去</p><div class="name" id="name"><span></span></div><div class="ms" id="ms"></div>
+ <dl class="facts" id="facts"></dl></div>
+ <div class="meter"><div class="flow"><div><b>1.28<small>MB/s</small></b><span>下载</span></div><div><b>61<small>KB/s</small></b><span>上传</span></div></div>
+ <div class="quota"><span>订阅已用 224 / 300 GB</span><span>剩 96 天</span></div><div class="bar"><i></i></div></div>
+</section>
+<header class="title"><button class="tab" aria-current="page">出口</button><button class="tab">订阅</button><button class="tab">连接</button><button class="tab">规则</button><button class="tab">日志</button><button class="tab">解锁</button><div class="gap"></div>
+<button class="tool" aria-label="搜索"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span>搜索</span><kbd>Ctrl K</kbd></button><button class="tool">设置</button>
+<button class="cap" aria-label="最小化"><svg width="10" height="10"><path d="M0 5.5h10" stroke-width="1"/></svg></button><button class="cap" aria-label="最大化"><svg width="10" height="10"><path d="M.5.5h9v9h-9z" stroke-width="1"/></svg></button><button class="cap x" aria-label="关闭"><svg width="10" height="10"><path d="m0 0 10 10M10 0 0 10" stroke-width="1"/></svg></button></header>
+<main class="board">
+ <div class="ctl"><div class="modes" id="modes"><button aria-pressed="true">规则</button><button aria-pressed="false">全局</button><button aria-pressed="false">直连</button></div><div class="gap"></div>
+ <button class="sw" role="switch" id="tun" aria-checked="false"><span><b>虚拟网卡</b><small></small></span><i class="knob"></i></button>
+ <button class="sw" role="switch" id="sys" aria-checked="true"><span><b>系统代理</b><small></small></span><i class="knob"></i></button></div>
+ <div class="head"><h2>节点选择</h2><span id="count"></span><button class="act" id="test">全部测速</button></div>
+ <div id="regions" role="listbox" aria-label="节点"></div>
+ <div class="alert" id="alert"><p><b>网页通话可能看到你的真实地址</b><span>WebRTC 检测到 203.0.113.24，和当前出口不同</span></p><button id="fix">开启虚拟网卡</button></div>
+ <div class="recent"><h2>刚刚经过</h2><div class="hop"><span>github.com</span><span data-now></span><span>2 秒前</span></div><div class="hop"><span>www.bilibili.com</span><span class="d">直连</span><span>5 秒前</span></div><div class="hop"><span>fonts.gstatic.com</span><span data-now></span><span>11 秒前</span></div></div>
+</main></div>
+<script>
+const R=[['日本','#7a2945',[[1,42],[3,52],[4,54],[2,61],[5,66],[6,0]]],['首尔','#28418c',[[1,69],[2,74],[3,91]]],['新加坡','#0d5f57',[[1,85],[2,87],[3,90],[4,96],[5,118]]],['香港','#62398f',[[2,98],[1,104],[3,110],[4,132],[5,0]]],['美国','#1f5c7d',[[1,141],[3,156],[2,163],[4,188]]]]
+const q=new URLSearchParams(location.search),H=document.documentElement,$=i=>document.getElementById(i)
+H.dataset.theme=q.get('theme')||'light';H.dataset.style=q.get('style')||'color'
+let cur=['日本',3],wait=null,timer
+const hue=r=>H.dataset.style==='classic'?getComputedStyle(H).getPropertyValue('--neutral'):R.find(x=>x[0]===r)[1]
+const ms=(r,n)=>R.find(x=>x[0]===r)[2].find(x=>x[0]===n)[1]
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches
+function board(){$('regions').innerHTML=R.map(([r,,ns])=>`<div class="region"><h3>${r}</h3><div class="cells">${ns.map(([n,v])=>`<button role="option" data-r="${r}" data-n="${n}" title="${r} ${n}" class="cell${v?'':' out'}${wait&&wait[0]===r&&wait[1]===n?' wait':''}" aria-selected="${cur[0]===r&&cur[1]===n}"><em>${n}</em><b>${v||'超时'}</b><i style="width:${v/300*44}%"></i></button>`).join('')}</div></div>`).join('');const all=R.flatMap(x=>x[2]);$('count').textContent=`${all.length} 个，${all.filter(x=>!x[1]).length} 个超时`}
+function paint(now){const c=hue(cur[0]),l=document.createElement('i');l.style.background=c;$('paint').append(l);H.style.setProperty('--stage',c)
+ const done=()=>{while($('paint').firstChild!==l)$('paint').firstChild.remove()}
+ if(now||still)done();else l.animate([{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'}).finished.then(done)}
+function stage(now){const on=$('sys').ariaChecked==='true'||$('tun').ariaChecked==='true',tun=$('tun').ariaChecked==='true';$('app').classList.toggle('idle',!on)
+ const t=on?`${cur[0]} ${cur[1]}`:'未接管',s=$('name').firstChild;$('lead').textContent=on?'你的流量从这里出去':'流量直接从这台电脑出去'
+ if(s.textContent!==t){if(now||still)s.textContent=t;else s.animate([{transform:'none'},{transform:'translateY(-100%)'}],{duration:120,easing:'ease-in'}).finished.then(()=>{s.textContent=t;s.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})})}
+ $('ms').innerHTML=on?`${ms(...cur)}<small>毫秒</small>`:`<small style="margin:0">${cur[0]} ${cur[1]} 已选好，打开右侧任一开关即可使用</small>`
+ $('facts').innerHTML=on?`<div><dt>地址</dt><dd>198.51.100.24</dd></div><div><dt>协议</dt><dd>Tuic</dd></div><div><dt>网络</dt><dd>Amazon</dd></div>`:''
+ $('sys').querySelector('small').textContent=$('sys').ariaChecked==='true'?'127.0.0.1:6789':'已关闭';$('tun').querySelector('small').textContent=tun?'全部应用':'已关闭';$('alert').hidden=tun||!on
+ document.querySelectorAll('[data-now]').forEach(e=>e.textContent=on?`${cur[0]} ${cur[1]}`:'直连')}
+$('regions').onclick=e=>{const b=e.target.closest('.cell');if(!b)return;const n=[b.dataset.r,+b.dataset.n];if(!ms(...n)||n+''===cur+'')return;clearTimeout(timer);wait=n;board();timer=setTimeout(()=>{const same=hue(n[0])===hue(cur[0]);cur=n;wait=null;board();if(!same)paint();stage();focus(n)},260)}
+const focus=n=>document.querySelector(`[data-r="${n[0]}"][data-n="${n[1]}"]`)?.focus({focusVisible:false})
+$('regions').onkeydown=e=>{const a=[...document.querySelectorAll('.cell')],i=a.indexOf(document.activeElement),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){a[i+d]?.focus();e.preventDefault()}if(e.key==='ArrowDown'||e.key==='ArrowUp'){const s=e.key==='ArrowDown'?'nextElementSibling':'previousElementSibling',c=a[i].parentNode,k=[...c.children].indexOf(a[i]),o=c.parentNode[s]?.querySelectorAll('.cell');o?.[Math.min(k,o.length-1)].focus();e.preventDefault()}}
+for(const i of['sys','tun'])$(i).onclick=()=>{$(i).ariaChecked=$(i).ariaChecked!=='true';stage()}
+$('fix').onclick=()=>$('tun').click()
+$('modes').onclick=e=>{if(e.target.tagName==='BUTTON')for(const b of $('modes').children)b.ariaPressed=b===e.target}
+$('test').onclick=()=>{document.querySelectorAll('.cell').forEach((c,i)=>{c.classList.add('test');setTimeout(()=>{const x=R.find(r=>r[0]===c.dataset.r)[2].find(y=>y[0]===+c.dataset.n);if(x[1]){x[1]=Math.max(38,x[1]+Math.round(Math.random()*10-5));c.querySelector('b').textContent=x[1];c.querySelector('i').style.width=x[1]/300*44+'%'}c.classList.remove('test');if(c.ariaSelected==='true')stage()},180+i*45)})}
+addEventListener('keydown',e=>{if(e.target.closest('button')&&e.key===' ')return;if(e.key==='t'){H.dataset.theme=H.dataset.theme==='dark'?'light':'dark';paint(1)}if(e.key==='s'){H.dataset.style=H.dataset.style==='classic'?'color':'classic';paint(1)}})
+if(q.get('off'))$('sys').ariaChecked='false'
+if(q.get('node')){const[a,b]=q.get('node').split(',');cur=[a,+b]}
+board();paint(1);stage(1)
+</script></body></html>

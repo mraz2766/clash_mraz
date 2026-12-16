@@ -5,12 +5,10 @@ import {
 } from '@tauri-apps/api/webviewWindow'
 import { Theme as TauriOsTheme } from '@tauri-apps/api/window'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
-import { useLocation } from 'react-router'
 
 import { useVerge } from '@/hooks/use-verge'
 import { desktopMotion, motionTokens } from '@/lib/motion'
 import { palettes, resolveThemeStyle } from '@/pages/_theme'
-import { zoneOf } from '@/pages/_zones'
 import { materialComponents } from '@/pages/material-components'
 import { useSetThemeMode, useThemeMode } from '@/services/states'
 
@@ -74,15 +72,11 @@ export const useCustomTheme = () => {
   const { verge } = useVerge()
   const { theme_mode, theme_setting } = verge ?? {}
   const style = resolveThemeStyle(verge?.theme_style)
-  const { pathname } = useLocation()
   const mode = useThemeMode()
-  const dt = palettes[style][mode === 'light' ? 'light' : 'dark']
-  // A colour chosen by the user beats both the page hue and the classic blue.
-  const accent =
-    theme_setting?.primary_color ||
-    (style === 'color'
-      ? zoneOf(pathname)[mode === 'light' ? 'light' : 'dark']
-      : dt.primary_color)
+  const dt = palettes[mode === 'light' ? 'light' : 'dark']
+  // A colour chosen by the user beats the hue of the exit. Without one the
+  // stylesheets derive the accent, so a node change never rebuilds the theme.
+  const userAccent = theme_setting?.primary_color || ''
   const setMode = useSetThemeMode()
   const userBackgroundImage = theme_setting?.background_image || ''
   const hasUserBackground = !!userBackgroundImage
@@ -167,11 +161,10 @@ export const useCustomTheme = () => {
           mode,
           divider: dt.outline,
           action: { hover: dt.hover },
-          primary: {
-            main: accent,
-            contrastText: dt.on_primary,
-          },
-          secondary: { main: setting.secondary_color || dt.secondary_color },
+          primary: userAccent
+            ? { main: userAccent }
+            : { main: dt.primary_text, contrastText: dt.canvas },
+          secondary: { main: setting.secondary_color || dt.muted },
           info: { main: setting.info_color || dt.info_color },
           error: { main: setting.error_color || dt.error_color },
           warning: { main: setting.warning_color || dt.warning_color },
@@ -182,7 +175,7 @@ export const useCustomTheme = () => {
           },
           background: {
             paper: dt.surface,
-            default: dt.background_color,
+            default: dt.canvas,
           },
         },
         shadows: Array(25).fill('none') as Shadows,
@@ -202,8 +195,8 @@ export const useCustomTheme = () => {
           mode,
           divider: dt.outline,
           action: { hover: dt.hover },
-          primary: { main: dt.primary_color, contrastText: dt.on_primary },
-          secondary: { main: dt.secondary_color },
+          primary: { main: dt.primary_text, contrastText: dt.canvas },
+          secondary: { main: dt.muted },
           info: { main: dt.info_color },
           error: { main: dt.error_color },
           warning: { main: dt.warning_color },
@@ -211,7 +204,7 @@ export const useCustomTheme = () => {
           text: { primary: dt.primary_text, secondary: dt.secondary_text },
           background: {
             paper: dt.surface,
-            default: dt.background_color,
+            default: dt.canvas,
           },
         },
         typography: { fontFamily: dt.font_family },
@@ -219,7 +212,7 @@ export const useCustomTheme = () => {
     }
 
     muiTheme = createTheme(muiTheme, {
-      shape: { borderRadius: 8 },
+      shape: { borderRadius: 4 },
       transitions: {
         duration: {
           shortest: desktopMotion.fast,
@@ -249,7 +242,7 @@ export const useCustomTheme = () => {
     })
 
     return muiTheme
-  }, [mode, theme_setting, dt, accent])
+  }, [mode, theme_setting, dt, userAccent])
 
   // Every colour the stylesheets use comes from these root variables.
   useLayoutEffect(() => {
@@ -262,9 +255,9 @@ export const useCustomTheme = () => {
     const tokens: Record<string, string> = {
       ...motionTokens,
       '--canvas': dt.canvas,
-      '--accent': accent,
-      '--on-accent': palette.primary.contrastText,
-      '--md-bg': dt.background_color,
+      '--stage-neutral': dt.stage,
+      '--track': dt.track,
+      '--md-bg': dt.canvas,
       '--md-surface': dt.surface,
       '--md-surface-container': dt.surface_container,
       '--md-surface-subtle': dt.surface_subtle,
@@ -291,6 +284,13 @@ export const useCustomTheme = () => {
     for (const [name, value] of Object.entries(tokens))
       rootEle.style.setProperty(name, value)
     rootEle.style.setProperty('color-scheme', mode)
+    if (userAccent) {
+      rootEle.style.setProperty('--accent', userAccent)
+      rootEle.style.setProperty('--on-accent', palette.primary.contrastText)
+    } else {
+      rootEle.style.removeProperty('--accent')
+      rootEle.style.removeProperty('--on-accent')
+    }
 
     let styleElement = document.querySelector('style#verge-theme')
     if (!styleElement) {
@@ -329,13 +329,13 @@ export const useCustomTheme = () => {
       styleElement.innerHTML = effectiveInjectedCss + globalStyles
     }
   }, [
-    accent,
     dt,
     hasUserBackground,
     mode,
     style,
     theme,
     theme_setting,
+    userAccent,
     userBackgroundImage,
   ])
 

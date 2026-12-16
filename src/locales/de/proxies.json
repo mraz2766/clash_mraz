@@ -19,24 +19,15 @@
         "update": "Aktualisieren"
       }
     },
-    "rules": {
-      "title": "Proxy Rules",
-      "select": "Select Rules"
-    },
     "labels": {
-      "proxyCount": "Anzahl der Knoten",
-      "delayCheckReset": "Latenztest durchführen, um Fixierung aufzuheben",
-      "nodeCount": "{{count}} Knoten"
+      "proxyCount": "Anzahl der Knoten"
     },
     "tooltips": {
-      "locate": "Aktueller Knoten",
       "delayCheck": "Latenztest",
       "sortDefault": "Standard Sortierung",
       "sortDelay": "Nach Latenz sortieren",
       "sortName": "Nach Name sortieren",
       "delayCheckUrl": "Latenztest-URL",
-      "showBasic": "Knotendetails ausblenden",
-      "showDetail": "Knotendetails anzeigen",
       "filter": "Knoten filtern"
     },
     "placeholders": {
@@ -80,11 +71,7 @@
       "entryNode": "Eingang",
       "exitNode": "Ausgang"
     },
-    "messages": {
-      "directMode": "Direktverbindungs-Modus"
-    },
     "title": {
-      "default": "Proxy-Gruppen",
       "chainMode": "Proxy Chain Mode"
     }
   },

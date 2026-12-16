@@ -19,24 +19,15 @@
         "update": "Яңарту"
       }
     },
-    "rules": {
-      "title": "Proxy Rules",
-      "select": "Select Rules"
-    },
     "labels": {
-      "proxyCount": "Proxy Count",
-      "delayCheckReset": "Беркетелгәнне гамәлдән чыгару өчен задержканы тикшерү",
-      "nodeCount": "{{count}} төен"
+      "proxyCount": "Proxy Count"
     },
     "tooltips": {
-      "locate": "Урын",
       "delayCheck": "Задержканы тикшерү",
       "sortDefault": "Башлангыч итеп сортлау",
       "sortDelay": "Задержка буенча сортлау",
       "sortName": "Исем буенча сортлау",
       "delayCheckUrl": "Задержканы тикшерү URL-ы",
-      "showBasic": "Прокси турында кыскача мәгълүмат",
-      "showDetail": "Прокси турында тулы мәгълүмат",
       "filter": "Фильтр"
     },
     "placeholders": {
@@ -80,11 +71,7 @@
       "entryNode": "Кереш",
       "exitNode": "Чыгыш"
     },
-    "messages": {
-      "directMode": "Туры режим"
-    },
     "title": {
-      "default": "Прокси төркемнәре",
       "chainMode": "Proxy Chain Mode"
     }
   },

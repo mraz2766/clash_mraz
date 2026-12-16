@@ -42,6 +42,10 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({
     )
 
     const unlistenPromise = currentWindow.onResized(checkMaximized)
+    // A restored window can start maximised without ever being resized.
+    void currentWindow.isMaximized().then((value) => {
+      if (!isUnmounted) setMaximized(value)
+    })
 
     return () => {
       isUnmounted = true

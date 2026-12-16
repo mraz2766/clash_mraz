@@ -2,8 +2,7 @@
   "components": {
     "navigation": {
       "tabs": {
-        "home": "홈",
-        "proxies": "프록시",
+        "home": "출구",
         "profiles": "프로필",
         "connections": "연결",
         "rules": "규칙",
@@ -12,7 +11,6 @@
         "settings": "설정"
       },
       "menu": {
-        "reorderMode": "메뉴 재정렬 모드",
         "restoreDefaultOrder": "Restore default order",
         "unlock": "메뉴 순서 잠금 해제",
         "lock": "메뉴 순서 잠금",

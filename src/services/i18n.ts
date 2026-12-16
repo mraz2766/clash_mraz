@@ -44,6 +44,18 @@ export const resolveLanguage = (language?: string) => {
   return FALLBACK_LANGUAGE
 }
 
+// Locale codes of this project that differ from BCP 47.
+const HTML_LANG: Record<string, string> = {
+  zh: 'zh-CN',
+  zhtw: 'zh-TW',
+  jp: 'ja',
+}
+// The page language picks the right glyphs for characters that Chinese,
+// Japanese and Korean draw differently.
+i18n.on('languageChanged', (language) => {
+  document.documentElement.lang = HTML_LANG[language] ?? language
+})
+
 const getLanguageStorage = () => {
   if (typeof window === 'undefined') return null
   try {

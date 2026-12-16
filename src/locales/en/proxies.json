@@ -19,24 +19,15 @@
         "update": "Update"
       }
     },
-    "rules": {
-      "title": "Proxy Rules",
-      "select": "Select Rules"
-    },
     "labels": {
-      "proxyCount": "Proxy Count",
-      "delayCheckReset": "Delay check to cancel fixed",
-      "nodeCount": "{{count}} nodes"
+      "proxyCount": "Proxy Count"
     },
     "tooltips": {
-      "locate": "locate",
       "delayCheck": "Delay check",
       "sortDefault": "Sort by default",
       "sortDelay": "Sort by delay",
       "sortName": "Sort by name",
       "delayCheckUrl": "Delay check URL",
-      "showBasic": "Proxy basic",
-      "showDetail": "Proxy detail",
       "filter": "Filter"
     },
     "placeholders": {
@@ -47,7 +38,7 @@
       "noProxies": "No proxies",
       "noSubscriptions": {
         "title": "No subscription imported",
-        "description": "There is nothing to display on the Proxies page. Go to Profiles to import and activate a subscription."
+        "description": "Import and activate a subscription to see its nodes here."
       },
       "inactiveSubscription": {
         "title": "No active subscription",
@@ -80,11 +71,7 @@
       "entryNode": "Entry",
       "exitNode": "Exit"
     },
-    "messages": {
-      "directMode": "Direct Mode"
-    },
     "title": {
-      "default": "Proxy Groups",
       "chainMode": "Proxy Chain Mode"
     }
   },

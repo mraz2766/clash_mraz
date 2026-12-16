@@ -1,3 +1,5 @@
+#[cfg(target_os = "windows")]
+pub mod caption_button;
 #[cfg(target_os = "macos")]
 pub mod connections_stream;
 pub mod dirs;

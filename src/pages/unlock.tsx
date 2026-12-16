@@ -228,7 +228,7 @@ const UnlockPage = () => {
           {unlockItems.map((item) => {
             const busy = loadingItems.includes(item.name)
             return (
-              <div key={item.name} className="surface-card unlock-card">
+              <div key={item.name} className="unlock-card">
                 <div>
                   <h2>{item.name}</h2>
                   <p data-tone={statusTone(item.status)}>

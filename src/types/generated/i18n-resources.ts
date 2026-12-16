@@ -199,7 +199,6 @@ export interface TranslationResources {
             collapseNavBar: string
             expandNavBar: string
             lock: string
-            reorderMode: string
             restoreDefaultOrder: string
             unlock: string
           }
@@ -208,7 +207,6 @@ export interface TranslationResources {
             home: string
             logs: string
             profiles: string
-            proxies: string
             rules: string
             settings: string
             unlock: string
@@ -548,12 +546,7 @@ export interface TranslationResources {
           }
         }
         labels: {
-          delayCheckReset: string
-          nodeCount: string
           proxyCount: string
-        }
-        messages: {
-          directMode: string
         }
         modes: {
           direct: string
@@ -570,21 +563,13 @@ export interface TranslationResources {
           }
           title: string
         }
-        rules: {
-          select: string
-          title: string
-        }
         title: {
           chainMode: string
-          default: string
         }
         tooltips: {
           delayCheck: string
           delayCheckUrl: string
           filter: string
-          locate: string
-          showBasic: string
-          showDetail: string
           sortDefault: string
           sortDelay: string
           sortName: string
@@ -729,14 +714,10 @@ export interface TranslationResources {
           }
           layout: {
             fields: {
-              collapseNavBar: string
               commonTrayIcon: string
               enableTrayIcon: string
               enableTraySpeed: string
-              hoverNavigator: string
-              hoverNavigatorDelay: string
               memoryUsage: string
-              pauseRenderTrafficStatsOnBlur: string
               preferSystemTitlebar: string
               proxyGroupIcon: string
               proxyGroupsDisplayMode: string
@@ -765,10 +746,6 @@ export interface TranslationResources {
               }
             }
             title: string
-            tooltips: {
-              hoverNavigator: string
-              hoverNavigatorDelay: string
-            }
           }
           theme: {
             actions: {
@@ -1088,15 +1065,11 @@ export interface TranslationResources {
             defaultLatencyTest: string
             defaultLatencyTimeout: string
             enableBuiltinEnhanced: string
-            proxyLayoutColumns: string
           }
           options: {
             autoLogClean: {
               never: string
               retainDays: string
-            }
-            proxyLayoutColumns: {
-              auto: string
             }
           }
           title: string

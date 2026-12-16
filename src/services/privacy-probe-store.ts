@@ -17,6 +17,8 @@ interface DnsProbeState {
 
 interface WebRtcProbeState {
   pending: boolean
+  /** The address a STUN server saw, or null when UDP did not get out. */
+  publicIp: string | null
   label: string | null
   tone: WebRtcTone | null
 }
@@ -30,7 +32,7 @@ interface PrivacyProbeSnapshot {
 let snapshot: PrivacyProbeSnapshot = {
   status: null,
   dnsProbe: { pending: false, result: null, error: null },
-  webrtcProbe: { pending: false, label: null, tone: null },
+  webrtcProbe: { pending: false, publicIp: null, label: null, tone: null },
 }
 
 const listeners = new Set<() => void>()
@@ -52,12 +54,29 @@ const isPrivateIpv4 = (ip: string) =>
   /^169\.254\./.test(ip) ||
   /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
 
+const isIpv6 = (ip: string) => ip.includes(':')
+
+/**
+ * Whether web calls reveal an address other than the exit. Addresses of
+ * different families cannot be compared, so those stay unreported.
+ */
+export const webRtcExposes = (
+  publicIp: string | null | undefined,
+  exitIp: string | null | undefined,
+) =>
+  Boolean(
+    publicIp &&
+      exitIp &&
+      isIpv6(publicIp) === isIpv6(exitIp) &&
+      publicIp !== exitIp,
+  )
+
 const executeWebRtcIceProbe = (
   timeoutMs = 3000,
 ): Promise<Omit<WebRtcProbeState, 'pending'>> =>
   new Promise((resolve) => {
     if (typeof RTCPeerConnection === 'undefined') {
-      resolve({ label: 'WebRTC 不可用', tone: 'warning' })
+      resolve({ publicIp: null, label: 'WebRTC 不可用', tone: 'warning' })
       return
     }
 
@@ -68,7 +87,7 @@ const executeWebRtcIceProbe = (
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
       })
     } catch {
-      resolve({ label: 'UDP 已阻断 · 无泄露', tone: 'success' })
+      resolve({ publicIp: null, label: 'UDP 已阻断 · 无泄露', tone: 'success' })
       return
     }
 
@@ -82,22 +101,25 @@ const executeWebRtcIceProbe = (
         pc?.close()
       } catch {}
 
+      const publicIp = [...srflx][0] ?? null
       const leakedLocal = [...hosts].filter((ip) => isPrivateIpv4(ip))
       if (leakedLocal.length > 0) {
         resolve({
+          publicIp,
           label: `发现内网候选 ${leakedLocal[0]}`,
           tone: 'warning',
         })
         return
       }
-      if (srflx.size > 0) {
+      if (publicIp) {
         resolve({
-          label: `实测无内网泄露 · ${[...srflx][0]}`,
+          publicIp,
+          label: `实测无内网泄露 · ${publicIp}`,
           tone: 'success',
         })
         return
       }
-      resolve({ label: 'UDP 已阻断 · 无泄露', tone: 'success' })
+      resolve({ publicIp: null, label: 'UDP 已阻断 · 无泄露', tone: 'success' })
     }
 
     const timer = window.setTimeout(finish, timeoutMs)
@@ -203,11 +225,7 @@ const runWebRtcProbe = async () => {
   if (webrtcInFlight) return webrtcInFlight
   snapshot = {
     ...snapshot,
-    webrtcProbe: {
-      pending: true,
-      label: snapshot.webrtcProbe.label,
-      tone: snapshot.webrtcProbe.tone,
-    },
+    webrtcProbe: { ...snapshot.webrtcProbe, pending: true },
   }
   emit()
 
@@ -221,6 +239,7 @@ const runWebRtcProbe = async () => {
     .catch(() => {
       const next: WebRtcProbeState = {
         pending: false,
+        publicIp: null,
         label: '探测失败',
         tone: 'warning',
       }

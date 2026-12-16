@@ -8,10 +8,10 @@ use crate::{config::Config, core::handle, utils::resolve::window_script::build_w
 use clash_verge_logging::logging;
 use clash_verge_logging::{Type, logging_error};
 
-const DARK_BACKGROUND_COLOR: Color = Color(16, 17, 20, 255); // #101114
-const LIGHT_BACKGROUND_COLOR: Color = Color(241, 242, 245, 255); // #F1F2F5
-const DARK_BACKGROUND_HEX: &str = "#101114";
-const LIGHT_BACKGROUND_HEX: &str = "#F1F2F5";
+const DARK_BACKGROUND_COLOR: Color = Color(23, 24, 26, 255); // #17181A
+const LIGHT_BACKGROUND_COLOR: Color = Color(247, 247, 245, 255); // #F7F7F5
+const DARK_BACKGROUND_HEX: &str = "#17181A";
+const LIGHT_BACKGROUND_HEX: &str = "#F7F7F5";
 
 const DEFAULT_WIDTH: f64 = 1120.0;
 const DEFAULT_HEIGHT: f64 = 740.0;
@@ -19,10 +19,8 @@ const DEFAULT_HEIGHT: f64 = 740.0;
 const MINIMAL_WIDTH: f64 = 520.0;
 const MINIMAL_HEIGHT: f64 = 520.0;
 
-#[cfg(target_os = "linux")]
-const DEFAULT_DECORATIONS: bool = false;
-#[cfg(not(target_os = "linux"))]
-const DEFAULT_DECORATIONS: bool = true;
+/// The page draws its own title bar, except on macOS where the system one stays.
+const DEFAULT_DECORATIONS: bool = cfg!(target_os = "macos");
 
 const fn restored_window_size_is_too_small(width: u32, height: u32) -> bool {
     width < MINIMAL_WIDTH as u32 || height < MINIMAL_HEIGHT as u32

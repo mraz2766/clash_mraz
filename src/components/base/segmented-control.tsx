@@ -1,4 +1,4 @@
-import { ToggleButton, ToggleButtonGroup, type SxProps } from '@mui/material'
+import { Box, type SxProps } from '@mui/material'
 import type { ReactNode } from 'react'
 
 interface SegmentedOption<T extends string> {
@@ -15,7 +15,7 @@ interface Props<T extends string> {
   sx?: SxProps
 }
 
-// Pill segmented control; the look lives in workspace.scss.
+// One of a few choices, as text with the chosen one underlined like a tab.
 export const SegmentedControl = <T extends string>({
   value,
   options,
@@ -24,22 +24,19 @@ export const SegmentedControl = <T extends string>({
   disabled = false,
   sx,
 }: Props<T>) => (
-  <ToggleButtonGroup
-    className="workspace-segmented"
-    exclusive
-    size="small"
-    value={value ?? null}
-    disabled={disabled}
-    aria-label={ariaLabel}
-    sx={sx}
-    onChange={(_, next: T | null) => {
-      if (next) onChange(next)
-    }}
-  >
+  <Box className="choices" role="group" aria-label={ariaLabel} sx={sx}>
     {options.map((option) => (
-      <ToggleButton key={option.value} value={option.value}>
+      <button
+        key={option.value}
+        type="button"
+        disabled={disabled}
+        aria-pressed={option.value === value}
+        onClick={() => {
+          if (option.value !== value) onChange(option.value)
+        }}
+      >
         {option.label}
-      </ToggleButton>
+      </button>
     ))}
-  </ToggleButtonGroup>
+  </Box>
 )

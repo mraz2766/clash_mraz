@@ -1,12 +1,7 @@
-import { Close, CropSquare, FilterNone, Minimize } from '@mui/icons-material'
-import { Box, IconButton } from '@mui/material'
-import {
-  forwardRef,
-  type PointerEvent,
-  useCallback,
-  useImperativeHandle,
-} from 'react'
+import { type PointerEvent, useCallback, useRef } from 'react'
 
+import { useCaptionRegion } from '@/hooks/use-caption-region'
+import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useWindowControls } from '@/hooks/use-window'
 import getSystem from '@/utils/get-system'
 
@@ -63,127 +58,54 @@ export const WindowResizeHandles = () => {
   )
 }
 
-export const WindowControls = forwardRef(function WindowControls(props, ref) {
-  const OS = getSystem()
-  const {
-    currentWindow,
-    maximized,
-    minimize,
-    close,
-    toggleFullscreen,
+// Ten-pixel glyphs on whole pixels, as Windows draws them.
+const Glyph = ({ d }: { d: string }) => (
+  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+    <path d={d} fill="none" stroke="currentColor" strokeWidth="1" />
+  </svg>
+)
+
+/** Minimise, maximise and close, at the size Windows uses for them. */
+export const WindowControls = () => {
+  const text = useDesktopText()
+  const { maximized, minimize, close, toggleMaximize } = useWindowControls()
+  const maximizeRef = useRef<HTMLButtonElement>(null)
+  const pointer = useCaptionRegion(
+    maximizeRef,
+    Boolean(maximized),
     toggleMaximize,
-  } = useWindowControls()
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      currentWindow,
-      maximized,
-      minimize,
-      close,
-      toggleFullscreen,
-      toggleMaximize,
-    }),
-    [
-      currentWindow,
-      maximized,
-      minimize,
-      close,
-      toggleFullscreen,
-      toggleMaximize,
-    ],
   )
-
-  // 通过前端对 tauri 窗口进行翻转全屏时会短暂地与系统图标重叠渲染。
-  // 这可能是上游缺陷，保险起见跨平台以窗口的最大化翻转为准。
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        gap: 1,
-        alignItems: 'center',
-        '> button': {
-          cursor: 'default',
-        },
-      }}
-    >
-      {OS === 'macos' && (
-        <>
-          {/* macOS 风格：关闭 → 最小化 → 全屏 */}
-          <IconButton size="small" sx={{ fontSize: 14 }} onClick={close}>
-            <Close fontSize="inherit" color="inherit" />
-          </IconButton>
-          <IconButton size="small" sx={{ fontSize: 14 }} onClick={minimize}>
-            <Minimize fontSize="inherit" color="inherit" />
-          </IconButton>
-          <IconButton
-            size="small"
-            sx={{ fontSize: 14 }}
-            onClick={toggleMaximize}
-          >
-            {maximized ? (
-              <FilterNone fontSize="inherit" color="inherit" />
-            ) : (
-              <CropSquare fontSize="inherit" color="inherit" />
-            )}
-          </IconButton>
-        </>
-      )}
-
-      {OS === 'windows' && (
-        <>
-          {/* Windows 风格：最小化 → 最大化 → 关闭 */}
-          <IconButton size="small" sx={{ fontSize: 16 }} onClick={minimize}>
-            <Minimize fontSize="inherit" color="inherit" />
-          </IconButton>
-          <IconButton
-            size="small"
-            sx={{ fontSize: 16 }}
-            onClick={toggleMaximize}
-          >
-            {maximized ? (
-              <FilterNone fontSize="inherit" color="inherit" />
-            ) : (
-              <CropSquare fontSize="inherit" color="inherit" />
-            )}
-          </IconButton>
-          <IconButton
-            size="small"
-            sx={{ fontSize: 16, ':hover': { bgcolor: 'red', color: 'white' } }}
-            onClick={close}
-          >
-            <Close fontSize="inherit" color="inherit" />
-          </IconButton>
-        </>
-      )}
-
-      {OS === 'linux' && (
-        <>
-          {/* Linux 桌面常见布局（GNOME/KDE 多为：最小化 → 最大化 → 关闭） */}
-          <IconButton size="small" sx={{ fontSize: 16 }} onClick={minimize}>
-            <Minimize fontSize="inherit" color="inherit" />
-          </IconButton>
-          <IconButton
-            size="small"
-            sx={{ fontSize: 16 }}
-            onClick={toggleMaximize}
-          >
-            {maximized ? (
-              <FilterNone fontSize="inherit" color="inherit" />
-            ) : (
-              <CropSquare fontSize="inherit" color="inherit" />
-            )}
-          </IconButton>
-          <IconButton
-            size="small"
-            sx={{ fontSize: 16, ':hover': { bgcolor: 'red', color: 'white' } }}
-            onClick={close}
-          >
-            <Close fontSize="inherit" color="inherit" />
-          </IconButton>
-        </>
-      )}
-    </Box>
+    <div className="caption-buttons">
+      <button
+        type="button"
+        aria-label={text('最小化', 'Minimize')}
+        onClick={() => void minimize()}
+      >
+        <Glyph d="M0 5.5h10" />
+      </button>
+      <button
+        ref={maximizeRef}
+        type="button"
+        data-pointer={pointer}
+        aria-label={
+          maximized ? text('还原', 'Restore') : text('最大化', 'Maximize')
+        }
+        onClick={() => void toggleMaximize()}
+      >
+        <Glyph
+          d={maximized ? 'M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2' : 'M.5.5h9v9h-9z'}
+        />
+      </button>
+      <button
+        type="button"
+        className="caption-close"
+        aria-label={text('关闭', 'Close')}
+        onClick={() => void close()}
+      >
+        <Glyph d="m0 0 10 10M10 0 0 10" />
+      </button>
+    </div>
   )
-})
+}

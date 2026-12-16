@@ -16,7 +16,7 @@ const verge = {
   theme_style: query.get('style') || 'color',
   traffic_graph: true,
   pause_render_traffic_stats_on_blur: false,
-  enable_system_proxy: true,
+  enable_system_proxy: query.get('proxy') !== 'off',
   enable_tun_mode: false,
   tun_auto_manage_sysproxy: true,
   enable_auto_launch: false,
@@ -42,7 +42,34 @@ const config = {
     'route-exclude-address': ['192.168.0.0/16', '10.0.0.0/8', '172.16.0.0/12'],
   },
 }
-const names = ['新加坡 · 日常', '日本 · 东京', '香港 · 备用', '美国 · 西部']
+// Names as subscriptions really write them, full-width space included.
+const latencies = {
+  '日　本1': 42,
+  '日　本2': 61,
+  '日　本3': 52,
+  '日　本4': 54,
+  '日　本5': 66,
+  '日　本6': 0,
+  首尔1: 69,
+  首尔2: 74,
+  首尔3: 91,
+  新加坡1: 85,
+  新加坡2: 87,
+  新加坡3: 90,
+  新加坡4: 96,
+  新加坡5: 118,
+  香港1: 104,
+  香港2: 98,
+  香港3: 110,
+  香港4: 132,
+  香港5: 0,
+  美国1: 141,
+  '美国 洛杉矶 02': 163,
+  美国3: 156,
+  美国4: 188,
+}
+const names = Object.keys(latencies)
+const [japan1, , japan3] = names
 const capabilities = {
   udp: true,
   xudp: false,
@@ -57,9 +84,9 @@ const records = Object.fromEntries(
       ...capabilities,
       name,
       recordId: name,
-      type: ['Tuic', 'Vless', 'Hysteria2', 'Trojan'][index],
+      type: ['Tuic', 'Vless', 'Hysteria2', 'Trojan'][index % 4],
       alive: true,
-      history: [{ time: new Date().toISOString(), delay: 48 + index * 31 }],
+      history: [{ time: new Date().toISOString(), delay: latencies[name] }],
       source: { kind: 'core', proxyName: name },
     },
   ]),
@@ -70,14 +97,17 @@ const groups = [
     name: '节点选择',
     type: 'Selector',
     alive: true,
-    now: names[0],
+    now: japan3,
     history: [],
-    members: names.map((name) => ({ kind: 'node', name, recordId: name })),
+    members: [
+      ...names.map((name) => ({ kind: 'node', name, recordId: name })),
+      { kind: 'group', name: '自动选择' },
+    ],
   },
   ...[
-    ['自动选择', 'URLTest', [names[0], names[1]]],
-    ['AI 服务', 'Selector', [names[1], names[0]]],
-    ['流媒体', 'Selector', [names[2], names[0]]],
+    ['自动选择', 'URLTest', [japan1, japan3]],
+    ['AI 服务', 'Selector', ['美国1', japan3]],
+    ['流媒体', 'Selector', ['香港2', '新加坡1']],
   ].map(([name, type, members]) => ({
     ...capabilities,
     name,
@@ -122,26 +152,28 @@ const connections = {
   uploadTotal: 3 * 1024 ** 3,
   downloadTotal: 37 * 1024 ** 3,
   connections: [
-    {
-      id: 'demo-connection',
-      metadata: {
-        network: 'tcp',
-        type: 'HTTP',
-        host: 'example.com',
-        destinationIP: '192.0.2.10',
-        destinationPort: '443',
-        sourceIP: '127.0.0.1',
-        sourcePort: '52000',
-        process: 'browser.exe',
-      },
-      upload: 14200,
-      download: 245000,
-      start: new Date().toISOString(),
-      chains: [names[0], '节点选择'],
-      rule: 'DomainSuffix',
-      rulePayload: 'example.com',
+    ['example.com', '节点选择', japan3, 2],
+    ['www.example.cn', 'DIRECT', null, 5],
+    ['fonts.example.net', '流媒体', '香港2', 11],
+  ].map(([host, group, node, age], index) => ({
+    id: `demo-connection-${index}`,
+    metadata: {
+      network: 'tcp',
+      type: 'HTTP',
+      host,
+      destinationIP: `192.0.2.${10 + index}`,
+      destinationPort: '443',
+      sourceIP: '127.0.0.1',
+      sourcePort: String(52000 + index),
+      process: 'browser.exe',
     },
-  ],
+    upload: 14200,
+    download: 245000,
+    start: new Date(Date.now() - age * 1000).toISOString(),
+    chains: node ? [node, group] : [group],
+    rule: 'DomainSuffix',
+    rulePayload: host,
+  })),
 }
 const timers = new Map()
 let nextSocket = 1
@@ -156,12 +188,13 @@ mockIPC(
       window.__uiNativeLogo = args.visible
       return null
     }
+    if (command === 'set_caption_region') {
+      window.__uiCaption = args.region
+      return null
+    }
     if (command.startsWith('plugin:window|')) {
-      if (
-        command.endsWith('is_decorated') ||
-        command.endsWith('is_visible') ||
-        command.endsWith('is_focused')
-      )
+      if (command.endsWith('is_decorated')) return false
+      if (command.endsWith('is_visible') || command.endsWith('is_focused'))
         return true
       if (command.endsWith('theme')) return verge.theme_mode
       if (command.endsWith('inner_size'))
@@ -270,8 +303,7 @@ mockIPC(
       ) {
         return { delay: 0 }
       }
-      const index = names.indexOf(args.proxyName)
-      return { delay: 48 + Math.max(0, index) * 31 }
+      return { delay: latencies[args.proxyName] ?? latencies[japan1] }
     }
     if (command.startsWith('plugin:mihomo|ws_') && args.onMessage) {
       const id = nextSocket++
@@ -293,7 +325,7 @@ mockIPC(
                     Math.floor(tick) % 4
                   ],
                   payload: [
-                    '[TCP] 127.0.0.1:52000 --> example.com:443 match DomainSuffix(example.com) using 节点选择[新加坡 · 日常]',
+                    '[TCP] 127.0.0.1:52000 --> example.com:443 match DomainSuffix(example.com) using 节点选择[日　本3]',
                     '[DNS] resolve example.com --> 192.0.2.10',
                     '[UDP] dial 节点选择 (match Match/) 127.0.0.1:53000 --> example.net:443 error: i/o timeout',
                     '[Provider] demo pull error: context deadline exceeded',

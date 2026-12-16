@@ -1,112 +1,75 @@
 @use "./layout.scss";
+@use "./stage.scss";
 @use "./page.scss";
-@use "./home.scss";
-@use "./proxies.scss";
+@use "./board.scss";
 @use "./font.scss";
 @use "./motion.scss";
 @use "./workspace.scss";
 
 body {
   margin: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-
   user-select: none;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
 }
 
-// Registered, so a page change fades the accent instead of cutting to it.
-@property --accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #4b4bc6;
-}
+// Controls use the interface font; browsers give them their own.
+:where(button, input, select, textarea) { font: inherit; color: inherit; }
+:where(button) { margin: 0; padding: 0; border: 0; background: none; text-align: inherit; }
 
-// Colours arrive from use-custom-theme.ts; this file derives the rest.
+// Neutrals arrive from use-custom-theme.ts, `--exit-hue` from the exit
+// provider; this file derives the rest.
 :root {
-  transition: --accent 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --selection: color-mix(in srgb, var(--accent) 11%, transparent);
-  --accent-ring: color-mix(in srgb, var(--accent) 55%, transparent);
+  --stage: var(--stage-neutral);
+  --accent: var(--md-text-primary);
+  --on-accent: var(--canvas);
+  --selection: var(--md-hover);
+  --accent-ring: var(--md-text-primary);
   --md-primary: var(--accent);
-  --md-on-primary: var(--on-accent);
-  --md-primary-container: var(--selection);
-  --md-on-primary-container: var(--md-text-primary);
+  --md-primary-container: var(--md-pressed);
 
-  // Status colours never follow the page hue.
   --accent-blue: var(--md-info);
   --accent-green: var(--md-success);
   --accent-amber: var(--md-warning);
   --accent-red: var(--md-error);
-  --accent-green-soft: color-mix(in srgb, var(--md-success) 13%, transparent);
-  --accent-amber-soft: color-mix(in srgb, var(--md-warning) 13%, transparent);
-  --accent-red-soft: color-mix(in srgb, var(--md-error) 13%, transparent);
-  // Amber as a fill: the text shade reads brown in dots and bars.
-  --latency-medium: #e39a1c;
 
-  --radius-xs: 4px;
-  --radius-sm: 7px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-control: 10px;
-  --radius-card: 18px;
-  --radius-shell: 20px;
-  --radius-pill: 999px;
-  --surface-card-bg: var(--md-surface);
-  --surface-card-border: var(--md-outline-soft);
-  --shadow-card: 0 1px 2px rgba(20, 22, 28, .04), 0 4px 14px rgba(20, 22, 28, .035);
-  --shadow-floating: 0 18px 50px rgba(20, 22, 28, .16), 0 3px 10px rgba(20, 22, 28, .07);
-  --track: var(--md-surface-container);
+  --radius-control: 4px;
+  --shadow-floating: 0 12px 32px rgba(20, 21, 24, .16), 0 2px 6px rgba(20, 21, 24, .08);
 }
-
+:root[data-style='color'][data-exit] {
+  --stage: var(--exit-hue);
+  --accent: var(--exit-hue);
+  --on-accent: #fff;
+}
 :root[data-theme='dark'] {
-  --selection: color-mix(in srgb, var(--accent) 17%, transparent);
-  --latency-medium: #f5b94a;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, .25);
-  --shadow-floating: 0 18px 50px rgba(0, 0, 0, .5), 0 3px 10px rgba(0, 0, 0, .3);
-  --track: rgba(255, 255, 255, .09);
+  --shadow-floating: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
+}
+// The hues are dark inks; on a dark canvas text needs their tint.
+:root[data-theme='dark'][data-style='color'][data-exit] {
+  --accent: color-mix(in oklab, var(--exit-hue) 42%, white);
+  --on-accent: var(--canvas);
 }
 
-::selection {
-  color: var(--on-accent);
-  background-color: var(--accent);
-}
+::selection { color: var(--on-accent); background-color: var(--accent); }
 
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-  background: transparent;
-}
+*::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
 *::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 6px;
+  border: 3px solid transparent;
+  border-radius: 5px;
   background-clip: content-box;
-  background-color: color-mix(in srgb, var(--md-text-muted) 45%, transparent);
+  background-color: color-mix(in srgb, var(--md-text-muted) 50%, transparent);
   &:hover { background-color: var(--md-text-muted); }
 }
-*::-webkit-scrollbar-corner {
-  background-color: transparent;
-}
+*::-webkit-scrollbar-corner { background-color: transparent; }
 
-body {
-  overflow: hidden;
-}
+.user-none { user-select: none; -webkit-user-select: none; }
 
-.user-none {
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-}
+[data-dnd-dragging] { background: var(--md-surface) !important; box-shadow: var(--shadow-floating) !important; }
 
-[data-dnd-dragging] {
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32) !important;
-}
+:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 1px; }
 
-:focus-visible {
-  outline: 2px solid var(--accent-ring);
-  outline-offset: 1px;
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

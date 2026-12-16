@@ -42,7 +42,6 @@ type SearchProps = {
 
 const StyledTextField = styled(TextField)(({ theme }) => ({
   '& .MuiInputBase-root': {
-    background: 'var(--surface-card-bg)',
     paddingRight: '4px',
   },
   "& .MuiInputBase-root svg[aria-label='active'] path": {

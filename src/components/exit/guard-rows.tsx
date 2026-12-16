@@ -1,11 +1,13 @@
-import { ButtonBase } from '@mui/material'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useVerge } from '@/hooks/use-verge'
 import { useClashConfigData } from '@/providers/app-data-context'
-import { usePrivacyProbeStore } from '@/services/privacy-probe-store'
+import {
+  usePrivacyProbeStore,
+  webRtcExposes,
+} from '@/services/privacy-probe-store'
 
 type Tone = 'success' | 'warning' | 'error' | 'idle'
 
@@ -18,7 +20,7 @@ interface Row {
 }
 
 // Leak protection and the exit's whereabouts, as reported by the probes.
-export const HomeGuard = () => {
+export const GuardRows = () => {
   const text = useDesktopText()
   const navigate = useNavigate()
   const { verge } = useVerge()
@@ -64,20 +66,26 @@ export const HomeGuard = () => {
                 ? [text('需检查配置', 'Check config'), 'warning']
                 : [text('未开虚拟网卡', 'TUN is off'), 'warning']
 
+  // A public address is only a leak when it is not the exit's own.
+  const { publicIp } = webrtcProbe
   const [rtcValue, rtcTone]: [string, Tone] = webrtcProbe.pending
     ? [text('探测中', 'Probing'), 'idle']
-    : webrtcProbe.label
-      ? [
-          webrtcProbe.label,
-          webrtcProbe.tone === 'success' ? 'success' : 'warning',
-        ]
-      : status == null
-        ? [text('读取中', 'Loading'), 'idle']
-        : status.webrtcPolicyAligned
-          ? [text('策略已同步', 'Policy synced'), 'success']
-          : status.webrtcGuardEnabled
-            ? [text('浏览器未对齐', 'Browser differs'), 'warning']
-            : [text('未启用', 'Off'), 'warning']
+    : publicIp
+      ? webRtcExposes(publicIp, probed?.ip)
+        ? [text(`会露出 ${publicIp}`, `Shows ${publicIp}`), 'warning']
+        : [text('只能看到出口地址', 'Shows the exit only'), 'success']
+      : webrtcProbe.label
+        ? [
+            webrtcProbe.label,
+            webrtcProbe.tone === 'success' ? 'success' : 'warning',
+          ]
+        : status == null
+          ? [text('读取中', 'Loading'), 'idle']
+          : status.webrtcPolicyAligned
+            ? [text('策略已同步', 'Policy synced'), 'success']
+            : status.webrtcGuardEnabled
+              ? [text('浏览器未对齐', 'Browser differs'), 'warning']
+              : [text('未启用', 'Off'), 'idle']
 
   const rows: Row[] = [
     {
@@ -123,34 +131,19 @@ export const HomeGuard = () => {
   ]
 
   return (
-    <div className="home-guard">
-      <h2>{text('防护', 'Protection')}</h2>
+    <div className="guard-rows">
       {rows.map((row) => (
-        <ButtonBase
+        <button
           key={row.key}
-          className="home-fact"
-          data-tone={row.tone}
+          type="button"
+          className="board-row"
           title={row.key === 'dns' ? dnsDetail : undefined}
           onClick={row.onClick}
         >
-          <i className="status-dot" />
           <span>{row.title}</span>
-          <em>{row.value}</em>
-        </ButtonBase>
+          <span data-tone={row.tone}>{row.value}</span>
+        </button>
       ))}
-      {probed?.ip && (
-        <>
-          <h2>{text('出口位置', 'Exit location')}</h2>
-          <div className="home-fact">
-            <span>{text('地区', 'Region')}</span>
-            <em>{probed.country ?? '—'}</em>
-          </div>
-          <div className="home-fact">
-            <span>{text('运营商', 'Network')}</span>
-            <em title={probed.isp ?? undefined}>{probed.isp ?? '—'}</em>
-          </div>
-        </>
-      )}
     </div>
   )
 }

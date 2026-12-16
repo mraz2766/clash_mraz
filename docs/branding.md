@@ -1,6 +1,6 @@
 # 品牌与图标
 
-显示名称统一为 **Clash**。Logo 为 **B3「闲章」(Craftsman Seal)**：右上角留白透气的方圆印框，内含一笔斜向架桥笔划与点印落款，融合独立软件的器物感与东方印章的克制留白。应用与彩色托盘图标采用 `#FFFFFF` 圆角底板（`rx = 22.17%`）配墨黑 `#1C1C1B` 印框笔划与朱砂红 `#C93B2B` 印点；侧栏采用无底板内联 SVG 标识（随浅色/深色主题自适应文字主色）。
+显示名称统一为 **Clash**。Logo 为 **B3「闲章」(Craftsman Seal)**：右上角留白透气的方圆印框，内含一笔斜向架桥笔划与点印落款，融合独立软件的器物感与东方印章的克制留白。应用与彩色托盘图标采用 `#FFFFFF` 圆角底板（`rx = 22.17%`）配墨黑 `#1C1C1B` 印框笔划与朱砂红 `#C93B2B` 印点；标题栏左端采用无底板内联 SVG 标识（随浅色/深色主题自适应文字主色）。
 
 ## 设计规格
 
@@ -11,7 +11,7 @@
   - 斜向架桥笔划：`(82, 164)` 至 `(146, 92)`，圆头描边宽 `28u`。
   - 落款印点：中心 `(168, 160)`，半径 `20u`。
 - **8× 超采样与小尺寸调优**：`scripts/generate-icons.py` 使用 8× 超采样与平滑等宽圆头描边渲染全部位图与 ICO 帧；在 `≤ 24px`（16 / 20 / 24px）极小尺寸下，自动提升占比与线宽（印框 `26u`、斜画 `32u`、印点半径 `24u`），保证 16×16 Windows 托盘与任务栏依然锐利。
-- **侧栏精确缩放**：侧栏以 32px 显示，并提供 `32 / 48 / 64px` 三张精确渲染（`srcset` `1x / 1.5x / 2x`），适配 100%、150%、200% DPI 缩放。
+- **标题栏标识**：使用内联 SVG，任意缩放都清晰；另保留 `32 / 48 / 64px` 三张精确渲染（`srcset` `1x / 1.5x / 2x`），适配 100%、150%、200% DPI 缩放。
 
 ## 生成
 
@@ -22,7 +22,7 @@
 | 用途 | 文件 |
 | --- | --- |
 | README 与文档 | `src/assets/image/logo.png`（1024px） |
-| 侧栏品牌图 | `src/pages/_layout.tsx` 内联无底板 SVG（基于 `design/logo/clash-seal-mark.svg`，`brand-icon@*.png` 仅保留静态备份） |
+| 标题栏品牌图 | `src/components/layout/brand-mark.tsx` 内联无底板 SVG（基于 `design/logo/clash-seal-mark.svg`，`brand-icon@*.png` 仅保留静态备份） |
 | 浏览器图标 | `src/assets/image/logo.ico` |
 | Windows 应用、安装器与快捷方式 | `src-tauri/icons/icon.ico` |
 | macOS 应用 | `src-tauri/icons/icon.icns` |

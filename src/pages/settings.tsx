@@ -1,11 +1,5 @@
 import { SearchRounded } from '@mui/icons-material'
-import {
-  Box,
-  ButtonBase,
-  InputAdornment,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { Box, InputAdornment, TextField, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -50,12 +44,13 @@ const SettingPage = () => {
         <Box className="settings-nav">
           <div
             role="tablist"
-            className="settings-tabs"
+            className="choices"
             aria-label={text('设置分类', 'Settings categories')}
           >
             {tabs.map(([value, label]) => (
-              <ButtonBase
+              <button
                 key={value}
+                type="button"
                 role="tab"
                 id={`settings-${value}`}
                 aria-selected={value === category}
@@ -74,7 +69,7 @@ const SettingPage = () => {
                 }}
               >
                 {label}
-              </ButtonBase>
+              </button>
             ))}
           </div>
           <TextField

@@ -4,13 +4,18 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useClash } from '@/hooks/use-clash'
+import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useDisplayedMixedPort } from '@/hooks/use-displayed-mixed-port'
+import { useMemoryData } from '@/hooks/use-memory-data'
+import { useVerge } from '@/hooks/use-verge'
+import { useVisibility } from '@/hooks/use-visibility'
 import {
   useClashConfigData,
   useRulesData,
   useSystemData,
   useUptimeData,
 } from '@/providers/app-data-context'
+import parseTraffic from '@/utils/parse-traffic'
 
 import { EnhancedCard } from './enhanced-card'
 
@@ -22,12 +27,35 @@ const formatUptime = (uptimeMs: number) => {
   return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
 }
 
+const CoreMemory = () => {
+  const text = useDesktopText()
+  const visible = useVisibility()
+  const {
+    response: { data },
+  } = useMemoryData({ enabled: visible })
+  return (
+    <>
+      <Divider />
+      <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+        <Typography variant="body2" color="text.secondary">
+          {text('内核内存', 'Core memory')}
+        </Typography>
+        <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+          {data?.inuse ? parseTraffic(data.inuse).join(' ') : '-'}
+        </Typography>
+      </Stack>
+    </>
+  )
+}
+
 export const ClashInfoCard = () => {
   const { t } = useTranslation()
   const { version: clashVersion } = useClash()
   const { clashConfig } = useClashConfigData()
   const displayedMixedPort = useDisplayedMixedPort()
   const { rules } = useRulesData()
+  const { verge } = useVerge()
+  const showMemory = verge?.enable_memory_usage ?? true
   const { uptime } = useUptimeData()
   const { systemProxyAddress } = useSystemData()
 
@@ -84,6 +112,7 @@ export const ClashInfoCard = () => {
             {rules.length}
           </Typography>
         </Stack>
+        {showMemory && <CoreMemory />}
       </Stack>
     )
   }, [
@@ -93,6 +122,7 @@ export const ClashInfoCard = () => {
     t,
     formattedUptime,
     rules.length,
+    showMemory,
     systemProxyAddress,
   ])
 

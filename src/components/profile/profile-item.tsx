@@ -633,10 +633,7 @@ const ProfileItemBase = (props: ProfileItemProps) => {
   })
 
   return (
-    <Box
-      ref={setElement}
-      sx={{ position: 'relative', borderRadius: 'var(--radius-card)' }}
-    >
+    <Box ref={setElement} sx={{ position: 'relative', borderRadius: 1 }}>
       <ProfileBox
         aria-selected={selected}
         onClick={(e) => {
@@ -744,12 +741,8 @@ const ProfileItemBase = (props: ProfileItemProps) => {
                 variant="caption"
                 sx={{
                   flexShrink: 0,
-                  fontSize: 11,
-                  lineHeight: '20px',
-                  px: 0.75,
-                  borderRadius: '6px',
-                  color: 'var(--md-primary)',
-                  backgroundColor: 'var(--md-primary-container)',
+                  fontWeight: 600,
+                  color: 'var(--accent)',
                 }}
               >
                 {text('正在使用', 'Active subscription')}
@@ -891,8 +884,7 @@ const ProfileItemBase = (props: ProfileItemProps) => {
             value={progress}
             sx={{
               mt: 1.25,
-              height: 4,
-              borderRadius: 2,
+              height: 3,
               bgcolor: 'var(--track)',
             }}
           />

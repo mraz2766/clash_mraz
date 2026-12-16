@@ -236,9 +236,6 @@
           "memoryUsage": "메모리 사용량",
           "proxyGroupIcon": "프록시 그룹 아이콘",
           "toastPosition": "토스트 위치",
-          "hoverNavigator": "호버 점프 내비게이터",
-          "hoverNavigatorDelay": "호버 점프 내비게이터 지연",
-          "collapseNavBar": "내비게이션 바 접기",
           "trayIcon": "트레이 아이콘",
           "proxyGroupsDisplayMode": "Proxy Groups Display Mode",
           "showOutboundModesInline": "Show Outbound Modes Inline",
@@ -246,12 +243,7 @@
           "systemProxyTrayIcon": "시스템 프록시 트레이 아이콘",
           "tunTrayIcon": "TUN 트레이 아이콘",
           "enableTrayIcon": "트레이 아이콘 사용",
-          "enableTraySpeed": "트레이 속도 표시 사용",
-          "pauseRenderTrafficStatsOnBlur": "포커스를 잃으면 트래픽 통계 렌더링 일시 중지"
-        },
-        "tooltips": {
-          "hoverNavigator": "알파벳에 마우스를 올리면 해당 프록시 그룹으로 자동 스크롤합니다",
-          "hoverNavigatorDelay": "호버 시 자동 스크롤까지의 지연(밀리초)"
+          "enableTraySpeed": "트레이 속도 표시 사용"
         },
         "options": {
           "icon": {
@@ -408,7 +400,6 @@
         "autoCloseConnections": "연결 자동 종료",
         "autoCheckUpdate": "업데이트 자동 확인",
         "enableBuiltinEnhanced": "내장 향상 기능 사용",
-        "proxyLayoutColumns": "프록시 레이아웃 열 수",
         "autoLogClean": "로그 자동 정리",
         "autoDelayDetection": "자동 지연 감지",
         "autoDelayDetectionInterval": "자동 지연 감지 간격",
@@ -422,9 +413,6 @@
         "defaultLatencyTest": "HTTP 클라이언트 요청 테스트에만 사용되며 구성 파일에는 영향을 주지 않습니다"
       },
       "options": {
-        "proxyLayoutColumns": {
-          "auto": "자동"
-        },
         "autoLogClean": {
           "never": "정리 안 함",
           "retainDays": "{{n}}일 보관"

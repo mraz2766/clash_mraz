@@ -2,8 +2,7 @@
   "components": {
     "navigation": {
       "tabs": {
-        "home": "首頁",
-        "proxies": "代理",
+        "home": "出口",
         "profiles": "訂閱",
         "connections": "連線",
         "rules": "規則",
@@ -12,7 +11,6 @@
         "settings": "設定"
       },
       "menu": {
-        "reorderMode": "選單排序模式",
         "restoreDefaultOrder": "恢復預設排序",
         "unlock": "解鎖選單排序",
         "lock": "鎖定選單排序",

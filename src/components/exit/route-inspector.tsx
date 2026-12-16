@@ -12,6 +12,7 @@ import { useState } from 'react'
 
 import { useConnectionData } from '@/hooks/use-connection-data'
 import { useDesktopText } from '@/hooks/use-desktop-text'
+import { tidyNodeName } from '@/utils/node-region'
 
 import { normalizeHost, matchesHost } from './route-inspector-model'
 
@@ -97,7 +98,7 @@ export const RouteInspector = ({ open, onClose }: Props) => {
                 {item.metadata.host}
               </Typography>
               <Typography variant="body2">
-                {[...item.chains].reverse().join(' → ')}
+                {[...item.chains].reverse().map(tidyNodeName).join(' → ')}
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 {text('匹配规则', 'Matched rule')}: {item.rule}{' '}

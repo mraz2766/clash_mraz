@@ -2,8 +2,7 @@
   "components": {
     "navigation": {
       "tabs": {
-        "home": "Hogar",
-        "proxies": "Proxies",
+        "home": "Salida",
         "profiles": "Perfiles",
         "connections": "Conexiones",
         "rules": "Normas",
@@ -12,7 +11,6 @@
         "settings": "Ajustes"
       },
       "menu": {
-        "reorderMode": "Menu reorder mode",
         "restoreDefaultOrder": "Restore default order",
         "unlock": "Unlock menu order",
         "lock": "Lock menu order",

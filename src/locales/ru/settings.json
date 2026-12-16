@@ -236,9 +236,6 @@
           "memoryUsage": "Использование памяти",
           "proxyGroupIcon": "Значок группы прокси",
           "toastPosition": "Расположение уведомлений",
-          "hoverNavigator": "Навигация по алфавиту при наведении",
-          "hoverNavigatorDelay": "Задержка навигации при наведении",
-          "collapseNavBar": "Свернуть панель навигации",
           "trayIcon": "Значок в трее",
           "proxyGroupsDisplayMode": "Режим отображения групп прокси",
           "showOutboundModesInline": "Показывать режимы исходящих соединений в строку",
@@ -246,12 +243,7 @@
           "systemProxyTrayIcon": "Значок системного прокси в трее",
           "tunTrayIcon": "Значок TUN в трее",
           "enableTrayIcon": "Показывать значок в трее",
-          "enableTraySpeed": "Показывать скорость в трее",
-          "pauseRenderTrafficStatsOnBlur": "При потере фокуса приостанавливать отрисовку статистики трафика"
-        },
-        "tooltips": {
-          "hoverNavigator": "Автоматически прокручивает к группе прокси при наведении на буквы",
-          "hoverNavigatorDelay": "Задержка перед прокруткой при наведении (в миллисекундах)"
+          "enableTraySpeed": "Показывать скорость в трее"
         },
         "options": {
           "icon": {
@@ -408,7 +400,6 @@
         "autoCloseConnections": "Автоматическое закрытие соединений",
         "autoCheckUpdate": "Автоматическая проверка обновлений",
         "enableBuiltinEnhanced": "Включить встроенные улучшения",
-        "proxyLayoutColumns": "Количество столбцов в макете прокси",
         "autoLogClean": "Автоматическая очистка логов",
         "autoDelayDetection": "Автоматическое измерение задержки",
         "autoDelayDetectionInterval": "Интервал автоматического измерения задержки",
@@ -422,9 +413,6 @@
         "defaultLatencyTest": "Используется только для тестирования HTTP-запросов клиента и не влияет на файл конфигурации"
       },
       "options": {
-        "proxyLayoutColumns": {
-          "auto": "Автоколонки"
-        },
         "autoLogClean": {
           "never": "Никогда не очищать",
           "retainDays": "Хранить {{n}} дней"

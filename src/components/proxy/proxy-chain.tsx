@@ -15,12 +15,10 @@ import {
   WarningRounded,
 } from '@mui/icons-material'
 import {
-  Alert,
   Box,
   Button,
   Chip,
   IconButton,
-  Paper,
   Typography,
   keyframes,
   useTheme,
@@ -50,6 +48,7 @@ import {
   selectRuleChainMembers,
 } from '@/types/proxy-view'
 import { debugLog } from '@/utils/debug'
+import { tidyNodeName } from '@/utils/node-region'
 
 import { rebindProxyChainItems, type ProxyChainItem } from './proxy-chain-model'
 
@@ -141,12 +140,6 @@ const ChainCard = ({
       ? t('proxies.page.chain.exitNode')
       : undefined
 
-  const roleColor = isFirst
-    ? theme.palette.success.main
-    : isLast
-      ? theme.palette.warning.main
-      : undefined
-
   return (
     <Box
       sx={{
@@ -154,11 +147,8 @@ const ChainCard = ({
         display: 'flex',
         alignItems: 'center',
         p: 1,
-        backgroundColor: theme.palette.background.default,
         borderRadius: 1,
-        border: roleColor
-          ? `1.5px solid ${roleColor}`
-          : `1px solid ${theme.palette.divider}`,
+        border: `1px solid ${theme.palette.divider}`,
         opacity: proxy.recordId === undefined ? 0.55 : undefined,
         transition: 'box-shadow 0.2s, background-color 0.2s',
         boxShadow: isDropping
@@ -180,21 +170,11 @@ const ChainCard = ({
       </Box>
 
       {roleLabel ? (
-        <Chip
-          label={roleLabel}
-          size="small"
-          sx={{
-            mr: 1,
-            fontWeight: 700,
-            color: '#fff',
-            backgroundColor: roleColor,
-          }}
-        />
+        <Chip label={roleLabel} size="small" sx={{ mr: 1 }} />
       ) : (
         <Chip
           label={`${index + 1}`}
           size="small"
-          color="primary"
           sx={{ mr: 1, minWidth: 32 }}
         />
       )}
@@ -209,7 +189,7 @@ const ChainCard = ({
           whiteSpace: 'nowrap',
         }}
       >
-        {proxy.name}
+        {tidyNodeName(proxy.name)}
       </Typography>
 
       {proxy.type && (
@@ -562,15 +542,7 @@ export const ProxyChain = ({
   }, [chainConfigData, onUpdateChain])
 
   return (
-    <Paper
-      elevation={1}
-      sx={{
-        height: '100%',
-        p: 2,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
+    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
       <Box
         sx={{
           display: 'flex',
@@ -625,7 +597,7 @@ export const ProxyChain = ({
                   (mode === 'global' && proxyView?.global === null) ||
                   (mode !== 'global' && !selectedGroup)))
             }
-            color={isConnected ? 'error' : 'success'}
+            color={isConnected ? 'error' : 'primary'}
             sx={{
               minWidth: 90,
             }}
@@ -644,14 +616,11 @@ export const ProxyChain = ({
         </Box>
       </Box>
 
-      <Alert
-        severity={currentProxyChain.length === 1 ? 'warning' : 'info'}
-        sx={{ mb: 2 }}
-      >
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         {currentProxyChain.length === 1
           ? t('proxies.page.chain.minimumNodesHint')
           : t('proxies.page.chain.instruction')}
-      </Alert>
+      </Typography>
 
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {currentProxyChain.length === 0 ? (
@@ -671,7 +640,7 @@ export const ProxyChain = ({
             sensors={[chainPointerSensor, KeyboardSensor]}
             onDragEnd={handleDragEnd}
           >
-            <Box sx={{ borderRadius: 1, minHeight: 60, p: 1 }}>
+            <Box sx={{ borderRadius: 1, minHeight: 60 }}>
               {currentProxyChain.map((proxy, index) => (
                 <SortableProxyChainItem
                   key={proxy.id}
@@ -690,6 +659,6 @@ export const ProxyChain = ({
           </DragDropProvider>
         )}
       </Box>
-    </Paper>
+    </Box>
   )
 }

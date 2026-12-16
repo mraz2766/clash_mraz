@@ -35,7 +35,7 @@ pub const WINDOW_INITIAL_SCRIPT: &str = r##"
         } catch (error) {
             console.warn("[Tauri] 读取初始主题颜色失败:", error);
         }
-        return { darkBg: "#101114", lightBg: "#F1F2F5" };
+        return { darkBg: "#17181A", lightBg: "#F7F7F5" };
     })();
 
     const prefersDark = (() => {

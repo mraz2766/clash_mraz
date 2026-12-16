@@ -8,16 +8,13 @@ export const ProfileBox = styled(Box)(({ 'aria-selected': selected }) => ({
   padding: '14px 18px',
   boxSizing: 'border-box',
   width: '100%',
-  background: 'var(--surface-card-bg)',
-  borderRadius: 'var(--radius-card)',
+  borderRadius: 4,
   color: 'var(--md-text-secondary)',
   boxShadow: selected
-    ? 'var(--shadow-card), 0 0 0 1.5px var(--accent)'
-    : 'var(--shadow-card), 0 0 0 1px var(--surface-card-border)',
-  transition: 'box-shadow var(--md-motion-fast)',
-  '&:hover': selected
-    ? undefined
-    : { boxShadow: 'var(--shadow-card), 0 0 0 1px var(--md-outline)' },
+    ? 'inset 0 0 0 2px var(--accent)'
+    : 'inset 0 0 0 1px var(--md-outline-soft)',
+  transition: 'background-color var(--md-motion-fast)',
+  '&:hover': { backgroundColor: 'var(--md-hover)' },
   '& h2': {
     color: 'var(--md-text-primary)',
     fontWeight: 600,

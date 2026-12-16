@@ -1,9 +1,4 @@
-// Shared surfaces and controls used by every page.
-.surface-card {
-  background: var(--surface-card-bg);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card), 0 0 0 1px var(--surface-card-border);
-}
+// Shared controls used by every page.
 
 // A status dot. The colour is the only thing that changes.
 .status-dot {
@@ -15,59 +10,25 @@
   background: var(--md-text-muted);
 }
 
-.usage-track {
-  height: 4px;
-  margin: 8px 0 6px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--track);
-  > span { display: block; height: 100%; border-radius: 2px; }
-}
-
-// Pill segmented control: a recessed track with one filled option.
-.workspace-segmented.MuiToggleButtonGroup-root {
-  flex: none;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--track);
-  .MuiToggleButton-root {
-    min-width: 0;
-    height: 28px;
-    margin: 0;
-    padding: 0 14px;
-    border: 0;
-    border-radius: var(--radius-pill) !important;
-    background: transparent;
-    color: var(--md-text-secondary);
-    font-size: 13px;
-    font-weight: 400;
-    text-transform: none;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    transition: background-color var(--md-motion-fast), color var(--md-motion-fast);
-    &:hover { background: var(--md-hover); color: var(--md-text-primary); }
-    &.Mui-selected, &.Mui-selected:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-  }
-}
-
-.settings-tabs {
+// One of a few choices: text, the chosen one underlined.
+.choices {
   flex: none;
   display: flex;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--track);
-  .MuiButtonBase-root {
-    height: 28px;
-    padding: 0 15px;
-    border-radius: var(--radius-pill);
-    font-size: 13px;
-    color: var(--md-text-secondary);
-    transition: background-color var(--md-motion-fast), color var(--md-motion-fast);
-    &:hover { background: var(--md-hover); color: var(--md-text-primary); }
-    &[data-active] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  flex-wrap: wrap;
+  gap: 0 18px;
+  > button {
+    min-height: 30px;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    color: var(--md-text-muted);
+    &:hover { color: var(--md-text-primary); }
+    &:disabled { opacity: .7; }
+    &[aria-pressed='true'], &[data-active] { font-weight: 600; color: var(--md-text-primary); border-color: var(--accent); }
   }
 }
-.settings-layout { display: flex; flex-direction: column; max-width: 760px; }
+.board-controls .choices > button { margin-top: 4px; }
+
+.settings-layout { display: flex; flex-direction: column; max-width: 720px; }
 .settings-nav {
   position: sticky;
   top: -4px;
@@ -75,39 +36,31 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 10px 28px;
   padding: 4px 0 10px;
-  background: var(--md-bg);
+  background: var(--canvas);
   .MuiTextField-root { flex: 1 1 160px; }
 }
-// Each settings section is one raised card under its own heading.
+// Sections are lists of hairline rows under a plain heading.
 .settings-results {
   > .MuiList-root {
-    position: relative;
-    margin-top: 44px;
-    padding: 2px 0;
-    background: var(--surface-card-bg);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card), 0 0 0 1px var(--surface-card-border);
+    margin-top: 26px;
+    padding: 0;
     > .MuiListSubheader-root {
-      position: absolute;
-      top: -28px;
-      left: 4px;
-      padding: 0;
+      padding: 0 0 6px;
       background: transparent;
       font-size: 14px;
       font-weight: 600;
       line-height: 22px;
       color: var(--md-text-primary);
     }
-    > .MuiListItem-root { min-height: 48px; padding-left: 18px; padding-right: 18px; }
-    > .MuiListItem-root + .MuiListItem-root { border-top: 1px solid var(--md-outline-soft); }
+    > .MuiListItem-root { min-height: 48px; border-top: 1px solid var(--md-outline-soft); }
   }
-  > .MuiList-root:first-of-type { margin-top: 34px; }
+  > .MuiList-root:first-of-type { margin-top: 14px; }
   .MuiListItemText-root { min-width: 0; margin-right: 16px; }
   &:has(> .MuiList-root) > .settings-empty { display: none; }
 }
-.settings-empty { text-align: center; padding: 40px 16px; }
+.settings-empty { padding: 40px 0; }
 
 // Ctrl+K command palette.
 .command-palette-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .18); }
@@ -115,8 +68,8 @@
 .command-palette {
   position: absolute; top: 14vh; left: 50%; width: min(560px, calc(100vw - 48px)); margin-left: calc(min(560px, calc(100vw - 48px)) / -2);
   display: flex; flex-direction: column; max-height: 70vh;
-  background: var(--surface-card-bg); color: var(--md-text-primary);
-  border: 1px solid var(--surface-card-border); border-radius: var(--radius-shell);
+  background: var(--md-surface); color: var(--md-text-primary);
+  border: 1px solid var(--md-outline-soft); border-radius: 8px;
   box-shadow: var(--shadow-floating);
   overflow: hidden;
 }
@@ -136,6 +89,6 @@
 .command-palette-icon { display: flex; color: var(--md-text-secondary); .MuiSvgIcon-root { font-size: 18px; } }
 .command-palette-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .command-palette-detail { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--md-text-secondary); font-size: 12px; }
-.command-palette-check { font-size: 16px !important; color: var(--md-primary); }
+.command-palette-check { font-size: 16px !important; color: var(--accent); }
 .command-palette-empty { padding: 24px; text-align: center; font-size: 13px !important; color: var(--md-text-secondary); }
 .command-palette-footer { padding: 8px 16px; border-top: 1px solid var(--md-outline-soft); font-size: 12px; color: var(--md-text-secondary); }

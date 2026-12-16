@@ -8,7 +8,7 @@ interface Props {
   onChange?: (value: ThemeStyle) => void
 }
 
-// Colour gives every page its own accent; Classic keeps one throughout.
+// Colour takes its hue from the exit's region; Classic stays in ink.
 export const ThemeStyleSwitch = ({ value, onChange }: Props) => {
   const text = useDesktopText()
   return (

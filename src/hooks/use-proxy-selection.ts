@@ -42,6 +42,8 @@ interface ProxySelectionOptions {
   onSuccess?: () => void
   onError?: (error: any) => void
   enableConnectionCleanup?: boolean
+  /** Skip the success notice where the page already shows the result. */
+  quiet?: boolean
 }
 
 interface ProxyChangeRequest {
@@ -59,7 +61,7 @@ export const useProxySelection = (options: ProxySelectionOptions = {}) => {
   const pendingRequestRef = useRef<ProxyChangeRequest | null>(null)
   const isProcessingRef = useRef(false)
 
-  const { onSuccess, onError, enableConnectionCleanup = true } = options
+  const { onSuccess, onError, enableConnectionCleanup = true, quiet } = options
 
   const autoCloseConnection = verge?.auto_close_connection ?? false
 
@@ -107,6 +109,7 @@ export const useProxySelection = (options: ProxySelectionOptions = {}) => {
         ) {
           void cleanupConnections(groupName, previousProxy)
         }
+        if (quiet && !isFixedProxy) return
         const zh = i18n.language.startsWith('zh')
         showNotice.success(
           isFixedProxy
@@ -133,6 +136,7 @@ export const useProxySelection = (options: ProxySelectionOptions = {}) => {
       enableConnectionCleanup,
       onError,
       onSuccess,
+      quiet,
       recordSelection,
       syncTraySelection,
     ],

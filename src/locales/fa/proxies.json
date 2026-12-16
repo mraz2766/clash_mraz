@@ -19,24 +19,15 @@
         "update": "به‌روزرسانی"
       }
     },
-    "rules": {
-      "title": "Proxy Rules",
-      "select": "Select Rules"
-    },
     "labels": {
-      "proxyCount": "Proxy Count",
-      "delayCheckReset": "بررسی تأخیر برای لغو ثابت",
-      "nodeCount": "{{count}} نود"
+      "proxyCount": "Proxy Count"
     },
     "tooltips": {
-      "locate": "موقعیت",
       "delayCheck": "بررسی تأخیر",
       "sortDefault": "مرتب‌سازی بر اساس پیش‌فرض",
       "sortDelay": "مرتب‌سازی بر اساس تأخیر",
       "sortName": "مرتب‌سازی بر اساس نام",
       "delayCheckUrl": "آدرس بررسی تأخیر",
-      "showBasic": "پراکسی پایه",
-      "showDetail": "جزئیات پراکسی",
       "filter": "فیلتر"
     },
     "placeholders": {
@@ -80,11 +71,7 @@
       "entryNode": "ورودی",
       "exitNode": "خروجی"
     },
-    "messages": {
-      "directMode": "حالت مستقیم"
-    },
     "title": {
-      "default": "گروه‌های پراکسی",
       "chainMode": "Proxy Chain Mode"
     }
   },

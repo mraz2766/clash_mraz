@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { BaseDialog, DialogRef } from '@/components/base'
 import { EditorViewer } from '@/components/profile/editor-viewer'
 import { useVerge } from '@/hooks/use-verge'
-import { palettes, resolveThemeStyle } from '@/pages/_theme'
+import { palettes } from '@/pages/_theme'
 import { showNotice } from '@/services/notice-service'
 
 export function ThemeViewer(props: { ref?: React.Ref<DialogRef> }) {
@@ -70,7 +70,13 @@ export function ThemeViewer(props: { ref?: React.Ref<DialogRef> }) {
 
   const { palette } = useTheme()
 
-  const dt = palettes[resolveThemeStyle(verge?.theme_style)][palette.mode]
+  const neutral = palettes[palette.mode]
+  // Without a colour of its own the accent follows the exit.
+  const dt = {
+    ...neutral,
+    primary_color: neutral.primary_text,
+    secondary_color: neutral.muted,
+  }
 
   type ThemeKey = keyof typeof theme & keyof typeof dt
 

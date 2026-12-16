@@ -26,7 +26,7 @@ export const GROUP_KEY_SEPARATOR = '\n'
 
 const hashKey = (name: string, group: string) => `${group ?? ''}::${name}`
 
-export interface DelayUpdate {
+interface DelayUpdate {
   delay: number
   elapsed?: number
   updatedAt: number

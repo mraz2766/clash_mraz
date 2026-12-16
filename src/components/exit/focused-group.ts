@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
-// The group the proxies page shows. It lives outside the page because the
-// context panel lists the groups on every page.
-const STORAGE_KEY = 'proxy-focused-group'
+// The group the exit page shows. It lives outside the page because the stage
+// in the title bar follows it everywhere.
+const STORAGE_KEY = 'exit-group'
 const listeners = new Set<() => void>()
 let focused = localStorage.getItem(STORAGE_KEY) ?? ''
 

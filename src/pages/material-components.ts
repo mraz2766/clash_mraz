@@ -9,26 +9,26 @@ export const materialComponents: Components<Theme> = {
     defaultProps: { disableElevation: true },
     styleOverrides: {
       root: {
-        borderRadius: 'var(--radius-pill)',
+        borderRadius: 4,
         minHeight: 32,
-        paddingInline: 16,
-        fontSize: 12.5,
+        paddingInline: 13,
+        fontSize: 14,
+        lineHeight: 1.45,
         textTransform: 'none',
         fontWeight: 600,
         transition:
           'background-color var(--md-motion-fast), color var(--md-motion-fast), border-color var(--md-motion-fast), opacity var(--md-motion-fast)',
       },
-      // Secondary actions are raised neutral pills; the accent is for one
-      // primary action per page.
+      // Secondary actions are outlined in ink; the accent is for one primary
+      // action per page.
       outlined: ({ ownerState }) =>
         ownerState.color === 'primary' || ownerState.color === 'inherit'
           ? {
-              backgroundColor: 'var(--md-surface)',
               color: 'var(--md-text-primary)',
-              borderColor: 'var(--md-outline)',
+              borderColor: 'var(--md-text-muted)',
               '&:hover': {
                 backgroundColor: 'var(--md-hover)',
-                borderColor: 'var(--md-outline)',
+                borderColor: 'var(--md-text-muted)',
               },
               '&.Mui-disabled': {
                 color: 'var(--md-text-muted)',
@@ -59,7 +59,7 @@ export const materialComponents: Components<Theme> = {
   MuiIconButton: {
     styleOverrides: {
       root: {
-        borderRadius: 'var(--radius-pill)',
+        borderRadius: 4,
         transition:
           'background-color var(--md-motion-fast), color var(--md-motion-fast)',
       },
@@ -70,7 +70,7 @@ export const materialComponents: Components<Theme> = {
       root: { backgroundImage: 'none' },
       outlined: {
         borderColor: 'var(--md-outline-soft)',
-        borderRadius: 'var(--radius-card)',
+        borderRadius: 4,
       },
     },
   },
@@ -78,11 +78,10 @@ export const materialComponents: Components<Theme> = {
     defaultProps: { variant: 'outlined' },
     styleOverrides: {
       root: {
-        borderRadius: 'var(--radius-card)',
-        backgroundColor: 'var(--surface-card-bg)',
+        borderRadius: 4,
+        backgroundColor: 'transparent',
         backgroundImage: 'none',
-        borderColor: 'var(--surface-card-border)',
-        boxShadow: 'var(--shadow-card)',
+        borderColor: 'var(--md-outline-soft)',
       },
     },
   },
@@ -90,7 +89,6 @@ export const materialComponents: Components<Theme> = {
     styleOverrides: {
       root: {
         borderRadius: 'var(--radius-control)',
-        backgroundColor: 'var(--md-surface)',
       },
       notchedOutline: { borderColor: 'var(--md-outline)' },
     },
@@ -99,7 +97,7 @@ export const materialComponents: Components<Theme> = {
     styleOverrides: {
       root: {
         height: 22,
-        borderRadius: 'var(--radius-sm)',
+        borderRadius: 4,
         fontSize: 12,
         fontWeight: 500,
       },
@@ -113,7 +111,7 @@ export const materialComponents: Components<Theme> = {
     defaultProps: { slots: { transition: DesktopTransition } },
     styleOverrides: {
       paper: {
-        borderRadius: 'var(--radius-shell)',
+        borderRadius: 8,
         backgroundColor: 'var(--md-surface)',
         backgroundImage: 'none',
         border: '1px solid var(--md-outline-soft)',
@@ -136,7 +134,7 @@ export const materialComponents: Components<Theme> = {
     },
     styleOverrides: {
       paper: {
-        borderRadius: 'var(--radius-lg)',
+        borderRadius: 8,
         backgroundImage: 'none',
         border: '1px solid var(--md-outline-soft)',
         boxShadow: 'var(--shadow-floating)',
@@ -146,10 +144,10 @@ export const materialComponents: Components<Theme> = {
   MuiMenuItem: {
     styleOverrides: {
       root: {
-        fontSize: 13,
-        minHeight: 30,
+        fontSize: 14,
+        minHeight: 32,
         margin: '0 4px',
-        borderRadius: 'var(--radius-sm)',
+        borderRadius: 4,
       },
     },
   },
@@ -162,7 +160,7 @@ export const materialComponents: Components<Theme> = {
   MuiSnackbarContent: {
     styleOverrides: {
       root: {
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 4,
         fontSize: 13,
         boxShadow: 'var(--shadow-floating)',
       },
@@ -203,7 +201,7 @@ export const materialComponents: Components<Theme> = {
   },
   MuiLinearProgress: {
     styleOverrides: {
-      root: { borderRadius: 2, backgroundColor: 'var(--track)' },
+      root: { borderRadius: 0, backgroundColor: 'var(--track)' },
     },
   },
   MuiCollapse: { defaultProps: { timeout: desktopMotion.standard } },

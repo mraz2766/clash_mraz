@@ -35,7 +35,7 @@ export function readGroupTestUrl(profile: string, group: string) {
 export const DEFAULT_STATE: HeadState = {
   open: false,
   showType: true,
-  sortType: 0,
+  sortType: 1,
   filterText: '',
   filterMatchCase: false,
   filterMatchWholeWord: false,

@@ -2,8 +2,7 @@
   "components": {
     "navigation": {
       "tabs": {
-        "home": "Home",
-        "proxies": "Proksi",
+        "home": "Exit",
         "profiles": "Profil",
         "connections": "Koneksi",
         "rules": "Aturan",
@@ -12,7 +11,6 @@
         "settings": "Pengaturan"
       },
       "menu": {
-        "reorderMode": "Menu reorder mode",
         "restoreDefaultOrder": "Restore default order",
         "unlock": "Unlock menu order",
         "lock": "Lock menu order",

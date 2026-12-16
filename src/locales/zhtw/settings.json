@@ -236,9 +236,6 @@
           "memoryUsage": "內核佔用",
           "proxyGroupIcon": "代理組圖示",
           "toastPosition": "通知位置",
-          "hoverNavigator": "懸浮跳轉導航",
-          "hoverNavigatorDelay": "懸浮跳轉導航延遲",
-          "collapseNavBar": "收起導覽列",
           "trayIcon": "系統匣圖示",
           "proxyGroupsDisplayMode": "系統匣代理組顯示模式",
           "showOutboundModesInline": "將出站模式顯示在系統匣一級選單",
@@ -246,12 +243,7 @@
           "systemProxyTrayIcon": "系統代理系統匣圖示",
           "tunTrayIcon": "虛擬網路介面卡模式系統匣圖示",
           "enableTrayIcon": "啟用系統匣圖示",
-          "enableTraySpeed": "啟用系統匣速率",
-          "pauseRenderTrafficStatsOnBlur": "失去焦點時暫停渲染流量統計"
-        },
-        "tooltips": {
-          "hoverNavigator": "滑鼠懸停在字母上時自動捲動到對應代理組",
-          "hoverNavigatorDelay": "滑鼠懸停後觸發自動跳轉前等待的毫秒數"
+          "enableTraySpeed": "啟用系統匣速率"
         },
         "options": {
           "icon": {
@@ -408,7 +400,6 @@
         "autoCloseConnections": "自動關閉連線",
         "autoCheckUpdate": "自動檢查更新",
         "enableBuiltinEnhanced": "內建增強功能",
-        "proxyLayoutColumns": "代理頁面欄數",
         "autoLogClean": "自動清理日誌",
         "autoDelayDetection": "自動延遲偵測",
         "autoDelayDetectionInterval": "自動延遲偵測間隔",
@@ -422,9 +413,6 @@
         "defaultLatencyTest": "僅用於 HTTP 客戶端請求測試，不會對配置檔案產生影響"
       },
       "options": {
-        "proxyLayoutColumns": {
-          "auto": "自動欄數"
-        },
         "autoLogClean": {
           "never": "不清理",
           "retainDays": "保留 {{n}} 天"

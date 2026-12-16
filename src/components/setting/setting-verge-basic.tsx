@@ -144,8 +144,8 @@ const SettingVergeBasic = ({ onError }: Props) => {
         category="appearance"
         label={text('界面风格', 'Interface style')}
         secondary={text(
-          '彩色按页面换色，经典只用一种强调色',
-          'Colour tints each page, Classic keeps one accent',
+          '彩色跟随出口所在地区换色，经典只用黑白灰',
+          'Colour follows the region of the exit; Classic stays in black and white',
         )}
       >
         <GuardState
@@ -229,7 +229,13 @@ const SettingVergeBasic = ({ onError }: Props) => {
         label={t('settings.components.verge.basic.fields.startPage')}
       >
         <GuardState
-          value={start_page ?? '/'}
+          value={
+            Object.values(navigationItems).some(
+              ({ path }) => path === start_page,
+            )
+              ? start_page
+              : '/'
+          }
           onCatch={onError}
           onFormat={(e: any) => e.target.value}
           onChange={(e) => onChangeData({ start_page: e })}

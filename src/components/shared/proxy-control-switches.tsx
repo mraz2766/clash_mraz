@@ -16,9 +16,9 @@ import { TunViewer } from '@/components/setting/mods/tun-viewer'
 import { useServiceUninstaller } from '@/hooks/use-service-uninstaller'
 import { useSystemProxyState } from '@/hooks/use-system-proxy-state'
 import { useSystemState } from '@/hooks/use-system-state'
+import { useToggleTun } from '@/hooks/use-toggle-tun'
 import { useVerge } from '@/hooks/use-verge'
 import { showNotice } from '@/services/notice-service'
-import { requestService } from '@/services/service-request'
 
 interface ProxySwitchProps {
   category?: 'network'
@@ -89,63 +89,20 @@ const SwitchRow = ({
   }
 
   if (variant === 'compact') {
-    // Bare label and toggle, used side by side in the home header.
+    // Label and state on the left open the settings, the knob switches.
     return (
-      <Box
-        className="home-toggle"
-        sx={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 1.75,
-          opacity: disabled ? 0.6 : 1,
-        }}
-      >
-        <Box
-          component="button"
-          type="button"
-          title={infoTitle}
-          onClick={onInfoClick}
-          sx={{
-            all: 'unset',
-            cursor: 'pointer',
-            textAlign: 'left',
-            minWidth: 0,
-            '&:hover .switch-label': { color: 'text.primary' },
-            '&:focus-visible': {
-              outline: '2px solid var(--accent-ring)',
-              outlineOffset: 2,
-              borderRadius: 'var(--radius-xs)',
-            },
-          }}
-        >
-          <Typography
-            className="switch-label"
-            noWrap
-            sx={{
-              fontSize: 13,
-              fontWeight: 600,
-              lineHeight: 1.45,
-              color: 'text.primary',
-            }}
-          >
-            {label}
-          </Typography>
-          {subtitle && (
-            <Typography
-              noWrap
-              sx={{
-                fontSize: 12,
-                lineHeight: 1.45,
-                color: warn ? 'warning.main' : 'var(--md-text-muted)',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {subtitle}
-            </Typography>
-          )}
-        </Box>
-        <Switch disabled={disabled} checked={checked} onChange={handleChange} />
-      </Box>
+      <div className="home-toggle" data-disabled={disabled || undefined}>
+        <button type="button" title={infoTitle} onClick={onInfoClick}>
+          <b>{label}</b>
+          <span data-warn={warn || undefined}>{subtitle}</span>
+        </button>
+        <Switch
+          disabled={disabled}
+          checked={checked}
+          onChange={handleChange}
+          slotProps={{ input: { 'aria-label': label } }}
+        />
+      </div>
     )
   }
 
@@ -212,13 +169,10 @@ const ProxyControlSwitches = ({
   const isZh = (i18n?.resolvedLanguage ?? i18n?.language ?? 'zh').startsWith(
     'zh',
   )
-  const { verge, mutateVerge, patchVerge } = useVerge()
+  const { verge } = useVerge()
   const { uninstallServiceAndStartSidecar } = useServiceUninstaller()
-  const {
-    indicator: systemProxyIndicator,
-    toggleSystemProxy,
-    invalidateProxyState,
-  } = useSystemProxyState()
+  const { indicator: systemProxyIndicator, toggleSystemProxy } =
+    useSystemProxyState()
   const { runState, isTunModeAvailable } = useSystemState()
   // Offer to uninstall only a service that is actually there and working.
   const isServiceInstallReady = runState.serviceUsable
@@ -226,24 +180,13 @@ const ProxyControlSwitches = ({
   const sysproxyRef = useRef<DialogRef>(null)
   const tunRef = useRef<DialogRef>(null)
 
-  const { enable_tun_mode, enable_proxy_guard, verge_mixed_port } = verge ?? {}
+  const { enable_tun_mode, proxy_host, verge_mixed_port } = verge ?? {}
   const mixedPort = verge_mixed_port ?? 6789
 
   // Cached Run State may still say NotRunning during startup. The backend waits
   // for initial startup and validates live readiness before enabling the proxy.
 
-  const handleTunToggle = async (value: boolean) => {
-    if (value && !isTunModeAvailable) {
-      requestService({
-        reason: 'tunNeedsService',
-        restore: { enable_tun_mode: value },
-      })
-      return false
-    }
-    mutateVerge({ ...verge, enable_tun_mode: value }, false)
-    await patchVerge({ enable_tun_mode: value })
-    void invalidateProxyState?.()
-  }
+  const toggleTun = useToggleTun()
 
   const onUninstallService = useLockFn(async () => {
     try {
@@ -258,34 +201,16 @@ const ProxyControlSwitches = ({
   const isTunMode = label === t('settings.sections.system.toggles.tunMode')
   const tunActive = Boolean(enable_tun_mode && isTunModeAvailable)
 
+  const text = (zh: string, en: string) => (isZh ? zh : en)
+  const off = text('已关闭', 'Off')
   const sysproxySubtitle = systemProxyIndicator
-    ? isZh
-      ? `127.0.0.1:${mixedPort}${enable_proxy_guard ? ' · 守护中' : ''}`
-      : `127.0.0.1:${mixedPort}${enable_proxy_guard ? ' · Guarded' : ''}`
-    : isZh
-      ? '日常代理未开启'
-      : 'Standby'
-
-  const tunSubtitle =
-    variant === 'compact'
-      ? !isTunModeAvailable
-        ? isZh
-          ? '需要安装服务'
-          : 'Service required'
-        : tunActive
-          ? isZh
-            ? '已接管全部流量'
-            : 'Capturing all traffic'
-          : isZh
-            ? '接管全部流量'
-            : 'Capture all traffic'
-      : tunActive
-        ? isZh
-          ? 'Wintun mixed · 接管全系统'
-          : 'Wintun mixed · Active'
-        : isZh
-          ? '未开启 · 适合高兼容流量'
-          : 'Standby'
+    ? `${proxy_host || '127.0.0.1'}:${mixedPort}`
+    : off
+  const tunSubtitle = !isTunModeAvailable
+    ? text('需要安装服务', 'Needs the service')
+    : tunActive
+      ? text('全部应用', 'All apps')
+      : off
 
   return (
     <Box
@@ -315,7 +240,7 @@ const ProxyControlSwitches = ({
           active={tunActive}
           infoTitle={t('settings.sections.proxyControl.tooltips.tunMode')}
           onInfoClick={() => tunRef.current?.open()}
-          onToggle={handleTunToggle}
+          onToggle={toggleTun}
           onError={onError}
           highlight={tunActive}
           warn={!isTunModeAvailable}

@@ -24,8 +24,7 @@ const Item = styled('div')(({ theme: { palette } }) => ({
   },
   '& .data': { color: palette.text.primary, overflowWrap: 'anywhere' },
   '& .highlight': {
-    backgroundColor:
-      'color-mix(in srgb, var(--latency-medium) 38%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--md-warning) 30%, transparent)',
     borderRadius: 2,
   },
 }))

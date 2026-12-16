@@ -19,24 +19,15 @@
         "update": "Perbarui"
       }
     },
-    "rules": {
-      "title": "Proxy Rules",
-      "select": "Select Rules"
-    },
     "labels": {
-      "proxyCount": "Proxy Count",
-      "delayCheckReset": "Periksa keterlambatan untuk membatalkan tetap",
-      "nodeCount": "{{count}} node"
+      "proxyCount": "Proxy Count"
     },
     "tooltips": {
-      "locate": "Lokasi",
       "delayCheck": "Periksa Keterlambatan",
       "sortDefault": "Urutkan secara default",
       "sortDelay": "Urutkan berdasarkan keterlambatan",
       "sortName": "Urutkan berdasarkan nama",
       "delayCheckUrl": "URL Periksa Keterlambatan",
-      "showBasic": "Dasar Proksi",
-      "showDetail": "Detail Proksi",
       "filter": "Filter"
     },
     "placeholders": {
@@ -80,11 +71,7 @@
       "entryNode": "Masuk",
       "exitNode": "Keluar"
     },
-    "messages": {
-      "directMode": "Mode Langsung"
-    },
     "title": {
-      "default": "Grup Proksi",
       "chainMode": "Proxy Chain Mode"
     }
   },

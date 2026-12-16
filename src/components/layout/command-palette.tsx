@@ -25,6 +25,7 @@ import { useProfiles } from '@/hooks/use-profiles'
 import { useProxySelection } from '@/hooks/use-proxy-selection'
 import { useSystemProxyState } from '@/hooks/use-system-proxy-state'
 import { useSystemState } from '@/hooks/use-system-state'
+import { useToggleTun } from '@/hooks/use-toggle-tun'
 import { useVerge } from '@/hooks/use-verge'
 import { easeOut, springs } from '@/lib/motion'
 import { navItems } from '@/pages/_navigation'
@@ -35,7 +36,6 @@ import {
 } from '@/providers/app-data-context'
 import { patchClashMode } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
-import { requestService } from '@/services/service-request'
 
 // Manually switchable groups, matching the proxies page.
 const SWITCHABLE_GROUPS = new Set(['Selector', 'URLTest', 'Fallback'])
@@ -71,12 +71,9 @@ export default function CommandPalette({ onClose }: Props) {
   const { refreshProxy, refreshClashConfig } = useAppRefreshers()
   const { changeProxy } = useProxySelection({ onSuccess: refreshProxy })
   const { profiles, patchProfiles } = useProfiles()
-  const { verge, mutateVerge, patchVerge } = useVerge()
-  const {
-    indicator: systemProxyOn,
-    toggleSystemProxy,
-    invalidateProxyState,
-  } = useSystemProxyState()
+  const { verge } = useVerge()
+  const toggleTun = useToggleTun()
+  const { indicator: systemProxyOn, toggleSystemProxy } = useSystemProxyState()
   const { isTunModeAvailable } = useSystemState()
   const tunOn = Boolean(verge?.enable_tun_mode && isTunModeAvailable)
 
@@ -96,21 +93,8 @@ export default function CommandPalette({ onClose }: Props) {
       }
     },
     toggleTun: async () => {
-      const next = !tunOn
-      if (next && !isTunModeAvailable) {
-        requestService({
-          reason: 'tunNeedsService',
-          restore: { enable_tun_mode: next },
-        })
-        return
-      }
       try {
-        mutateVerge(
-          (prev) => (prev ? { ...prev, enable_tun_mode: next } : prev),
-          false,
-        )
-        await patchVerge({ enable_tun_mode: next })
-        void invalidateProxyState?.()
+        await toggleTun(!tunOn)
       } catch (error) {
         showNotice.error(error)
       }

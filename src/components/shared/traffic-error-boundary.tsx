@@ -20,7 +20,7 @@ interface State {
   showDetails: boolean
 }
 
-export class TrafficErrorBoundary extends Component<Props, State> {
+class TrafficErrorBoundary extends Component<Props, State> {
   private retryCount = 0
   private maxRetries = 3
 

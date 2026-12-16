@@ -236,9 +236,6 @@
           "memoryUsage": "内核占用",
           "proxyGroupIcon": "代理组图标",
           "toastPosition": "通知位置",
-          "hoverNavigator": "悬浮跳转导航",
-          "hoverNavigatorDelay": "悬浮跳转导航延迟",
-          "collapseNavBar": "收起导航栏",
           "trayIcon": "托盘图标",
           "proxyGroupsDisplayMode": "托盘代理组显示模式",
           "showOutboundModesInline": "将出站模式显示在托盘一级菜单",
@@ -246,12 +243,7 @@
           "systemProxyTrayIcon": "系统代理托盘图标",
           "tunTrayIcon": "TUN 模式托盘图标",
           "enableTrayIcon": "启用托盘图标",
-          "enableTraySpeed": "启用托盘速率",
-          "pauseRenderTrafficStatsOnBlur": "失去焦点时暂停渲染流量统计"
-        },
-        "tooltips": {
-          "hoverNavigator": "鼠标悬停在字母上时自动滚动到对应代理组",
-          "hoverNavigatorDelay": "鼠标悬停后触发自动跳转前等待的毫秒数"
+          "enableTraySpeed": "启用托盘速率"
         },
         "options": {
           "icon": {
@@ -408,7 +400,6 @@
         "autoCloseConnections": "自动关闭连接",
         "autoCheckUpdate": "自动检查更新",
         "enableBuiltinEnhanced": "内置增强功能",
-        "proxyLayoutColumns": "代理页布局列数",
         "autoLogClean": "自动清理日志",
         "autoDelayDetection": "自动延迟检测",
         "autoDelayDetectionInterval": "自动延迟检测间隔",
@@ -422,9 +413,6 @@
         "defaultLatencyTest": "仅用于 HTTP 客户端请求测试，不会对配置文件产生影响"
       },
       "options": {
-        "proxyLayoutColumns": {
-          "auto": "自动列数"
-        },
         "autoLogClean": {
           "never": "不清理",
           "retainDays": "保留 {{n}} 天"

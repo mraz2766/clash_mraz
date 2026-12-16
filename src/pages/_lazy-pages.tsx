@@ -2,7 +2,6 @@ import { lazy } from 'react'
 
 import { pageLoaders } from './_page-loaders'
 
-export const ProxyPage = lazy(pageLoaders.proxies)
 export const ProfilePage = lazy(pageLoaders.profiles)
 export const ConnectionsPage = lazy(pageLoaders.connections)
 export const RulesPage = lazy(pageLoaders.rules)

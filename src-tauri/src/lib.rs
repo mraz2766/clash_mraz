@@ -108,6 +108,10 @@ mod app_init {
     /// Setup window state management
     pub fn setup_window_state(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         logging!(info, Type::Setup, "初始化窗口状态管理...");
+        #[cfg(target_os = "windows")]
+        if let Err(error) = adopt_merged_title_bar(app) {
+            logging!(warn, Type::Setup, "迁移窗口状态失败，使用默认窗口大小: {}", error);
+        }
         let window_state_plugin = tauri_plugin_window_state::Builder::new()
             .with_filename(files::WINDOW_STATE)
             .with_state_flags(tauri_plugin_window_state::StateFlags::default())
@@ -116,9 +120,36 @@ mod app_init {
         Ok(())
     }
 
+    /// Carry the saved size and position over once, without the system title bar
+    /// every earlier window was saved with. The setting can bring it back.
+    #[cfg(target_os = "windows")]
+    fn adopt_merged_title_bar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+        let dir = app.path().app_config_dir()?;
+        let target = dir.join(files::WINDOW_STATE);
+        let legacy = dir.join(files::LEGACY_WINDOW_STATE);
+        if target.exists() || !legacy.exists() {
+            return Ok(());
+        }
+        std::fs::write(target, without_title_bar(&std::fs::read(legacy)?)?)?;
+        Ok(())
+    }
+
+    /// The saved states with `decorated` off for every window.
+    #[cfg(any(target_os = "windows", test))]
+    pub(super) fn without_title_bar(states: &[u8]) -> serde_json::Result<Vec<u8>> {
+        let mut states: serde_json::Value = serde_json::from_slice(states)?;
+        if let Some(windows) = states.as_object_mut() {
+            for state in windows.values_mut().filter_map(serde_json::Value::as_object_mut) {
+                state.insert("decorated".into(), false.into());
+            }
+        }
+        serde_json::to_vec_pretty(&states)
+    }
+
     pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
         tauri::generate_handler![
             cmd::set_window_logo_visible,
+            cmd::set_caption_region,
             tauri_plugin_clash_verge_sysinfo::commands::get_system_info,
             tauri_plugin_clash_verge_sysinfo::commands::get_app_uptime,
             tauri_plugin_clash_verge_sysinfo::commands::app_is_admin,
@@ -544,5 +575,21 @@ mod startup_tests {
 
         assert_eq!(action, StartupAction::ExitFailure);
         assert!(reported.get());
+    }
+}
+
+#[cfg(test)]
+mod window_state_tests {
+    use super::app_init::without_title_bar;
+
+    #[test]
+    fn keeps_the_window_but_drops_its_title_bar() -> serde_json::Result<()> {
+        let saved = br#"{"main":{"width":1500,"height":900,"x":40,"y":20,"maximized":true,"decorated":true}}"#;
+        let state: serde_json::Value = serde_json::from_slice(&without_title_bar(saved)?)?;
+        assert_eq!(state["main"]["decorated"], false);
+        assert_eq!(state["main"]["width"], 1500);
+        assert_eq!(state["main"]["maximized"], true);
+        assert!(without_title_bar(b"not json").is_err());
+        Ok(())
     }
 }

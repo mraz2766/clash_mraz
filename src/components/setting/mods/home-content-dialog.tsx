@@ -23,7 +23,6 @@ const fields = [
   ['network', 'network'],
   ['mode', 'proxyMode'],
   ['traffic', 'traffic'],
-  ['proxy', 'currentProxy'],
   ['profile', 'profile'],
   ['test', 'tests'],
   ['ip', 'ip'],
@@ -60,7 +59,7 @@ export const HomeContentDialog = ({ onClose }: { onClose: () => void }) => {
       maxWidth="xs"
       fullWidth
       aria-labelledby="home-content-title"
-      slotProps={{ paper: { sx: { borderRadius: '14px', maxWidth: 400 } } }}
+      slotProps={{ paper: { sx: { maxWidth: 400 } } }}
     >
       <DialogTitle
         id="home-content-title"

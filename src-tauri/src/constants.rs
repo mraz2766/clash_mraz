@@ -52,7 +52,14 @@ pub mod files {
     pub const RUNTIME_CONFIG: &str = "clash-verge.yaml";
     pub const CHECK_CONFIG: &str = "clash-verge-check.yaml";
     pub const DNS_CONFIG: &str = "dns_config.yaml";
+    /// Saved windows remember whether they had a title bar. On Windows the bar is
+    /// now part of the page, so the old file is read once and then left behind.
+    #[cfg(target_os = "windows")]
+    pub const WINDOW_STATE: &str = "window_state_merged.json";
+    #[cfg(not(target_os = "windows"))]
     pub const WINDOW_STATE: &str = "window_state.json";
+    #[cfg(target_os = "windows")]
+    pub const LEGACY_WINDOW_STATE: &str = "window_state.json";
 }
 
 pub mod tun {

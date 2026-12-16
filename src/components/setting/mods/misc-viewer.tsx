@@ -32,7 +32,6 @@ export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
     autoCloseConnection: true,
     autoCheckUpdate: true,
     enableBuiltinEnhanced: true,
-    proxyLayoutColumn: 1,
     enableAutoDelayDetection: false,
     autoDelayDetectionIntervalMinutes: 5,
     defaultLatencyTest: '',
@@ -50,7 +49,6 @@ export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
         autoCloseConnection: verge?.auto_close_connection ?? true,
         autoCheckUpdate: verge?.auto_check_update ?? true,
         enableBuiltinEnhanced: verge?.enable_builtin_enhanced ?? true,
-        proxyLayoutColumn: verge?.proxy_layout_column || 1,
         enableAutoDelayDetection: verge?.enable_auto_delay_detection ?? false,
         autoDelayDetectionIntervalMinutes:
           verge?.auto_delay_detection_interval_minutes ?? 5,
@@ -73,7 +71,6 @@ export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
         auto_close_connection: values.autoCloseConnection,
         auto_check_update: values.autoCheckUpdate,
         enable_builtin_enhanced: values.enableBuiltinEnhanced,
-        proxy_layout_column: values.proxyLayoutColumn,
         enable_auto_delay_detection: values.enableAutoDelayDetection,
         auto_delay_detection_interval_minutes:
           values.autoDelayDetectionIntervalMinutes,
@@ -235,32 +232,6 @@ export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
             }
             sx={{ marginLeft: 'auto' }}
           />
-        </ListItem>
-
-        <ListItem sx={{ padding: '5px 2px' }}>
-          <ListItemText
-            primary={t('settings.modals.misc.fields.proxyLayoutColumns')}
-          />
-          <Select
-            size="small"
-            sx={{ width: 160, '> div': { py: '7.5px' } }}
-            value={values.proxyLayoutColumn}
-            onChange={(e) =>
-              setValues((v) => ({
-                ...v,
-                proxyLayoutColumn: e.target.value as number,
-              }))
-            }
-          >
-            <MenuItem value={6} key={6}>
-              {t('settings.modals.misc.options.proxyLayoutColumns.auto')}
-            </MenuItem>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <MenuItem value={i} key={i}>
-                {i}
-              </MenuItem>
-            ))}
-          </Select>
         </ListItem>
 
         <ListItem sx={{ padding: '5px 2px' }}>

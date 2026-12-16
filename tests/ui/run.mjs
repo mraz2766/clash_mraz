@@ -43,21 +43,46 @@ await page.route('http://127.0.0.1:3000/**', async (route) => {
 await page.route(/https?:\/\/(?!127\.0\.0\.1:3000\/)/, (route) => route.abort())
 const navigate = async (route = '/', theme = 'light', style = 'color') => {
   await page.goto(`http://127.0.0.1:3000${route}?theme=${theme}&style=${style}`)
-  await page.locator('.page-panel .base-page').waitFor()
+  await page
+    .locator('.page-panel :is(.base-page, .exit-board)')
+    .first()
+    .waitFor()
   await page
     .locator('#initial-loading-overlay[data-hidden="true"]')
     .waitFor({ state: 'attached' })
 }
-// The search pill sits in the middle of the bar, so click its empty corner.
-const clearFocus = () =>
-  page.locator('.shell-bar').click({ position: { x: 120, y: 6 } })
+const clearFocus = () => page.locator('.title-gap').click()
 try {
   await navigate()
   assert.equal(await page.locator('.brand-icon').count(), 1)
   await page.waitForFunction(() => window.__uiNativeLogo === true)
-  // Home: the exit group is chosen from a quiet text menu.
-  await page.locator('.home-exit').waitFor()
-  await page.locator('.home-exit button[aria-haspopup="menu"]').click()
+  // The window has one bar: pages, settings and Windows caption buttons.
+  assert.deepEqual(await page.locator('.title-tab').allInnerTexts(), [
+    '出口',
+    '订阅',
+    '连接',
+    '规则',
+    '日志',
+    '解锁',
+  ])
+  assert.equal(await page.locator('.title-tab[aria-disabled]').count(), 0)
+  assert.equal(await page.locator('.caption-buttons button').count(), 3)
+  // The native maximise region matches the drawn button, for snap layouts.
+  const maximize = await page
+    .getByRole('button', { name: '最大化', exact: true })
+    .boundingBox()
+  await page.waitForFunction(() => window.__uiCaption)
+  const region = await page.evaluate(() => window.__uiCaption)
+  assert.equal(region.x, Math.round(maximize.x))
+  assert.equal(region.width, Math.round(maximize.width))
+  // The exit group is chosen from its title.
+  const stage = page.locator('.stage')
+  const stageName = page.locator('.stage-name')
+  await page.waitForFunction(
+    () => document.querySelector('.stage-name')?.textContent === '日本 3',
+  )
+  assert.match(await stage.innerText(), /52\s*毫秒/)
+  await page.locator('.title-menu').click()
   await page.getByRole('menuitem', { name: 'AI 服务', exact: true }).waitFor()
   await page.screenshot({ path: path.join(output, 'home-group-menu.png') })
   await page.keyboard.press('Escape')
@@ -89,7 +114,12 @@ try {
     await page.evaluate(() => window.__uiCalls.includes('get_system_info')),
     false,
   )
-  await page.getByRole('button', { name: '查出口', exact: true }).click()
+  const more = page.getByRole('button', { name: '更多操作', exact: true })
+  const openRouteCheck = async () => {
+    await more.click()
+    await page.getByRole('menuitem', { name: '查网站走哪个出口' }).click()
+  }
+  await openRouteCheck()
   await page.getByRole('textbox', { name: '网站域名' }).fill('missing.example')
   await page.getByRole('button', { name: '查看', exact: true }).click()
   assert.match(await page.getByRole('dialog').innerText(), /没有记录不代表直连/)
@@ -120,19 +150,16 @@ try {
       window.__uiFixture.verge.theme_style === 'classic' &&
       document.documentElement.dataset.style === 'classic',
   )
-  await page.waitForTimeout(400)
-  const classicAccent = await pageAccent()
-  await clearFocus()
-  await page.keyboard.press('Control+2')
-  await page.locator('.group-view').waitFor()
-  await page.waitForTimeout(400)
-  assert.equal(await pageAccent(), classicAccent)
-  await navigate('/proxies')
-  await page.waitForTimeout(400)
-  const proxiesAccent = await pageAccent()
+  // Classic is ink only; Colour takes the hue of the exit's region.
+  const hue = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--exit-hue')
+        .trim(),
+    )
+  assert.notEqual(await pageAccent(), await hue())
   await navigate('/settings')
-  await page.waitForTimeout(400)
-  assert.notEqual(await pageAccent(), proxiesAccent)
+  assert.equal(await pageAccent(), await hue())
   await page.getByRole('tab', { name: '外观', exact: true }).click()
   const logoSwitch = page.getByRole('switch', {
     name: '显示 Logo',
@@ -152,16 +179,13 @@ try {
   assert.equal(await page.locator('.brand-icon').count(), 1)
   await page.waitForFunction(() => window.__uiNativeLogo === true)
   await clearFocus()
-  await page.keyboard.press('Control+b')
-  await page.locator('.layout--nav-collapsed').waitFor()
-  // The collapsed rail keeps the seal mark.
-  assert.equal(await page.locator('.the-logo .brand-icon').count(), 1)
-  await page.keyboard.press('Control+b')
-  await page.locator('.the-logo').waitFor()
-  await clearFocus()
-  await page.keyboard.press('Control+1')
-  await page.locator('.home-kpis').waitFor()
-  assert.match(await page.locator('.home-kpis').innerText(), /本次流量/)
+  // Away from the exit page the stage folds into the bar and leads back.
+  assert.equal((await stage.boundingBox()).height, 40)
+  await page.locator('.stage-chip').click()
+  await page.locator('.exit-board').waitFor()
+  await page.waitForFunction(
+    () => document.querySelector('.stage').offsetHeight === innerHeight,
+  )
   // Check mode controls and native-independent keyboard behavior.
   // Scoped to the mode group: the "规则" nav item has the same name.
   const modeGroup = page.getByRole('group', { name: '代理模式卡', exact: true })
@@ -169,13 +193,16 @@ try {
   await page.waitForFunction(() => window.__uiFixture.config.mode === 'global')
   await modeGroup.getByRole('button', { name: '规则', exact: true }).click()
   await page.waitForFunction(() => window.__uiFixture.config.mode === 'rule')
-  await page.keyboard.press('Control+b')
+  // With both switches off nothing is taken over and the colour goes away.
+  const systemProxy = page.getByRole('switch', { name: '系统代理' })
+  await systemProxy.uncheck()
   await page.waitForFunction(
-    () => window.__uiFixture.verge.collapse_navbar === true,
+    () => document.querySelector('.stage-name')?.textContent === '未接管',
   )
-  await page.keyboard.press('Control+b')
+  assert.equal(await hue(), '')
+  await systemProxy.check()
   await page.waitForFunction(
-    () => window.__uiFixture.verge.collapse_navbar === false,
+    () => document.querySelector('.stage-name')?.textContent === '日本 3',
   )
   await page.locator('.diagnostics-toggle').click()
   await page.waitForFunction(() => window.__uiCalls.includes('get_system_info'))
@@ -187,72 +214,106 @@ try {
     localStorage.setItem('proxy-chain-mode-enabled', 'true'),
   )
   await navigate('/proxies')
-  const chain = page.getByRole('button', { name: '链式代理', exact: true })
-  assert.equal(await chain.getAttribute('aria-pressed'), 'false')
-  await chain.click()
-  await page.getByText('代理链配置', { exact: true }).waitFor()
-  await chain.click()
+  // The old node page leads to the exit page, outside the chain editor.
+  assert.equal(new URL(page.url()).pathname, '/')
+  const openChain = async () => {
+    await more.click()
+    await page.getByRole('menuitem', { name: '链式代理' }).click()
+    await page.getByText('代理链配置', { exact: true }).waitFor()
+  }
+  assert.equal(await page.locator('.chain-editor').count(), 0)
+  await openChain()
+  await page.getByRole('option', { name: /^首尔1，/ }).click()
+  await page.getByText('入口', { exact: true }).waitFor()
+  assert.equal(
+    await page.evaluate(() => window.__uiFixture.groups[0].now),
+    '日　本3',
+  )
+  await page.getByRole('button', { name: '退出链式代理' }).click()
+  await page.locator('.chain-editor').waitFor({ state: 'detached' })
   assert.equal(
     await page.evaluate(() =>
       window.__uiCalls.includes('update_proxy_chain_config_in_runtime'),
     ),
     false,
   )
-  await chain.click()
-  await page.getByText('代理链配置', { exact: true }).waitFor()
-  await navigate('/proxies')
-  assert.equal(await chain.getAttribute('aria-pressed'), 'false')
-  // The context panel opens one group at a time.
-  await page.getByRole('option', { name: /AI 服务/ }).click()
+  await openChain()
+  await navigate()
+  assert.equal(await page.locator('.chain-editor').count(), 0)
+  // A row of another group puts that group on the board and the stage.
+  const otherGroup = (name) =>
+    page.locator('button.board-row').filter({ hasText: name })
+  await otherGroup('AI 服务').click()
   await page.getByRole('group', { name: 'AI 服务', exact: true }).waitFor()
-  await page.getByRole('option', { name: /节点选择/ }).click()
+  assert.match(await stage.innerText(), /“AI 服务”的流量从这里出去/)
+  await otherGroup('节点选择').click()
   await page.getByRole('group', { name: '节点选择', exact: true }).waitFor()
   // The TCP nodes still work in this mixed group.
   await page.evaluate(() => {
     window.__uiTimeoutUdp = true
   })
-  await page.getByRole('button', { name: '测速全组', exact: true }).click()
-  await page.getByText(/2 个 UDP 节点.*重启光猫/).waitFor()
+  await page.getByRole('button', { name: '全部测速', exact: true }).click()
+  await page.getByText(/12 个 UDP 节点.*重启光猫/).waitFor()
   await page.evaluate(() => {
     window.__uiTimeoutUdp = false
   })
-  // The info button opens a node beside the list without switching to it.
-  await page.getByRole('button', { name: '查看详情 日本 · 东京' }).click()
   await page
-    .locator('.node-detail h2')
-    .getByText('日本 · 东京', { exact: true })
-    .waitFor()
+    .getByRole('button', { name: '全部测速', exact: true })
+    .click({ timeout: 20000 })
+  await page
+    .getByRole('button', { name: '全部测速', exact: true })
+    .waitFor({ timeout: 20000 })
+  // Right-click opens a node without switching to it.
+  const cell = (name) =>
+    page.getByRole('option', { name: new RegExp(`^${name}，`) })
+  await cell('日本1').click({ button: 'right' })
+  const card = page.getByRole('dialog', { name: '节点详情' })
+  await card.getByText('日本1', { exact: true }).waitFor()
   assert.equal(
     await page.evaluate(() => window.__uiFixture.groups[0].now),
-    '新加坡 · 日常',
+    '日　本3',
   )
-  const japan = page
-    .locator('[aria-pressed]')
-    .filter({ hasText: '日本 · 东京' })
-    .first()
-  await japan.click()
-  await page.getByRole('progressbar', { name: '切换中' }).waitFor()
-  await page.getByText('已切换至 日本 · 东京', { exact: true }).waitFor()
+  await page.keyboard.press('Escape')
+  await card.waitFor({ state: 'hidden' })
+  // A switch is outlined while the core works on it, then takes the colour.
+  const japanHue = await hue()
+  await cell('首尔1').click()
+  await page.locator('.cell[aria-busy="true"]').waitFor()
+  await page.waitForFunction(() => window.__uiFixture.groups[0].now === '首尔1')
   await page.waitForFunction(
-    () => window.__uiFixture.groups[0].now === '日本 · 东京',
+    () => document.querySelector('.stage-name')?.textContent === '首尔 1',
+  )
+  assert.equal(await cell('首尔1').getAttribute('aria-selected'), 'true')
+  assert.notEqual(await hue(), japanHue)
+  // Arrow keys walk the nodes, Enter switches.
+  await cell('首尔1').focus()
+  await page.keyboard.press('ArrowRight')
+  assert.match(
+    await page.evaluate(() => document.activeElement.ariaLabel),
+    /^首尔2，/,
+  )
+  await page.keyboard.press('ArrowDown')
+  assert.match(
+    await page.evaluate(() => document.activeElement.ariaLabel),
+    /^新加坡/,
   )
   await page.evaluate(() => {
     window.__uiFailSelection = true
   })
-  await page
-    .locator('[aria-pressed]')
-    .filter({ hasText: '香港 · 备用' })
-    .first()
-    .click()
+  await cell('香港1').click()
   await page.getByText('演示：节点切换失败', { exact: false }).waitFor()
-  assert.equal(await japan.getAttribute('aria-pressed'), 'true')
-  await page
-    .getByRole('button', { name: '更多操作', exact: true })
-    .first()
-    .click()
-  await page.getByRole('menu').waitFor()
-  await page.keyboard.press('Escape')
-  await page.getByRole('menu').waitFor({ state: 'hidden' })
+  assert.equal(await cell('首尔1').getAttribute('aria-selected'), 'true')
+  assert.equal(await stageName.innerText(), '首尔 1')
+  // Filtering keeps only matching nodes.
+  await page.getByRole('button', { name: '筛选', exact: true }).click()
+  await page.getByPlaceholder('节点名或协议').fill('洛杉矶')
+  await page.waitForFunction(
+    () => document.querySelectorAll('.cell').length === 1,
+  )
+  await page.getByRole('button', { name: '取消筛选', exact: true }).click()
+  await page.waitForFunction(
+    () => document.querySelectorAll('.cell').length > 20,
+  )
   // Command palette: search a node across groups and switch to it.
   await page.evaluate(() => {
     window.__uiFailSelection = false
@@ -261,11 +322,9 @@ try {
   await page.keyboard.press('Control+k')
   await page
     .getByRole('combobox', { name: '搜索命令', exact: true })
-    .fill('美国')
+    .fill('美国1')
   await page.keyboard.press('Enter')
-  await page.waitForFunction(
-    () => window.__uiFixture.groups[0].now === '美国 · 西部',
-  )
+  await page.waitForFunction(() => window.__uiFixture.groups[0].now === '美国1')
   // Closing every connection asks first; cancelling leaves them alone.
   await navigate('/connections')
   await page.getByRole('button', { name: '关闭全部', exact: true }).click()
@@ -308,7 +367,6 @@ try {
       await page.setViewportSize({ width, height: width === 800 ? 600 : 900 })
       for (const route of [
         '/',
-        '/proxies',
         '/profile',
         '/connections',
         '/rules',
@@ -340,7 +398,7 @@ try {
           await page.locator('.type[data-type="info"]').first().waitFor()
         if (route === '/')
           await page.waitForFunction(() =>
-            document.querySelector('.home-kpis')?.textContent.includes('40'),
+            document.querySelector('.stage-quota')?.textContent.includes('40'),
           )
         await page.screenshot({
           animations: 'disabled',
@@ -368,10 +426,10 @@ try {
     mobile: false,
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await navigate('/proxies', 'dark')
+  await navigate('/', 'dark')
   await page.screenshot({
     animations: 'disabled',
-    path: path.join(output, 'proxies-dark-hidpi.png'),
+    path: path.join(output, 'home-dark-hidpi.png'),
   })
   assert.equal(
     await page.evaluate(
@@ -386,8 +444,9 @@ try {
   for (const theme of ['light', 'dark']) {
     await navigate('/', theme)
     await page.waitForFunction(() =>
-      document.querySelector('.home-kpis')?.textContent.includes('40'),
+      document.querySelector('.stage-quota')?.textContent.includes('40'),
     )
+    await page.getByRole('button', { name: '全部测速' }).waitFor()
     await page.addStyleTag({
       content: '[data-development-only] { display:none !important; }',
     })
@@ -399,7 +458,7 @@ try {
   }
   await navigate('/', 'light', 'classic')
   await page.waitForFunction(() =>
-    document.querySelector('.home-kpis')?.textContent.includes('40'),
+    document.querySelector('.stage-quota')?.textContent.includes('40'),
   )
   await page.screenshot({
     animations: 'disabled',
@@ -414,23 +473,20 @@ try {
     path: path.join(root, 'docs/preview_settings.jpg'),
     quality: 90,
   })
-  await navigate('/proxies')
-  await page.getByRole('group', { name: '节点选择', exact: true }).waitFor()
+  await navigate('/connections')
+  await page.getByText('example.com:443', { exact: true }).first().waitFor()
   await page.screenshot({
     animations: 'disabled',
-    path: path.join(root, 'docs/preview_proxies.jpg'),
+    path: path.join(root, 'docs/preview_connections.jpg'),
     quality: 90,
   })
   await navigate()
-  await page.getByRole('button', { name: '查出口', exact: true }).click()
+  await openRouteCheck()
   await page.getByRole('textbox', { name: '网站域名' }).fill('example.com')
   await page.getByRole('button', { name: '查看', exact: true }).click()
-  await page
-    .getByRole('dialog')
-    .getByText('新加坡 · 日常', { exact: false })
-    .waitFor()
+  await page.getByRole('dialog').getByText(/日本3/).waitFor()
   await page.keyboard.press('Control+2')
-  assert.doesNotMatch(page.url(), /proxies/)
+  assert.doesNotMatch(page.url(), /profile/)
   await page.addStyleTag({
     content: '[data-development-only] { display:none !important; }',
   })
@@ -441,7 +497,7 @@ try {
   })
   assert.deepEqual(errors, [])
   console.log(
-    'UI checks passed; 64 route/style/theme/size screenshots:',
+    'UI checks passed; 56 route/style/theme/size screenshots:',
     output,
   )
 } catch (error) {
