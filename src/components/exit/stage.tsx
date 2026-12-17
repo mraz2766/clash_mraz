@@ -27,6 +27,7 @@ import parseTraffic from '@/utils/parse-traffic'
 import { describeSubscription } from '@/utils/subscription'
 
 import { useExit } from './exit-context'
+import { PrivacyWarning } from './privacy-warning'
 
 /** Width in half characters: one CJK character counts as two. */
 const textWidth = (value: string) =>
@@ -304,6 +305,7 @@ export const Stage = () => {
                   </div>
                 ))}
               </dl>
+              {!folded && !isDirect && <PrivacyWarning />}
             </>
           )}
         </div>

@@ -21,8 +21,6 @@ import {
 import { useI18n } from '@/hooks/use-i18n'
 import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
-import { useCoreDataStatus, useProxiesData } from '@/providers/app-data-context'
-import { ensureStartupPrivacyProbes } from '@/services/privacy-probe-store'
 import getSystem from '@/utils/get-system'
 
 import {
@@ -55,8 +53,6 @@ const Layout = () => {
   const { t } = useTranslation()
   const { theme } = useCustomTheme()
   const { verge, mutateVerge, patchVerge } = useVerge()
-  const { proxyView } = useProxiesData()
-  const { isCoreDataPending } = useCoreDataStatus()
   const { language } = verge ?? {}
   const { switchLanguage } = useI18n()
   const navigate = useNavigate()
@@ -149,11 +145,6 @@ const Layout = () => {
 
   useLayoutEvents(handleNotice)
   usePendingFailures()
-
-  useEffect(() => {
-    if (isCoreDataPending || !proxyView) return
-    ensureStartupPrivacyProbes()
-  }, [isCoreDataPending, proxyView])
 
   // Warm the lazy page chunks once startup work has settled.
   useEffect(() => {

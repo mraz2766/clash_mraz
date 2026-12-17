@@ -386,7 +386,8 @@ mockIPC(
         countryCode: 'JP',
         isp: 'Amazon.com, Inc.',
         isMainlandCn: false,
-        detail: '实测 0 泄露 · Japan',
+        resolvers: ['192.0.2.1'],
+        detail: '出口 IP · Japan',
       }
     if (command.startsWith('plugin:')) return null
     return null

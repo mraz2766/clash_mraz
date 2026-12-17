@@ -434,6 +434,7 @@ export interface PrivacyGuardStatus {
 }
 
 export interface DnsProbeResult {
+  resolvers: string[]
   ok: boolean
   ip: string | null
   country: string | null

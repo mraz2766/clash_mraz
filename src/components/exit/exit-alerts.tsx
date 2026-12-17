@@ -1,15 +1,11 @@
-import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useDesktopText } from '@/hooks/use-desktop-text'
 import { useProfiles } from '@/hooks/use-profiles'
-import { useToggleTun } from '@/hooks/use-toggle-tun'
 import { useUpdateProfile } from '@/hooks/use-update-profile'
-import { useVerge } from '@/hooks/use-verge'
-import { showNotice } from '@/services/notice-service'
 import {
   usePrivacyProbeStore,
-  webRtcExposes,
+  runPrivacyProbes,
 } from '@/services/privacy-probe-store'
 import { describeSubscription } from '@/utils/subscription'
 
@@ -31,61 +27,24 @@ interface Alert {
 export const ExitAlerts = () => {
   const text = useDesktopText()
   const navigate = useNavigate()
-  const { takenOver, tunOn, isDirect, mode } = useExit()
+  const { takenOver, isDirect } = useExit()
   const { current } = useProfiles()
   const { updating, update } = useUpdateProfile()
-  const toggleTun = useToggleTun()
-  const { verge } = useVerge()
-  const {
-    status,
-    dnsProbe,
-    webrtcProbe,
-    refreshPrivacyStatus,
-    runDnsAndExitIpProbe,
-  } = usePrivacyProbeStore()
-  const dnsSettings = verge?.enable_dns_settings
-  useEffect(() => {
-    void refreshPrivacyStatus()
-  }, [takenOver, tunOn, dnsSettings, mode, refreshPrivacyStatus])
-
+  const { dnsProbe } = usePrivacyProbeStore()
   const alerts: Alert[] = []
   const probed = dnsProbe.result
   const proxied = takenOver && !isDirect
   if (proxied && probed?.isMainlandCn && !dnsProbe.pending)
     alerts.push({
       key: 'mainland',
-      tone: 'error',
+      tone: 'warning',
       title: text('出口还在国内', 'The exit is still in mainland China'),
       note: text(
         `检测到的地址是 ${probed.ip ?? '未知'}，节点可能没有生效`,
         `The detected address is ${probed.ip ?? 'unknown'}; the node may not be working`,
       ),
       action: text('重新检测', 'Check again'),
-      run: () => void runDnsAndExitIpProbe(),
-    })
-  // The browser policy already keeps Chrome and Edge from showing it.
-  const guarded = status?.webrtcGuardEnabled && status.webrtcPolicyAligned
-  if (
-    proxied &&
-    !tunOn &&
-    !guarded &&
-    !webrtcProbe.pending &&
-    !dnsProbe.pending &&
-    webRtcExposes(webrtcProbe.publicIp, probed?.ip)
-  )
-    alerts.push({
-      key: 'webrtc',
-      tone: 'warning',
-      title: text(
-        '网页通话可能看到你的真实地址',
-        'Web calls may reveal your real address',
-      ),
-      note: text(
-        `WebRTC 检测到 ${webrtcProbe.publicIp}，和当前出口不同`,
-        `WebRTC shows ${webrtcProbe.publicIp}, which is not the exit`,
-      ),
-      action: text('开启虚拟网卡', 'Turn on TUN'),
-      run: () => void toggleTun(true).catch((error) => showNotice.error(error)),
+      run: () => runPrivacyProbes(),
     })
   const subscription = describeSubscription(current)
   if (current && subscription.level !== 'ok')

@@ -17,8 +17,7 @@ interface DnsProbeState {
 
 interface WebRtcProbeState {
   pending: boolean
-  /** The address a STUN server saw, or null when UDP did not get out. */
-  publicIp: string | null
+  addresses: string[]
   label: string | null
   tone: WebRtcTone | null
 }
@@ -32,23 +31,25 @@ interface PrivacyProbeSnapshot {
 let snapshot: PrivacyProbeSnapshot = {
   status: null,
   dnsProbe: { pending: false, result: null, error: null },
-  webrtcProbe: { pending: false, publicIp: null, label: null, tone: null },
+  webrtcProbe: { pending: false, addresses: [], label: null, tone: null },
 }
 
 const listeners = new Set<() => void>()
 const emit = () => {
-  listeners.forEach((listener) => listener())
+  for (const listener of listeners) listener()
 }
 
 let statusInFlight: Promise<PrivacyGuardStatus | null> | null = null
 let dnsInFlight: Promise<DnsProbeResult | null> | null = null
 let webrtcInFlight: Promise<WebRtcProbeState> | null = null
 
-let startupPrivacyProbed = false
+let generation = 0
 let startupSpeedTestRan = false
 let lastExitKey: string | null = null
 
 const isPrivateIpv4 = (ip: string) =>
+  /^127\./.test(ip) ||
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip) ||
   /^10\./.test(ip) ||
   /^192\.168\./.test(ip) ||
   /^169\.254\./.test(ip) ||
@@ -56,27 +57,33 @@ const isPrivateIpv4 = (ip: string) =>
 
 const isIpv6 = (ip: string) => ip.includes(':')
 
-/**
- * Whether web calls reveal an address other than the exit. Addresses of
- * different families cannot be compared, so those stay unreported.
- */
-export const webRtcExposes = (
-  publicIp: string | null | undefined,
-  exitIp: string | null | undefined,
-) =>
-  Boolean(
-    publicIp &&
-      exitIp &&
-      isIpv6(publicIp) === isIpv6(exitIp) &&
-      publicIp !== exitIp,
-  )
+const canonical = (ip: string) => {
+  if (!isIpv6(ip)) return ip
+  try {
+    return new URL(`http://[${ip}]`).hostname
+  } catch {
+    return null
+  }
+}
+
+export const compareWebRtc = (addresses: string[], exit?: string | null) => {
+  if (!exit || !canonical(exit) || !addresses.length)
+    return { kind: 'unknown' } as const
+  let unknown = false
+  for (const ip of addresses) {
+    if (isIpv6(ip) !== isIpv6(exit) || !canonical(ip)) unknown = true
+    else if (canonical(ip) !== canonical(exit))
+      return { kind: 'different', ip } as const
+  }
+  return unknown ? ({ kind: 'unknown' } as const) : ({ kind: 'match' } as const)
+}
 
 const executeWebRtcIceProbe = (
   timeoutMs = 3000,
 ): Promise<Omit<WebRtcProbeState, 'pending'>> =>
   new Promise((resolve) => {
     if (typeof RTCPeerConnection === 'undefined') {
-      resolve({ publicIp: null, label: 'WebRTC 不可用', tone: 'warning' })
+      resolve({ addresses: [], label: 'WebRTC 不可用', tone: 'warning' })
       return
     }
 
@@ -87,46 +94,46 @@ const executeWebRtcIceProbe = (
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
       })
     } catch {
-      resolve({ publicIp: null, label: 'UDP 已阻断 · 无泄露', tone: 'success' })
+      resolve({ addresses: [], label: '未获取到公网地址', tone: 'warning' })
       return
     }
 
     const hosts = new Set<string>()
-    const srflx = new Set<string>()
+    const publicAddresses = new Set<string>()
 
-    const finish = () => {
+    const finish = (complete = false) => {
       if (settled) return
       settled = true
       try {
         pc?.close()
       } catch {}
 
-      const publicIp = [...srflx][0] ?? null
+      const addresses = [...publicAddresses]
       const leakedLocal = [...hosts].filter((ip) => isPrivateIpv4(ip))
       if (leakedLocal.length > 0) {
         resolve({
-          publicIp,
+          addresses,
           label: `发现内网候选 ${leakedLocal[0]}`,
           tone: 'warning',
         })
         return
       }
-      if (publicIp) {
+      if (addresses.length) {
         resolve({
-          publicIp,
-          label: `实测无内网泄露 · ${publicIp}`,
-          tone: 'success',
+          addresses,
+          label: complete ? null : '探测未完成',
+          tone: complete ? null : 'warning',
         })
         return
       }
-      resolve({ publicIp: null, label: 'UDP 已阻断 · 无泄露', tone: 'success' })
+      resolve({ addresses: [], label: '未获取到公网地址', tone: 'warning' })
     }
 
-    const timer = window.setTimeout(finish, timeoutMs)
+    const timer = window.setTimeout(() => finish(), timeoutMs)
     pc.onicecandidate = (event) => {
       if (!event.candidate) {
         window.clearTimeout(timer)
-        finish()
+        finish(true)
         return
       }
       const line = event.candidate.candidate || ''
@@ -137,10 +144,13 @@ const executeWebRtcIceProbe = (
       if (match) {
         const addr = match[1]
         const typ = match[2].toLowerCase()
-        if (typ === 'host' && /^\d+\.\d+\.\d+\.\d+$/.test(addr)) {
+        if (isPrivateIpv4(addr)) {
           hosts.add(addr)
-        } else if (typ === 'srflx') {
-          srflx.add(addr)
+        } else if (
+          typ !== 'relay' &&
+          (/^\d+\.\d+\.\d+\.\d+$/.test(addr) || /^[23][\da-f]{3}:/i.test(addr))
+        ) {
+          publicAddresses.add(addr)
         }
       }
     }
@@ -162,8 +172,10 @@ const executeWebRtcIceProbe = (
 
 const refreshPrivacyStatus = async () => {
   if (statusInFlight) return statusInFlight
+  const id = generation
   statusInFlight = getPrivacyGuardStatus()
     .then((status) => {
+      if (generation !== id) return null
       snapshot = { ...snapshot, status }
       emit()
       return status
@@ -173,6 +185,7 @@ const refreshPrivacyStatus = async () => {
       return snapshot.status
     })
     .finally(() => {
+      if (generation !== id) return
       statusInFlight = null
     })
   return statusInFlight
@@ -180,11 +193,12 @@ const refreshPrivacyStatus = async () => {
 
 export const runDnsAndExitIpProbe = async () => {
   if (dnsInFlight) return dnsInFlight
+  const id = generation
   snapshot = {
     ...snapshot,
     dnsProbe: {
       pending: true,
-      result: snapshot.dnsProbe.result,
+      result: null,
       error: null,
     },
   }
@@ -192,6 +206,7 @@ export const runDnsAndExitIpProbe = async () => {
 
   dnsInFlight = probeDnsLeak()
     .then((result) => {
+      if (generation !== id) return null
       snapshot = {
         ...snapshot,
         dnsProbe: {
@@ -204,11 +219,12 @@ export const runDnsAndExitIpProbe = async () => {
       return result
     })
     .catch(() => {
+      if (generation !== id) return null
       snapshot = {
         ...snapshot,
         dnsProbe: {
           pending: false,
-          result: snapshot.dnsProbe.result,
+          result: null,
           error: '探测超时',
         },
       }
@@ -216,6 +232,7 @@ export const runDnsAndExitIpProbe = async () => {
       return null
     })
     .finally(() => {
+      if (generation !== id) return
       dnsInFlight = null
     })
   return dnsInFlight
@@ -223,6 +240,7 @@ export const runDnsAndExitIpProbe = async () => {
 
 const runWebRtcProbe = async () => {
   if (webrtcInFlight) return webrtcInFlight
+  const id = generation
   snapshot = {
     ...snapshot,
     webrtcProbe: { ...snapshot.webrtcProbe, pending: true },
@@ -232,6 +250,7 @@ const runWebRtcProbe = async () => {
   webrtcInFlight = executeWebRtcIceProbe()
     .then((res) => {
       const next: WebRtcProbeState = { pending: false, ...res }
+      if (generation !== id) return next
       snapshot = { ...snapshot, webrtcProbe: next }
       emit()
       return next
@@ -239,26 +258,49 @@ const runWebRtcProbe = async () => {
     .catch(() => {
       const next: WebRtcProbeState = {
         pending: false,
-        publicIp: null,
+        addresses: [],
         label: '探测失败',
         tone: 'warning',
       }
+      if (generation !== id) return next
       snapshot = { ...snapshot, webrtcProbe: next }
       emit()
       return next
     })
     .finally(() => {
+      if (generation !== id) return
       webrtcInFlight = null
     })
   return webrtcInFlight
 }
 
-export const ensureStartupPrivacyProbes = () => {
-  if (startupPrivacyProbed) return
-  startupPrivacyProbed = true
+export const runPrivacyProbes = () => {
   void refreshPrivacyStatus()
   void runDnsAndExitIpProbe()
   void runWebRtcProbe()
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined
+export const schedulePrivacyProbes = (key: string, force = false) => {
+  if (!force && lastExitKey === key) return
+  lastExitKey = key
+  generation++
+  clearTimeout(timer)
+  statusInFlight = null
+  dnsInFlight = null
+  webrtcInFlight = null
+  snapshot = {
+    status: null,
+    dnsProbe: { pending: Boolean(key), result: null, error: null },
+    webrtcProbe: {
+      pending: Boolean(key),
+      addresses: [],
+      label: null,
+      tone: null,
+    },
+  }
+  emit()
+  if (key) timer = setTimeout(runPrivacyProbes, 450)
 }
 
 export const hasRunStartupSpeedTest = () => startupSpeedTestRan
@@ -267,18 +309,12 @@ export const markStartupSpeedTestDone = () => {
   startupSpeedTestRan = true
 }
 
-export const getLastExitKey = () => lastExitKey
-
-export const setLastExitKey = (key: string) => {
-  lastExitKey = key
-}
-
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
 
-const getSnapshot = () => snapshot
+export const getSnapshot = () => snapshot
 
 export const usePrivacyProbeStore = () => ({
   ...useSyncExternalStore(subscribe, getSnapshot, getSnapshot),

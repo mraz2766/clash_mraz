@@ -125,6 +125,7 @@ pub struct PrivacyGuardStatus {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DnsProbeResult {
+    pub resolvers: Vec<std::net::IpAddr>,
     pub ok: bool,
     pub ip: Option<String>,
     pub country: Option<String>,
@@ -270,12 +271,17 @@ pub async fn get_privacy_guard_status() -> CmdResult<PrivacyGuardStatus> {
 
 async fn fetch_probe_json(client: &reqwest::Client, url: &str) -> Result<serde_json::Value, String> {
     let resp = client.get(url).send().await.map_err(|e| format!("探测请求失败: {e}"))?;
+    let resp = resp.error_for_status().map_err(|e| e.to_string())?;
     let body = resp.text().await.map_err(|e| format!("读取响应失败: {e}"))?;
     serde_json::from_str(&body).map_err(|e| format!("解析响应失败: {e}"))
 }
 
 fn build_probe_result(parsed: &serde_json::Value, is_fallback: bool) -> DnsProbeResult {
-    let ip = parsed.get("ip").and_then(serde_json::Value::as_str).map(str::to_owned);
+    let ip = parsed
+        .get("ip")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|ip| ip.parse::<std::net::IpAddr>().ok())
+        .map(|ip| ip.to_string());
     let country = parsed
         .get("country_name")
         .or_else(|| parsed.get("country"))
@@ -305,10 +311,11 @@ fn build_probe_result(parsed: &serde_json::Value, is_fallback: bool) -> DnsProbe
     } else if is_fallback {
         format!("出口 IP · {summary_loc} (备用源)")
     } else {
-        format!("实测 0 泄露 · {summary_loc}")
+        format!("出口 IP · {summary_loc}")
     };
 
     DnsProbeResult {
+        resolvers: Vec::new(),
         ok: ip.is_some(),
         ip,
         country,
@@ -316,6 +323,33 @@ fn build_probe_result(parsed: &serde_json::Value, is_fallback: bool) -> DnsProbe
         isp,
         is_mainland_cn,
         detail,
+    }
+}
+
+fn observed_resolvers(data: &serde_json::Value, session: &str) -> Vec<std::net::IpAddr> {
+    if data["session"].as_str() != Some(session) {
+        return Vec::new();
+    }
+    data["ip"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, hits)| hits.as_u64().is_some_and(|count| count > 0))
+        .filter_map(|(ip, _)| ip.parse().ok())
+        .collect()
+}
+
+// Sample the same route as the exit request. Never bypass the user's proxy to test DNS.
+async fn sample_resolvers(client: &reqwest::Client) -> Vec<std::net::IpAddr> {
+    let mut bytes = [0u8; 20];
+    if getrandom::fill(&mut bytes).is_err() {
+        return Vec::new();
+    };
+    let session: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    let url = format!("https://{session}-1.ipleak.net/dnsdetection/");
+    match fetch_probe_json(client, &url).await {
+        Ok(data) => observed_resolvers(&data, &session),
+        Err(_) => Vec::new(),
     }
 }
 
@@ -337,25 +371,41 @@ pub async fn probe_dns_leak() -> CmdResult<DnsProbeResult> {
     }
     let client = builder.build().stringify_err()?;
 
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(1_u128, |d| d.as_nanos());
-    let token = format!("cv{:x}", nanos);
-    let primary_url = format!("https://{token}.ipleak.net/json/");
+    let exit = async {
+        for (url, fallback) in [("https://ipleak.net/json/", false), ("https://api.ip.sb/geoip", true)] {
+            if let Ok(parsed) = fetch_probe_json(&client, url).await {
+                let result = build_probe_result(&parsed, fallback);
+                if result.ok {
+                    return result;
+                }
+            }
+        }
+        build_probe_result(&serde_json::Value::Null, false)
+    };
+    let (mut result, resolvers) = tokio::join!(exit, sample_resolvers(&client));
+    result.resolvers = resolvers;
+    if !result.ok {
+        result.detail = "未获取到出口 IP".to_owned();
+    }
+    Ok(result)
+}
 
-    match fetch_probe_json(&client, &primary_url).await {
-        Ok(parsed) => Ok(build_probe_result(&parsed, false)),
-        Err(primary_err) => match fetch_probe_json(&client, "https://api.ip.sb/geoip").await {
-            Ok(parsed) => Ok(build_probe_result(&parsed, true)),
-            Err(_) => Ok(DnsProbeResult {
-                ok: false,
-                ip: None,
-                country: None,
-                country_code: None,
-                isp: None,
-                is_mainland_cn: false,
-                detail: primary_err,
-            }),
-        },
+#[cfg(test)]
+mod privacy_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn resolver_evidence_is_session_scoped_and_independent_of_exit() {
+        let data = json!({"session":"abc", "ip":{"192.0.2.1":2,"bad":1,"::1":0}});
+        assert!(observed_resolvers(&data, "other").is_empty());
+        assert_eq!(
+            observed_resolvers(&data, "abc"),
+            vec!["192.0.2.1".parse::<std::net::IpAddr>().unwrap()]
+        );
+        let exit = build_probe_result(&json!({"ip":"192.0.2.1","country_code":"JP"}), false);
+        assert!(exit.resolvers.is_empty());
+        assert!(!exit.detail.contains("泄露"));
+        assert!(!build_probe_result(&json!({"ip":"invalid"}), true).ok);
     }
 }

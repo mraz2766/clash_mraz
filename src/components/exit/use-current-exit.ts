@@ -2,6 +2,7 @@ import { useLockFn } from 'ahooks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { readGroupTestUrl } from '@/components/proxy/use-head-state'
+import { useRuntimeConfig } from '@/hooks/use-clash'
 import { useGroupDelayCheck } from '@/hooks/use-group-delay-check'
 import { useGroupDelays } from '@/hooks/use-group-delays'
 import { useProfiles } from '@/hooks/use-profiles'
@@ -17,11 +18,9 @@ import {
 } from '@/providers/app-data-context'
 import delayManager from '@/services/delay'
 import {
-  getLastExitKey,
   hasRunStartupSpeedTest,
   markStartupSpeedTestDone,
-  runDnsAndExitIpProbe,
-  setLastExitKey,
+  schedulePrivacyProbes,
 } from '@/services/privacy-probe-store'
 import {
   findCurrentGroupMember,
@@ -216,21 +215,44 @@ export const useCurrentExit = () => {
     void testGroup(true)
   }, [testGroup, testable])
 
-  // Ask for the exit address again after the node or mode really changed.
-  const exitKey = proxyView
-    ? isDirect
-      ? 'direct'
-      : main?.now
-        ? `${mode}:${main.name}:${main.now}`
-        : ''
-    : ''
+  // Track the actual main route, even when inspecting another group.
+  const { data: runtime } = useRuntimeConfig()
+  const current = proxyView && main && findCurrentGroupMember(proxyView, main)
+  const route = proxyView && current && findLeaf(proxyView, current.member)
+  const exitKey =
+    !proxyView || isCoreDataPending
+      ? ''
+      : JSON.stringify([
+          mode,
+          currentProfile?.uid,
+          main?.name,
+          main?.now,
+          route?.kind === 'node' ? route.node.recordId : null,
+          tunOn,
+          systemProxyOn,
+          verge?.enable_dns_settings,
+          runtime?.dns,
+        ])
   useEffect(() => {
+    schedulePrivacyProbes(exitKey)
     if (!exitKey) return
-    const previous = getLastExitKey()
-    setLastExitKey(exitKey)
-    if (!previous || previous === exitKey) return
-    const timer = window.setTimeout(() => void runDnsAndExitIpProbe(), 450)
-    return () => window.clearTimeout(timer)
+    const refresh = () => schedulePrivacyProbes(exitKey, true)
+    const network = (
+      navigator as Navigator & { connection?: EventTarget & { type?: string } }
+    ).connection
+    // Bandwidth and RTT estimates also fire change events.
+    let type = network?.type
+    const onChange = () => {
+      if (type === network?.type) return
+      type = network?.type
+      refresh()
+    }
+    window.addEventListener('online', refresh)
+    network?.addEventListener('change', onChange)
+    return () => {
+      window.removeEventListener('online', refresh)
+      network?.removeEventListener('change', onChange)
+    }
   }, [exitKey])
 
   const runGroupTest = useCallback(() => void testGroup(), [testGroup])

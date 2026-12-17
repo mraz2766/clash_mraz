@@ -2,11 +2,10 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useDesktopText } from '@/hooks/use-desktop-text'
-import { useVerge } from '@/hooks/use-verge'
 import { useClashConfigData } from '@/providers/app-data-context'
 import {
   usePrivacyProbeStore,
-  webRtcExposes,
+  compareWebRtc,
 } from '@/services/privacy-probe-store'
 
 type Tone = 'success' | 'warning' | 'error' | 'idle'
@@ -23,7 +22,6 @@ interface Row {
 export const GuardRows = () => {
   const text = useDesktopText()
   const navigate = useNavigate()
-  const { verge } = useVerge()
   const { clashConfig } = useClashConfigData()
   const {
     status,
@@ -34,14 +32,11 @@ export const GuardRows = () => {
     runWebRtcProbe,
   } = usePrivacyProbeStore()
 
-  const tunFlag = verge?.enable_tun_mode
-  const sysproxyFlag = verge?.enable_system_proxy
-  const dnsFlag = verge?.enable_dns_settings
   const mode = clashConfig?.mode?.toLowerCase() || 'rule'
 
   useEffect(() => {
     void refreshPrivacyStatus()
-  }, [tunFlag, sysproxyFlag, dnsFlag, mode, refreshPrivacyStatus])
+  }, [refreshPrivacyStatus])
 
   const dnsReady =
     Boolean(status?.tunActive) &&
@@ -49,43 +44,38 @@ export const GuardRows = () => {
     Boolean(status?.proxyNameserversOnly) &&
     Boolean(status?.strictTunDns)
   const probed = dnsProbe.result
-  const [dnsValue, dnsTone, dnsDetail]: [string, Tone, string?] =
-    dnsProbe.pending
-      ? [text('探测中', 'Probing'), 'idle']
-      : probed
-        ? probed.ok && !probed.isMainlandCn
-          ? [text('实测 0 泄露', 'No leak found'), 'success', probed.detail]
-          : [text('可能泄露', 'Possible leak'), 'error', probed.detail]
-        : dnsProbe.error
-          ? [text('探测失败', 'Probe failed'), 'warning', dnsProbe.error]
-          : status == null
-            ? [text('读取中', 'Loading'), 'idle']
-            : dnsReady
-              ? [text('已就绪', 'Ready'), 'success']
-              : status.tunActive
-                ? [text('需检查配置', 'Check config'), 'warning']
-                : [text('未开虚拟网卡', 'TUN is off'), 'warning']
-
-  // A public address is only a leak when it is not the exit's own.
-  const { publicIp } = webrtcProbe
-  const [rtcValue, rtcTone]: [string, Tone] = webrtcProbe.pending
+  const resolvers = probed?.resolvers ?? []
+  const dnsDetail = resolvers.length
+    ? resolvers.join(', ')
+    : (dnsProbe.error ?? undefined)
+  const [dnsValue, dnsTone]: [string, Tone] = dnsProbe.pending
     ? [text('探测中', 'Probing'), 'idle']
-    : publicIp
-      ? webRtcExposes(publicIp, probed?.ip)
-        ? [text(`会露出 ${publicIp}`, `Shows ${publicIp}`), 'warning']
-        : [text('只能看到出口地址', 'Shows the exit only'), 'success']
-      : webrtcProbe.label
-        ? [
-            webrtcProbe.label,
-            webrtcProbe.tone === 'success' ? 'success' : 'warning',
+    : !resolvers.length
+      ? [text('未获取到解析器', 'No resolver observed'), 'warning']
+      : status?.tunActive && !dnsReady
+        ? [text('需检查配置', 'Check config'), 'warning']
+        : [
+            text(
+              `检测到 ${resolvers.length} 个解析器`,
+              `Resolvers observed: ${resolvers.length}`,
+            ),
+            'idle',
           ]
-        : status == null
-          ? [text('读取中', 'Loading'), 'idle']
-          : status.webrtcPolicyAligned
-            ? [text('策略已同步', 'Policy synced'), 'success']
-            : status.webrtcGuardEnabled
-              ? [text('浏览器未对齐', 'Browser differs'), 'warning']
-              : [text('未启用', 'Off'), 'idle']
+
+  const rtc = compareWebRtc(webrtcProbe.addresses, probed?.ip)
+  const [rtcValue, rtcTone]: [string, Tone] =
+    webrtcProbe.pending || dnsProbe.pending
+      ? [text('探测中', 'Probing'), 'idle']
+      : rtc.kind === 'different'
+        ? [
+            text(`地址不一致 · ${rtc.ip}`, `Different address · ${rtc.ip}`),
+            'warning',
+          ]
+        : webrtcProbe.label
+          ? [webrtcProbe.label, 'warning']
+          : rtc.kind === 'match'
+            ? [text('与出口地址一致', 'Matches exit address'), 'success']
+            : [text('无法比对地址', 'Cannot compare addresses'), 'idle']
 
   const rows: Row[] = [
     {

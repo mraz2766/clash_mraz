@@ -94,6 +94,19 @@
 }
 :root:not([lang^='zh']) .stage-facts dt { flex-basis: 62px; }
 
+.stage-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: inherit;
+  svg { flex: none; }
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &:hover span { text-decoration: underline; text-underline-offset: 3px; }
+}
 .stage-meter { margin-top: auto; }
 .stage-flow {
   display: grid;
@@ -130,6 +143,9 @@
     &[data-idle]:not([data-folded]) { border: 0; border-bottom: 1px solid var(--md-outline-soft); }
   }
   .stage-top { display: none; }
+  .stage-body:has(.stage-warning) { padding-block: 6px; }
+  .stage-warning { margin-top: 2px; }
+  .stage-where:has(.stage-warning) > p { display: none; }
   .stage-body { inset: 0; width: 100%; height: 100%; flex-direction: row; justify-content: space-between; gap: 24px; padding: 16px 24px; }
   .stage-where { flex: 1; min-width: 0; }
   .stage-name { height: 56px; margin: 0 0 0 -2px; font-size: 44px; line-height: 56px; &[data-size='m'] { font-size: 36px; } }
