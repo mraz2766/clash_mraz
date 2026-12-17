@@ -4,13 +4,14 @@
 
 <h1 align="center">Clash</h1>
 
-<p align="center">一个安静、清晰的 Windows 桌面代理客户端</p>
+<p align="center">Windows x64 桌面代理客户端 · 选择节点、查看流量出口、排查连接异常</p>
 
 <p align="center">
   <a href="https://github.com/mraz2766/clash_mraz/releases">下载</a> ·
   <a href="#安装">安装</a> ·
-  <a href="#新电脑快速上手">新电脑快速上手</a> ·
   <a href="#第一次使用">第一次使用</a> ·
+  <a href="#规则与-dns-预设">可选预设</a> ·
+  <a href="#隐私检测">隐私检测</a> ·
   <a href="#从源码构建">从源码构建</a> ·
   <a href="docs/usage.md">使用说明</a>
 </p>
@@ -21,9 +22,12 @@
 | --- | --- |
 | ![浅色首页](docs/preview_light.jpg) | ![深色首页](docs/preview_dark.jpg) |
 
-基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 二次开发，内核为 [Mihomo](https://github.com/MetaCubeX/mihomo)。代理能力与上游一致，界面重新设计，彩色风格跟随出口所在地区换色，经典风格只用黑白灰，可在“设置 → 外观 → 界面风格”切换。
+基于 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 和 [Mihomo](https://github.com/MetaCubeX/mihomo) 开发。**请自备订阅链接或本地 YAML 配置。**
 
-本项目不提供任何代理订阅。
+- **选择出口**　按地区浏览节点，比较延迟，切换代理组。
+- **核对连接**　查看当前出口 IP，查询网站实际使用的节点。
+- **排查异常**　出口页按需提示 DNS 配置问题和 WebRTC 地址差异。详细结果在页面底部的 **诊断信息** 中。
+- **切换外观**　在 **设置 → 外观 → 界面风格** 选择跟随出口地区换色的彩色风格，或黑白灰的经典风格。
 
 ## 系统要求
 
@@ -35,43 +39,15 @@
 
 1. 打开 [Releases](https://github.com/mraz2766/clash_mraz/releases)，下载 `Clash_<版本>_x64-setup.exe`。
 2. 双击运行，按向导完成安装。
-3. 升级时直接运行新版安装包覆盖安装，订阅与设置会保留，不需要先卸载。
+3. 升级前先右键托盘图标退出 Clash，再运行新版安装包覆盖安装，订阅与设置会保留，不需要先卸载。
 
 卸载请使用 Windows **设置 → 应用 → 已安装的应用**。
 
 > 应用内自动更新仍指向上游项目，会把界面换回原版。请从本仓库手动下载新版本覆盖安装。
 
-## 新电脑快速上手
-
-换新电脑时，按下面 4 步即可恢复完整配置（仓库内仅包含通用规则与 DNS 预设，不含个人订阅链接或节点密钥）：
-
-1. **安装 Clash**：从 [Releases](https://github.com/mraz2766/clash_mraz/releases) 下载安装，或按下方 [从源码构建](#从源码构建) 本地打包安装。
-2. **导入订阅并安装 TUN 服务**：首次打开 Clash 后，在 **订阅** 页导入你的订阅链接并设为 **正在使用**；回到 **出口** 页打开 **虚拟网卡模式（TUN）** 并完成一次管理员后台服务安装，保持 **系统代理** 关闭。
-3. **一键应用规则与 DNS 预设**：在本仓库根目录打开 PowerShell，执行：
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\apply-config.ps1
-   ```
-
-   脚本会自动备份目标目录中已有的 `dns_config.yaml`、`config.yaml`、`verge.yaml` 与 `profiles\` 扩展文件，写入最新预设，并自动重启 Clash 生效。如需仅写入配置不重启，可加上 `-NoRestart`。
-4. **选节点即可使用**：回到 **出口** 页，在 **🚀 节点选择** 中点选出口节点，确认节点上方的代理模式为 **规则**。
-
-### 预设包含什么
-
-| 文件 | 作用 |
-| --- | --- |
-| [presets/Script.js](presets/Script.js) | 7 层去重分流规则：国内常用站点/CDN 直连，AI、开发与海外服务走 **🚀 节点选择**，含 WebRTC UDP 防泄露规则 |
-| [presets/dns_config.yaml](presets/dns_config.yaml) | 防泄露 + 国内满速 DNS：`fake-ip` + 代理 DoH `nameserver`（防海外/测泄露请求泄露）+ 纯 IP 加密 DoH `direct-nameserver`（国内直连走就近 CDN，无明文 53 端口请求） |
-| [presets/Merge.yaml](presets/Merge.yaml) | 通用内核增强项：`tcp-concurrent`、严格进程匹配、GeoData 自动更新与流量嗅探（Sniffer） |
-| [presets/config.yaml](presets/config.yaml) | 通用核心基础项：`mode: rule`、`ipv6: false`、TUN 参数与 `x-verge-browser-webrtc` / `x-verge-tuic-resolvers` |
-
-- **纯 TUN 模式优先**：默认开启 **虚拟网卡模式（TUN）**、关闭 **系统代理**，全机流量与 53 端口 DNS 统一由 Mihomo 接管，同时让 WebRTC UDP 防泄露规则生效。
-- **两全 DNS 策略**：海外与未归类域名通过代理问 `1.1.1.1` / `8.8.8.8` DoH；明确直连的国内流量由 `direct-nameserver` 通过纯 IP DoH（`223.5.5.5` / `223.6.6.6` / `1.12.12.12`）解析，既不泄露 DNS 也不拖慢国内网站。
-- **安全可重复执行**：`apply-config.ps1` 合并 `config.yaml` 与 `verge.yaml` 时会保留本机独有的控制管道、密钥与个人界面偏好，并在每次执行前自动备份到 `%APPDATA%\io.github.clash-verge-rev.clash-verge-rev\preset-backup-*`。
-
 ## 第一次使用
 
-如果不使用上方的一键预设脚本，也可按默认方式手动完成初始化：
+使用自己的订阅规则时，完成以下四步即可。需要本仓库的分流规则时，再应用[可选预设](#规则与-dns-预设)。
 
 **1. 导入订阅。** 打开上方的 **订阅**，把订阅链接粘贴到输入框，点击 **导入**。导入后点击订阅卡片，把它设为当前使用；卡片上会显示 **正在使用**。本地 YAML 配置可以点 **新建** 添加。
 
@@ -86,7 +62,7 @@
 | 开关 | 作用 | 适合 |
 | --- | --- | --- |
 | **系统代理** | 设置 Windows 系统代理，浏览器等遵循系统设置的程序会走代理 | 日常浏览，开箱即用 |
-| **虚拟网卡模式**（TUN） | 创建虚拟网卡接管全部流量，包括不支持代理设置的程序和游戏 | 命令行工具、游戏、UWP 应用 |
+| **虚拟网卡模式**（TUN） | 通过虚拟网卡接管符合路由设置的流量，支持不读取系统代理的程序 | 命令行工具、游戏、UWP 应用 |
 
 第一次开启虚拟网卡模式时，下方会显示黄色的 **需要安装服务**。打开开关后按提示安装服务，会弹出一次管理员授权。安装后可以正常开关，以后不需要再次授权。点开关左侧的文字可以打开详细设置。
 
@@ -97,6 +73,36 @@
 - **直连**：全部直连，相当于临时关闭代理。
 
 关闭窗口后 Clash 会留在任务栏托盘继续运行，右键托盘图标可以快速开关代理或退出。
+
+## 规则与 DNS 预设
+
+如果想使用本仓库的分流规则，先导入并启用订阅，安装后台服务。在仓库根目录打开 PowerShell，运行以下命令。安装包用户可从仓库首页选择 **Code → Download ZIP**，解压后进入该目录。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\apply-config.ps1
+```
+
+脚本会备份已有配置和扩展文件，应用预设并重启 Clash。加上 `-NoRestart` 可跳过重启。备份位于 `%APPDATA%\io.github.clash-verge-rev.clash-verge-rev\preset-backup-*`。重启后确认已开启 **虚拟网卡模式**、关闭 **系统代理**，然后在 **规则** 模式下从 **🚀 节点选择** 中选择出口。
+
+| 文件 | 作用 |
+| --- | --- |
+| [Script.js](presets/Script.js) | 设置分流规则和代理组，国内常用站点直连，AI、开发与海外服务使用所选节点 |
+| [dns_config.yaml](presets/dns_config.yaml) | 使用 Fake-IP。默认通过所选节点请求 Cloudflare、Google DoH，直连域名和代理服务器域名另用直连解析器，私有域名使用系统解析 |
+| [Merge.yaml](presets/Merge.yaml) | 配置 TCP 并发、进程匹配、GeoData 更新与流量嗅探 |
+| [config.yaml](presets/config.yaml) | 配置规则模式、IPv6、TUN、浏览器 WebRTC 策略和 TUIC 解析选项 |
+
+## 隐私检测
+
+内核就绪后，应用会检测当前出口。切换节点、代理模式或 DNS 配置后会重新检测。**出口信息下方只在发现异常时显示提示**，点击提示可查看原因和处理选项。
+
+| 提示 | 建议操作 |
+| --- | --- |
+| DNS 配置需检查 | 在虚拟网卡设置中检查严格路由和 DNS 劫持是否均已启用。配置提示本身不能证明发生了泄露。 |
+| WebRTC 地址与出口不同 | 比对两个公网地址，确认 UDP 与网页流量是否按预期分流。可开启虚拟网卡后重新检测。 |
+
+在 **出口 → 诊断信息** 中点击 **DNS** 或 **WebRTC** 可单独复测。鼠标悬停在 DNS 行可查看本次观察到的解析器地址。探测超时、未取得地址或 IPv4 与 IPv6 无法直接比较时，结果可能无法确认。没有提示也不代表所有应用都通过了检测。
+
+检测会请求 IPLeak 获取出口和解析器信息，出口查询失败时使用 ip.sb 作为备用源。WebRTC 通过 Google STUN 检测应用内网络环境，结果仅代表当前应用，浏览器需分别验证。
 
 ## 日常操作
 
@@ -121,6 +127,8 @@
 在输入框、编辑器和弹窗里，这些快捷键不会生效，不影响正常输入。
 
 ## 常见问题
+
+**升级时提示无法写入 `verge-mihomo.exe`？** 先从托盘退出 Clash，等内核停止后点击 **重试**。如果文件仍被占用，重启 Windows 后再安装。不同版本可能附带不同内核，直接忽略可能保留旧版。
 
 **开了系统代理，某些程序还是连不上？** 有些程序不读取系统代理设置，比如很多命令行工具、游戏和 UWP 应用。改用虚拟网卡模式，或在 **设置 → 网络** 里使用 UWP 工具解除回环限制。
 
