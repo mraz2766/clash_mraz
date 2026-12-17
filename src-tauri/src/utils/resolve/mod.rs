@@ -40,7 +40,7 @@ pub(crate) async fn wait_for_initial_core() {
         logging!(
             warn,
             Type::Setup,
-            "System proxy request reached the initial core startup deadline; checking current readiness"
+            "Request reached the initial core startup deadline; checking current readiness"
         );
     }
 }

@@ -52,6 +52,8 @@ fn runtime_group_order(config: Option<&Mapping>) -> Vec<String> {
 
 #[tauri::command]
 pub async fn get_proxy_view() -> CmdResult<ProxyViewV1> {
+    // Keep the first view pending instead of exhausting UI retries during startup.
+    crate::utils::resolve::wait_for_initial_core().await;
     let runtime = Config::runtime().await;
     let latest_runtime = runtime.latest_arc();
     let runtime_group_order = runtime_group_order(latest_runtime.config.as_ref());
