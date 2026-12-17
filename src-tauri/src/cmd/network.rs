@@ -401,7 +401,7 @@ mod privacy_tests {
         assert!(observed_resolvers(&data, "other").is_empty());
         assert_eq!(
             observed_resolvers(&data, "abc"),
-            vec!["192.0.2.1".parse::<std::net::IpAddr>().unwrap()]
+            vec![std::net::IpAddr::from([192, 0, 2, 1])]
         );
         let exit = build_probe_result(&json!({"ip":"192.0.2.1","country_code":"JP"}), false);
         assert!(exit.resolvers.is_empty());
